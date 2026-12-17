@@ -1,165 +1,298 @@
-\documentclass[12pt]{article}
+\documentclass[11pt]{article}
 \pdfinfoomitdate=1
 \pdftrailerid{}
 \pdfsuppressptexinfo=15
-\usepackage[letterpaper,margin=1in,headheight=14pt,headsep=15pt]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs}
-\usepackage{microtype,xcolor,fancyhdr}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
 \usepackage{tikz}
-\definecolor{amber}{HTML}{AC560A}
-\newcommand{\figtext}[1]{\par\smallskip{\small\color{ink}#1}}
-\definecolor{ink}{HTML}{163B5A}
-\definecolor{teal}{HTML}{07635B}
-\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=teal,pdftitle={Comparison sorting with polynomially sublinear excess}]{hyperref}
-\pagestyle{fancy}
-\fancyhf{}
-\lhead{\small\color{ink}Comparison sorting with polynomially sublinear excess}
-\rhead{}
-\cfoot{\small\thepage}
-\renewcommand{\headrulewidth}{0.3pt}
-\setlength{\emergencystretch}{2em}
-\setlength{\parindent}{1.25em}
-\newcommand{\lgf}{\log_2}
-\newcommand{\D}{\mathcal D}
-\newcommand{\R}{\mathbb R}
-\newcommand{\N}{\mathbb N}
-\newcommand{\eps}{\varepsilon}
-\newcommand{\len}[1]{\lvert #1\rvert}
-\newcommand{\abs}[1]{\lvert #1\rvert}
-\newcommand{\lean}[1]{{\small\color{teal}\texttt{\detokenize{#1}}}}
-\newcommand{\route}[1]{\par\smallskip{\raggedright\noindent\color{ink}\small\textbf{In Lean}\quad #1\par}}
-\newcommand{\head}[1]{\par\medskip\noindent{\color{ink}\bfseries #1}\enspace}
-\newcommand{\pl}{\mathcal P}
-\newcommand{\A}{\mathcal A}
-\newcommand{\Lcal}{\mathcal L}
-\newcommand{\credit}{\gamma}
-\newcommand{\dd}{\,\mathrm d}
-\newcommand{\point}[1]{\par\medskip\noindent{\large\bfseries\color{ink}#1}\par\smallskip\noindent}
-\newtheorem*{theorem}{Theorem}
-\renewcommand{\baselinestretch}{1.25}
-\setlength{\parskip}{0.35em}
-\begin{document}
-\newcommand{\E}{\mathbb E}
-\newcommand{\Prb}{\mathbb P}
-\newcommand{\Z}{\mathbb Z}
-\newcommand{\tv}{\operatorname{TV}}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Comparison sorting with polynomially sublinear excess},pdfauthor={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\definecolor{ink}{gray}{0.08}
+\newcommand{\lean}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+
 \newcommand{\lgx}{\log_2}
-\newcommand{\cst}{\mathcal{C}}
-\newcommand{\loss}{\mathfrak{d}}
-\newcommand{\nice}{\mathcal{G}}
-\newcommand{\tol}{\epsilon}
-\newcommand{\field}[1]{\par\medskip\noindent{\color{teal}\bfseries #1}\enspace}
-\thispagestyle{plain}
-\newcommand{\fee}{\operatorname{fee}}
-\newcommand{\fall}{\operatorname{fall}}
-\newcommand{\tot}{\operatorname{total}}
-\newcommand{\mr}{\mathrm}
-\newcommand{\oc}{\mathcal C}
-\newcommand{\doc}[1]{\par\medskip{\raggedright\small\color{teal}\bfseries Lean files\qquad\normalfont\small #1\par}}
-\newcommand{\starb}{\beta}
-\newcommand{\bigR}{R}
 
-\begin{center}
-{\LARGE\bfseries\color{ink}Comparison sorting with polynomially sublinear excess}\\[5pt]
-{\large Worst-case comparison sorting in $\lgx(n!)+o(n)$ comparisons}
-\end{center}
+\title{Comparison sorting with polynomially sublinear excess}
+\author{}
+\date{\vspace{-1.5em}December 2026}
 
-Let $S(n)$ be the least worst-case number of comparisons needed to sort $n$ distinct labeled items. There are $n!$ possible orders and a binary tree of height $h$ has at most $2^h$ leaves. We prove
-\[
-  0\le D(n):=S(n)-\lceil\lgx(n!)\rceil\le Cn^{1-1/40022}=o(n),
-\]
-since $Cn^{-1/40022}\to0$. In fact the bound holds with the unrounded logarithm and extends to insertion.
+\begin{document}
+\maketitle
 
-\begin{theorem}
-For every $n\ge0$, a deterministic comparison tree sorts $n$ distinct labeled items with worst-case height at most
+\begin{abstract}
+We give a deterministic sorting algorithm for $n$ distinct labeled items that uses $\lgx(n!)+o(n)$ comparisons in the worst case, with
+excess $O(n^{1-1/40022})$. More generally, given a chain of $k$ labels,
+we insert $j$ further labels in at most
+$\lgx((k+j)!/k!)+O(j^{1-1/40022})$ comparisons, uniformly in $k$.
+We group labels with similar intervals of possible insertion positions
+and insert finished labels immediately. Processing the shortest eligible
+intervals first bounds the total cost of enlarging the remaining
+intervals. The power bound, including the local comparison trees used
+in the reduction, is proved in Lean.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+How many comparisons does sorting cost beyond the information needed to
+specify a permutation? A binary decision tree must distinguish $n!$ orders,
+so its height is at least $\lceil\lgx(n!)\rceil$. In contrast, inserting
+labels one at a time by binary search can cost $\lceil\lgx i\rceil$
+comparisons at the $i$th insertion. Rounding separately at every step
+can add a linear term. For instance, when $n$ is a power of two the sum
+of these ceilings is $n\lgx n-n+1$, which exceeds $\lgx(n!)$ by
+$(\lgx e-1)n+O(\lgx n)$.
+
+Sergeev's group insertion algorithm~\cite{Sergeev} already achieves
+$o(n)$ excess. The question here is whether the saving over a linear
+error can be a fixed power of $n$. This distinction matters even for
+quite small errors. For any fixed $c,\varepsilon>0$,
+$n2^{-c\sqrt{\lgx n}}$ is $o(n)$ but grows faster than $n^{1-\varepsilon}$.
+Taranovsky~\cite[Section~8]{Taranovsky} discusses precisely this distinction
+for worst-case sorting. We give an affirmative answer, including when an
+arbitrarily long sorted chain is supplied in advance.
+
+\subsection{Model and main result}
+
+The input consists of $n$ labeled items in an unknown strict total order.
+A binary tree compares distinct labels at each internal node. Each leaf must
+list the labels in order for every input reaching it. The tree may depend
+on the input size and the supplied order of any specified subset. It is
+chosen before the unknown order is revealed. We count only comparisons
+and allow unrestricted storage and computation. We minimize the height
+over all such trees. Pruning infeasible branches makes this minimum $S(n)$
+equal to the optimal worst-case cost over valid inputs. Write
 \[
-                \lgx(n!) + C n^{\,1-1/40022},
-       \qquad C=2^{34\cdot10^{34}}+6.
+ D(n)=S(n)-\lceil\lgx(n!)\rceil,\qquad
+ R=2^{34\cdot 10^{34}},\qquad C=R+6,\qquad s=40022 .
 \]
-Given the order on $k$ specified labels, $0\le k\le n$, some tree has height at most
+
+\begin{theorem}[Sorting and uniform insertion]\label{th:main}
+For all integers $k,j\ge0$, given a strict order on $k$ specified labels
+among $n=k+j$ labels, there is a deterministic comparison tree completing
+the order with height at most
 \[
-              \lgx(n!/k!)+ C(n-k)^{\,1-1/40022}.
+                     \lgx\frac{(k+j)!}{k!}+Cj^{1-1/s}.
 \]
+In particular $S(n)\le\lgx(n!)+Cn^{1-1/s}$ for every $n\ge0$.
 \end{theorem}
 
-\head{Model.}
-Each test compares two distinct labels. The tree may depend on the size and the prior order. Only past answers guide its execution. Computation and storage are unrestricted. The constant is too large for practical estimates.
+There are $(k+j)!/k!$ orders consistent with the supplied chain.
+Thus the second term depends only on the number of new labels, even
+when the first term is arbitrarily large compared with $j$. The hypothesis restricts the prior information to a single chain, leaving all other labels unconstrained. Taking $k=0$ gives
+$0\le D(n)/n\le Cn^{-1/s}\to0$ for $n>0$. The constant is too large for practical estimates. The bound leaves $O(\lgx n)$ and $O(1)$ excess open.
 
-\head{Idea.}
-Insert finished items immediately. Charge each insertion for the pending searches it enlarges. Processing the shortest eligible intervals first limits this cost even if many labels occupy one gap.
+\subsection{Previous bounds}\label{sec:history}
 
-\head{Proof and sources.}
-Sections 1--9 give the reduction from two local lemmas. Section 10 and the companion guides \lean{pooling.tex} and \lean{uniform.tex} explain the constructions. The complete proof of both lemmas and the reduction is in Lean. The guides use some different estimates.
+Table~\ref{tab:history} distinguishes all-size estimates from improvements
+at particular input sizes. To compare asymptotic bounds we subtract
+$\lgx(n!)$ throughout. Using its ceiling changes the excess by
+less than one comparison.
 
-\doc{In the Lean project see \lean{Sorting/Live/Theorem.lean} for both trees and \lean{Sorting/Live/Bound.lean} for \lean{Sorting.Live.excess}.}
+\begin{table}[htbp]
+\centering
+\setlength{\belowcaptionskip}{5pt}
+\caption{Selected worst-case upper bounds. Here $q=\lceil\lgx n\rceil$
+for $n\ge1$, and $F(n)$ is the Ford--Johnson count in~\eqref{eq:fj}.
+Entries giving a total count are marked explicitly.}
+\label{tab:history}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}p{.105\linewidth}>{\raggedright\arraybackslash}p{.305\linewidth}>{\raggedright\arraybackslash}p{.545\linewidth}@{}}
+\toprule
+Date & Method or authors & Guarantee and range\\
+\midrule
+1945 & Merge sorting~\cite{Knuth1970,Suchenek} & Balanced form, $nq-2^q+1$ total for all $n\ge1$.\\
+1959 & Ford and Johnson~\cite{FordJohnson} & $F(n)$ total. Excess per label oscillates between about $0.028$ and $0.114$ asymptotically.\\
+1979--89 & Manacher et al.~\cite{Manacher,Schulte,Bui,MBM} & $S(n)<F(n)$ on an infinite set, later on a set of natural density one.\\
+2020 & Sergeev~\cite{Sergeev} & $O(n/(\lgx n)^{1/5})$ excess for all large $n$.\\
+2021 & Taranovsky~\cite{Taranovsky} & $n2^{-\Omega(\sqrt{\lgx n})}$ excess reported in online notes, Section~8.4.\\
+2026 & Sager~\cite{Sager} & $S(26)\le90$ and $S(46)\le194$, each one below $F(n)$.\\
+2026 & Theorem~\ref{th:main} & $Cn^{1-1/40022}$ excess for all $n$, with the same bound in $j$ for insertion.\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\clearpage
-\section*{The idea in one picture}
-Suppose a waiting item is known to belong to a range of gaps in the sorted chain. When an item is inserted, that range may grow by one gap. If the new position is strictly before the range we can shift the whole range and incur no cost.
+\paragraph{The linear term.}
+Von Neumann's 1945 work on merging is documented by Knuth~\cite{Knuth1970}.
+The count in the table is for the standard balanced recursive version
+of mergesort~\cite{Suchenek}. Ford and Johnson~\cite{FordJohnson} compare
+pairs, sort their larger members and insert the smaller ones in an order
+designed to make the search ranges fit binary trees. Their algorithm,
+also called merge insertion, has worst-case cost
+\begin{equation}\label{eq:fj}
+ F(n)=\sum_{i=1}^n\left\lceil\lgx(3i/4)\right\rceil .
+\end{equation}
+Let $a=\lceil\lgx(3n/4)\rceil$ and $u=4\cdot2^a/(3n)$.
+Counting how many summands exceed each integer $0,\ldots,a-1$ gives
+$F(n)=an-\sum_{r=0}^{a-1}\lfloor4\cdot2^r/3\rfloor$.
+Stirling's formula therefore gives
+\[
+ \frac{F(n)-\lgx(n!)}{n}
+ =\lgx(3u/4)-u+\lgx e+O((\lgx n)/n).
+\]
+As $n$ varies, $1\le u<2$. The limiting minimum $\lgx(3e/8)$ occurs
+along $n\sim 2^r/3$ and the limiting maximum $\lgx(3/(4\ln 2))$ along
+$n\sim(\ln 2)2^r/3$. These describe the cost of one algorithm.
+Neither value is a lower bound on $D(n)/n$.
 
-\begin{center}
+\paragraph{Improving on merge insertion.}
+Manacher~\cite{Manacher} beat $F(n)$ for infinitely many sizes by sorting
+parts separately and then merging. Schulte M\"onting's merging
+bound~\cite{Schulte} yields $S(47)\le200<201=F(47)$.
+Bui and Thanh~\cite{Bui} obtained larger savings on selected ranges, including eight comparisons for $210<n<256$.
+In 1989, Manacher, Bui and Mai~\cite{MBM} obtained strict improvement
+on a set of asymptotic density one using known merging procedures.
+Density one still permits infinitely many exceptions, and saving a
+comparison does not by itself change the asymptotic order of the excess.
+
+\paragraph{Sublinear bounds.}
+Theorem~3 of Sergeev's June 2020 report~\cite{Sergeev} proves the
+all-size asymptotic estimate in Table~\ref{tab:history} by inserting
+groups into a principal chain. A journal version appeared in 2021.
+Taranovsky dates his own $o(n)$ construction to May 2020 and the sharper
+rate in Section~8.4 of his notes to 2021~\cite{Taranovsky}.
+His Section~8.2 gives the intermediate bound $O(n/\lgx n)$.
+The notes identify the fixed-power worst-case construction in Section~8.5
+as a proposal. The fixed-power guarantee stated for the average case concerns a uniform random permutation. For comparison, Stober and Wei\ss~\cite{SWaverage} bound the
+mean cost of merge insertion on uniform permutations by
+$n\lgx n-1.4005n+o(n)$. An expectation does not control the longest path.
+
+The accounts of the 2020 work overlap in time. Sergeev's publication notes~\cite{SergeevNotes}
+also question the level of detail in Taranovsky's account. We record the
+latter's stated rates without relying on their proof or assigning priority.
+Our construction draws on the use of overlapping intervals and biased cuts
+in those notes. All local bounds needed here are proved within the
+accompanying Lean development.
+
+\paragraph{Exact sizes and recent work.}
+Stober and Wei\ss~\cite{SWlower} determined $S(16),S(17),S(18)$ to be
+$46,50,54$, respectively, each one above the information ceiling.
+Sager's 2026 preprint~\cite{Sager} reports a tree inserting five new
+labels into a chain of 21 in 24 comparisons. Together with $F(21)=66$
+this yields the 26-label bound in the table. It also reports a 23-comparison
+tree for four new labels and a chain of 42. Peczarski's earlier exclusion
+for $n<47$~\cite{Peczarski} concerns sorting two parts by merge insertion
+and then merging two sorted lists. Sager's second group starts unordered.
+These finite results complement the asymptotic question.
+The quantitative comparison in Table~\ref{tab:history} is with the cited results. We make no priority claim.
+
+\subsection{Proof strategy}\label{sec:strategy}
+
+Keep a contiguous interval of possible gaps for each label waiting to
+be inserted. Instead of rounding a cost for each label independently,
+we compare unresolved labels whose intervals are suitably aligned.
+This can leave one label with a search that fits an integer budget.
+A shortage of such pairs is also useful if the preceding searches were
+priced to save enough comparisons on the paths causing the shortage.
+
+The difficulty is that every completed insertion changes the search space
+of the other labels. As Figure~\ref{fig:move} illustrates, some intervals
+grow while others merely shift. If many labels wait near the same gap,
+one insertion could enlarge all their intervals.
+
+\begin{figure}[htbp]
+\centering
 \begin{tikzpicture}[x=27pt,y=22pt,>=stealth,font=\small]
 \foreach \i in {0,...,11}{
   \draw[ink!60] (\i,-.12)--(\i,.12);
 }
 \draw[ink!70] (0,0)--(11,0);
-\draw[teal,line width=3.5pt] (1,.75)--(5,.75);
-\draw[amber,line width=3.5pt] (6,.75)--(10,.75);
+\draw[ink,line width=1.6pt] (1,.75)--(5,.75);
+\draw[ink,dashed,line width=1.6pt] (6,.75)--(10,.75);
 \draw[ink,->] (3,1.95)--(3,1);
 \node[above,ink] at (3,1.95) {Insert here};
 \draw[ink!70] (0,-2)--(12,-2);
 \foreach \i in {0,...,12}{
   \draw[ink!60] (\i,-2.12)--(\i,-1.88);
 }
-\draw[teal,line width=3.5pt] (1,-1.25)--(6,-1.25);
-\draw[amber,line width=3.5pt] (7,-1.25)--(11,-1.25);
+\draw[ink,line width=1.6pt] (1,-1.25)--(6,-1.25);
+\draw[ink,dashed,line width=1.6pt] (7,-1.25)--(11,-1.25);
 \draw[ink!60,dashed] (1,.68)--(1,-1.18) (5,.68)--(6,-1.18)
  (6,.68)--(7,-1.18) (10,.68)--(11,-1.18);
 \fill[ink] (3.5,-2) circle (2.4pt);
-\node[teal,below] at (3.5,-2.38) {Grows by one};
-\node[amber,below] at (9,-2.38) {Shifts by one};
+\node[ink,below] at (3.5,-2.38) {Grows by one};
+\node[ink,below] at (9,-2.38) {Shifts by one};
 \end{tikzpicture}
-\end{center}
+\caption{Two waiting intervals before and after an insertion. The
+solid interval acquires an additional gap. The dashed interval translates
+without increasing its length.}
+\label{fig:move}
+\end{figure}
 
-\head{The difficulty with early insertion.}
-If all unresolved items wait in the same short interval, a single insertion could affect them all. We limit the number waiting in any small neighborhood to a quantity proportional to the length of their interval. This lets us charge inversely proportional fees for the insertions that increase lengths.
+We run a local comparison tree whenever enough active searches have similar intervals. We give priority to the shortest eligible length. Each output is either ready for immediate insertion, or has a strictly shorter nominal search interval. Before adding items at a shorter length, we therefore know that every neighborhood there contains less than one group. Adding a whole group at once costs only a factor of two in the density bound.
 
-\head{The priority rule.}
-As soon as enough searches have similar intervals, run a local comparison tree on such a group. Among eligible groups, process a shortest length first. Each output is either ready for immediate insertion, or has a strictly shorter nominal search interval. Before adding items at a shorter length, we therefore know that every neighborhood there contains less than one group. Adding a whole group at once costs only a factor of two in the density bound.
+With a fixed chain, the shortest useful interval had to leave room for a batch, and the batch itself had to be large enough to populate many intervals. With a growing chain, that interval needs room for a single local group. The remaining labels can wait in their own containing intervals while the chain grows.
 
-\head{Why this can beat the earlier exponent.}
-With a fixed chain, the shortest useful interval had to leave room for a batch, and the batch itself had to be large enough to populate many intervals. In the new construction the shortest useful interval needs room for a single local group. The remaining labels can wait in their own containing intervals while the chain grows.
+Section~\ref{sec:local} gives the two local estimates and the exact
+simulation by comparisons of labels. Section~\ref{sec:batch} uses them to
+insert a batch while the chain grows. Section~\ref{sec:all} proves
+Theorem~\ref{th:main} by choosing the batch sizes. Section~\ref{sec:localproof}
+explains the local constructions, and Section~\ref{sec:verify} identifies
+the formal statements and the scope of the verification.
 
-\clearpage
-\section{Two inputs to the reduction}
-Consider $H$ unknown distinct real coordinates in $(0,L)$. A binary tree may compare two coordinates or test one against a fixed threshold. We require the guarantee on all paths taken by generic points, with strict answers to threshold tests. Each output, called a ticket, describes a closed interval $[a,a+d]\subseteq[0,L]$ containing one coordinate. The interval may carry an integer mark $k\ge0$.
+\section{Local comparison trees}\label{sec:local}
 
-\head{The local estimate.}
-Write $b=rB$ for $B>0$. Each $d$ is at least $L b^p$. A mark requires $d=(1-b)2^k$. An unmarked ticket costs $\lgx d+B(L/d)^\theta$, and a marked one costs $k$. The number of tests plus the sum of these costs is at most
+\subsection{Intervals and charges}
+Consider $H$ unknown distinct real coordinates in $(0,L)$. A binary tree may compare two coordinates or test one against a fixed threshold. We require the guarantee on all paths taken by generic points, with strict answers to threshold tests. For each coordinate the output, called a ticket, describes a closed interval $[a,a+d]\subseteq[0,L]$ containing that coordinate. The interval may carry an integer mark $k\ge0$.
+
+We call $B>0$ the capital. It is the allowance, in comparisons per
+label, beyond $\lgx L$. For $b=rB$ and $\theta>0$, write $f(d)$ for the charge
+of a ticket, suppressing its mark in the notation, and put
 \[
-                       H(\lgx L+B-gb).                       \tag{1}
+ f(d)=
+ \begin{cases}
+ k & \text{for an interval marked with } k,\\
+ \lgx d+B(L/d)^\theta & \text{for an unmarked interval}.
+ \end{cases}
 \]
-The Lean proof provides (1) in both rows below, with $L\ge 2^{50}$ and $\beta=2^{-200000}$.
+
+\begin{lemma}[Local estimates]\label{lem:local}
+Let $L\ge2^{50}$ and $\beta=2^{-200000}$. For either column below,
+choose $B$ and an integer $H$ in the stated ranges, and set $b=rB$.
 \[
-\begin{array}{l|cc}
- & \text{Small capital} & \text{Larger capital}\\\hline
-\text{Range}&0<B\le\beta&0<B\le1\\
+\begin{array}{lcc}
+\toprule
+ & \text{Small capital} & \text{Full range}\\
+\midrule
+B&0<B\le\beta&0<B\le1\\
 \theta&\alpha=1/40000 & \eta=15/10^{36}\\
 r & 1/10000&1/1000\\
 p & 200 & 2\cdot10^8\\
-g &1& \ge 4\cdot10^{-29}\\
-H & \ge B^{-7} & \ge b^{-p}
+g &1& 4\cdot10^{-29}\\
+H & H\ge B^{-7} & H\ge b^{-p}\\
+\bottomrule
 \end{array}
 \]
+There is a finite comparison tree of the above kind giving each label
+a ticket of length $d_i\ge Lb^p$. A mark $k$ requires $d_i=(1-b)2^k$.
+On each strict path of length $h$ the tickets satisfy
+\begin{equation}\label{eq:local}
+                   h+\sum_{i=1}^H f(d_i)\le H(\lgx L+B-gb).
+\end{equation}
+\end{lemma}
 
-\head{Using the inputs.}
+These are the two inputs to the reduction. Their full proofs are
+\lean{cheap} and \lean{steady} in \lean{Live/Supply.lean}. In the second
+column we use a lower bound on the guaranteed gain. Section~\ref{sec:localproof}
+describes the constructions and gives the relevant proof dependencies.
+
 If an unmarked interval $d$ is shorter than $L$, we may continue with increased capital $B(L/d)^\theta$. A mark gives an integer budget for finishing that label. The gain $gb$ pays for all necessary rounding and an extra comparison on any interval that did not shrink enough. Both lemmas are statements about deterministic finite trees.
 
-\doc{\lean{Live/Supply.lean} proves both rows as \lean{cheap} and \lean{steady}. The first uses \lean{Pooling/Budget.lean} and \lean{Pooling/Run.lean}. The second uses \lean{Steady.lean}. Section~10 gives more detail.}
-
-\clearpage
-\section{Discrete coordinates}
+\subsection{Simulation on integer gaps}\label{sec:simulate}
 A sorted reference chain $S$ of known labels has $|S|+1$ gaps, numbered from zero. Write $p(x)$ for the number of its labels smaller than $x$. Suppose all members of a group satisfy $a\le p(x)<a+L$. Use their gap indices minus $a$ as coordinates.
 
 \head{Thresholds.}
@@ -179,11 +312,24 @@ The simulation never needs the ranks.
 \head{Finishing a group.}
 A location in a real interval of length $d$ entails at most $d+1$ possible consecutive integer gap indices. If before finishing $x$ we add fewer than $H$ other labels to the chain, a budget of $k$ comparisons suffices whenever $d+H+1\le 2^k$. Indeed the initial lower endpoint rounded down is still a lower bound and the upper endpoint can increase by at most the number of additions. Ordinary binary search along the expanded chain suffices. Keep the initial group size as the padding even if only a few tickets are finished.
 
-\doc{\lean{Round.lean} and \lean{Transfer.lean} handle the simulation. \lean{Live/Single.lean} applies it for fixed $H$. \lean{Insertion.lean} treats windows of known gap indices.}
+\section{Insertion into a growing chain}\label{sec:batch}
 
-\clearpage
-\section{Sizes and capital}
-Set $R=2^{34\cdot10^{34}}$ and fix an integer $t\ge R$. We insert a batch of $m$ labels beginning with $N$ gaps. The parameters are
+\begin{proposition}[Batch insertion]\label{prop:batch}
+Let $t\ge R$ be an integer. Suppose a sorted chain has $N\ge t^{40020}$
+gaps. For $m=t^{40013}$ new labels there is an insertion tree of height
+at most
+\begin{equation}\label{eq:batch}
+                         m\lgx N + m(R+3)/t .
+\end{equation}
+\end{proposition}
+
+We prove Proposition~\ref{prop:batch} in this section. The main point
+is that, regardless of where a label is inserted, the resulting increase
+in the charges for all remaining labels is at most $1/t$.
+
+\subsection{Length levels and capital}\label{sec:levels}
+
+Recall the batch parameters and define $H,G,A,\sigma$ by
 \[
  \begin{array}{c@{\qquad}c@{\qquad}c}
  m=t^{40013}, & N\ge t^{40020}, & H=t^7,\\
@@ -207,15 +353,13 @@ The nominal charge for an item at length $D$ is $\lgx D+B(D)$, where
 \]
 At $A$ the price increment is one since $R^{40000\eta}=2^{204000}$. At $N$ it is at most $\beta R/t\le R/t$. Throughout the range, $t B(D)\ge\beta R\ge 10^{50}$.
 
-\doc{\lean{Live/Size.lean}, \lean{Balance.lean}, \lean{Sizing.lean} and \lean{Mesh.lean} establish these estimates without numerical approximations to logarithms.}
+\subsection{Cost of processing a group}\label{sec:cost}
 
-\clearpage
-\section{Paying for one group}
-Write $D=D_j$, $L=D(1+2/t)$ and $B=B(D)$. Use the small-capital row when $x(D)\le1$ and the other row when $x(D)\ge1$. For either selected exponent $\theta$, taking the minimum in the definition of $B$ gives
-\[
-     B(E)\le B(D)(D/E)^\theta\qquad (0<E\le D).              \tag{2}
-\]
-This includes the case $B(D)=1$. The initial length used in (1) is $L$, giving room to combine nearby starts and to absorb shifts from earlier insertions.
+Write $D=D_j$, $L=D(1+2/t)$ and $B=B(D)$. Use the small-capital column when $x(D)\le1$ and the full-range column when $x(D)\ge1$. For either selected exponent $\theta$, taking the minimum in the definition of $B$ gives
+\begin{equation}\label{eq:support}
+B(E)\le B(D)(D/E)^\theta\qquad (0<E\le D).
+\end{equation}
+When $B(D)=1$ this follows from $B(E)\le1$ and $E\le D$. The initial length used in \eqref{eq:local} is $L$, giving room to combine nearby starts and to absorb shifts from earlier insertions.
 
 \head{Population and lengths.}
 In the first case, $H=t^7\ge B^{-7}$ and $B=\beta R(A/D)^\alpha$, so $Db^{200}\ge D(A/D)^{200\alpha}\ge A$. In the other case $B\ge\beta$ and
@@ -229,69 +373,81 @@ This implies both $H\ge b^{-p}$ and $Db^p\ge A/t$. Thus both local hypotheses ap
 The first inequality uses $tB\ge 10^{50}$. The second follows from $A\ge t^{20}$. A mark now has $d=(1-b)2^k$ with $b2^k\ge H+1$, justifying its completion at cost $k$.
 
 \head{Available slack.}
-For both rows,
-\[
-                 \frac{9}{t}+B(4^\theta-1)\le gb.            \tag{3}
-\]
-Indeed $4^\alpha-1\le 1/20000$ and $4^\eta-1\le10^{-33}$ by $\ln 2\le 0.7$ and $e^u\le1/(1-u)$ for $0\le u<1$. In the second row $gb\ge4\cdot10^{-32}B$.
+For both columns,
+\begin{equation}\label{eq:slack}
+\frac{9}{t}+B(4^\theta-1)\le gb.
+\end{equation}
+Indeed $4^\alpha-1\le 1/20000$ and $4^\eta-1\le10^{-33}$ by $\ln 2\le 0.7$ and $e^u\le1/(1-u)$ for $0\le u<1$. In the second column $gb\ge4\cdot10^{-32}B$.
 
-\doc{\lean{Live/Rates.lean} proves \lean{available}. The interface in \lean{Live/Terms.lean} specifies all obligations of the local strategy.}
+\begin{lemma}[Descent]\label{lem:descent}
+Suppose $H$ labels at level $j$ have possible gaps in one interval of
+length $L=D_j(1+2/t)$. A local operation on them produces labels ready
+for insertion and labels waiting at strictly lower levels. Its comparisons
+plus the new charges are at most $H(\lgx D_j+B(D_j)-1/t)$. A ready label
+has a budget allowing up to $H-1$ intervening insertions.
+\end{lemma}
 
-\clearpage
-\section{Forcing descent}
+\begin{proof}
+Apply Lemma~\ref{lem:local} by Section~\ref{sec:simulate}. Finish marked
+tickets with their assigned budgets as justified above.
 For an unmarked ticket define $F(d)=\lgx d+B(L/d)^\theta$. If $d>L/2$, bisect with one test against the chain. Both halves satisfy
 \[
                 1+F(d/2)\le F(d)+B(4^\theta-1).
 \]
-The logarithmic part is exact. For the remaining part use $1\le L/d<2$. Let $e$ be the resulting length, including the case with no bisection. We have $t(H+1)\le e\le L/2$.
+The change in $\lgx d$ pays exactly for the comparison. For the remaining part use $1\le L/d<2$. Let $e$ be the resulting length, including the case with no bisection. We have $t(H+1)\le e\le L/2$.
 
 \head{Two destinations.}
-If $e\le A$, then (2) gives $1=B(A)\le B(L/e)^\theta$. Assign the label a budget of $\lceil\lgx(e+H+1)\rceil$ and finish it with the ready labels. This budget is at most $F(e)+4/t$ since $(H+1)/e\le1/t$.
+If $e\le A$, then \eqref{eq:support} gives $1=B(A)\le B(L/e)^\theta$. Assign the label a budget of $\lceil\lgx(e+H+1)\rceil$ and finish it with the ready labels. This budget is at most $F(e)+4/t$ since $(H+1)/e\le1/t$.
 
-If $e>A$, round it up to $D_i$ as in Section~3. This produces a strictly lower level. Indeed
+If $e>A$, round it up to $D_i$ as in Section~\ref{sec:levels}. This produces a strictly lower level. Indeed
 \[
  e\le L/2\le0.6D,\qquad
  \lgx D_i\le\lgx e+1/t<\lgx D .
 \]
-Thus $i<j$, and by (2),
+Thus $i<j$, and by \eqref{eq:support},
 \[
                 \lgx D_i+B(D_i)\le F(e)+1/t .
 \]
 Keep the left endpoint unchanged and the extra length available on the right.
 
 \head{Net progress.}
-The increase $\lgx L-\lgx D$ is at most $4/t$. Equations (1) and (3) imply that comparisons plus the new charges, including budgets of ready labels, are at most $H(\lgx D+B(D)-1/t)$. The procedure therefore makes positive progress even on paths that produce no marks. Every new waiting item is put at a lower level and has zero recorded shifts.
+The increase $\lgx L-\lgx D$ is at most $4/t$. Equations \eqref{eq:local} and \eqref{eq:slack} imply that comparisons plus the new charges, including budgets of ready labels, are at most $H(\lgx D+B(D)-1/t)$. The two allowances of $4/t$ cover enlargement and completion or rounding, leaving $1/t$ from~\eqref{eq:slack} even on paths that produce no marks. Every new waiting item is put at a lower level and has zero recorded shifts.
 
-\doc{\lean{Live/Split.lean} treats each ticket. \lean{Play.lean} composes the tests over a group, and \lean{Adapter.lean} verifies the mesh and the required descent.}
+\end{proof}
 
-\clearpage
-\section{The waiting set}
+\subsection{State and priority rule}\label{sec:state}
+
 A pending item is either ready with its fixed integer budget or waiting with a level $j$, left endpoint $a\ge0$ and nonnegative shift count $e$. It satisfies
 \[
                   a\le p(x)<a+D_j+e .
 \]
 With $u$ labels still uninserted in this batch, we also maintain $e+u\le m$. Write $W_j=D_j/t$. The label is active as long as $e<W_j$. A label whose shift count reaches this threshold waits for final cleanup. Assign it the charge
-\[
-       \lgx D_j+B(D_j)+\min\{t,t e/W_j\}.                    \tag{4}
-\]
-This formula applies to all waiting labels. Initially put every batch label at the largest level with $a=e=0$.
+\begin{equation}\label{eq:charge}
+\lgx D_j+B(D_j)+\min\{t,t e/W_j\}.
+\end{equation}
+This formula applies to active and inactive waiting labels. Initially put every batch label at the largest level with $a=e=0$.
 
 \head{Invariant.}
 At each level $j$, every closed interval of length $W_j$ contains the starts of at most $\sigma D_j$ active labels. Initially the bound follows from $m\le\sigma N$. A level is called stable if every such interval has fewer than $H$ active starts.
 
 \head{Processing groups.}
-First insert all ready labels. If every level is then stable, finish the batch as in Section~8. Otherwise take the smallest unstable index. Choose $H$ active starts in one interval there, and let $a_*$ be the minimum among them. All their possible gaps lie in
+First insert all ready labels. If every level is then stable, finish the batch as in Section~\ref{sec:end}. Otherwise take the smallest unstable index. Choose $H$ active starts in one interval there, and let $a_*$ be the minimum among them. All their possible gaps lie in
 \[
            [a_*,\,a_*+D_j+2W_j),
 \]
-so Sections~4 and~5 apply. Replace the chosen labels by the outputs. Allow at most $H-1$ other ready insertions before each ready label, which is covered by the assigned budget.
+so Lemma~\ref{lem:descent} applies. Replace the chosen labels by the outputs. Allow at most $H-1$ other ready insertions before each ready label, which is covered by the assigned budget.
 
 The invariant holds immediately after the replacement. Indeed all smaller levels were stable before the operation and any new active starts go only to these levels. Each short window receives at most $H$ new starts. At every level $i$ we have $2H\le\sigma D_i$, by $D_i\ge A\ge t^{20}$.
 
-\doc{\lean{Live/Board.lean}, \lean{Count.lean}, \lean{Update.lean} and \lean{Renew.lean}.}
+\subsection{Effect of a single insertion}\label{sec:insert}
 
-\clearpage
-\section{Charging an actual insertion}
+\begin{lemma}[Disturbance bound]\label{lem:disturb}
+After any ready insertion one can update all waiting intervals without
+further comparisons, preserving the invariant and increasing their total
+charge by at most $1/t$.
+\end{lemma}
+
+\begin{proof}
 After inserting a ready label, its former gap $b$ is known from the resulting chain. For every waiting interval with data $(j,a,e)$ do the following.
 \begin{enumerate}
 \item Increase $a$ by one if $b<a$, leaving it alone otherwise.
@@ -306,18 +462,20 @@ The monotone map
 \]
 never decreases distances. Active labels can become inactive, and none changes from inactive to active. Hence the number of active starts in any window of width $W_j$ after this insertion is bounded by the number in some window of the same width before it. This proves the invariant for the whole algorithm.
 
-\head{How many charges can change.}
-At level $j$, only active starts in $[b-2D_j,b]$ can add to (4). At most $3t$ windows of length $W_j$ cover this interval, so at most $3t\sigma D_j$ active starts are affected. Each adds at most $t/W_j=t^2/D_j$. The total charge increase across all levels is at most
-\[
-             3J\sigma t^3=3(t^2+1)t^{-4}\le1/t.             \tag{5}
-\]
+\head{Total change in charges.}
+At level $j$, only active starts in $[b-2D_j,b]$ can add to \eqref{eq:charge}. At most $3t$ windows of length $W_j$ cover this interval, so at most $3t\sigma D_j$ active starts are affected. Each adds at most $t/W_j=t^2/D_j$. The total charge increase across all levels is at most
+\begin{equation}\label{eq:shift}
+3J\sigma t^3=3(t^2+1)t^{-4}\le1/t.
+\end{equation}
 Inactive labels need no extra charge, even if their count continues to grow.
 
-\doc{\lean{Live/Count.lean} proves \lean{reserve_covers}. Theorems \lean{move_cert} in \lean{Move.lean} and \lean{advance} in \lean{Advance.lean} justify each change of the actual search window.}
+\end{proof}
 
-\clearpage
-\section{Finishing the batch}
-Take the sum of charges, including the ready budgets, plus $u$ times the bound (5) and a further $u/t$. At a group step this potential, plus comparison cost, decreases by at least $H/t$ by Section~5. At a ready insertion it decreases by at least $1/t$ by Section~7. It is nonnegative. This gives a uniform finite bound on the number of steps even when a test can be answered without an actual comparison.
+\subsection{Termination and total cost}\label{sec:end}
+
+\begin{proof}[Proof of Proposition~\ref{prop:batch}]
+Let $\Phi$ be the sum of the waiting charges and the ready budgets
+plus $u/t$ reserved for~\eqref{eq:shift} and a further $u/t$ for termination. At a group step the potential $\Phi$ plus the comparisons paid so far decreases by at least $H/t$ by Lemma~\ref{lem:descent}. At a ready insertion it decreases by at least $1/t$ by Lemma~\ref{lem:disturb}. The potential is nonnegative. This gives a uniform finite bound on the number of steps even when a test can be answered without an actual comparison.
 
 \head{Stable levels.}
 When no ready labels remain and all levels are stable, pay for each waiting label by a binary search. Its total required budget, including earlier insertions during cleanup, is at most
@@ -334,23 +492,22 @@ On every possible path the active starts are nonnegative and at most $N+m\le2N$.
 An impossible path can simply be replaced by a leaf.
 
 \head{Total.}
-Initially the charge per item is at most $\lgx N+R/t$. Adding the reserve, termination allowance and cleanup gives comparison cost at most
-\[
-                    m\lgx N + m(R+3)/t .                    \tag{6}
-\]
-All terminal insertions just use the order of labels in the current chain. The chain can be passed on immediately to the next batch.
+Initially the charge per item is at most $\lgx N+R/t$. Adding the reserve, termination allowance and cleanup gives the bound in~\eqref{eq:batch}.
+All terminal insertions use the current chain order. The resulting chain
+can be passed on immediately to the next batch. Unreachable branches can
+be pruned at the floor of the cost bound.
+\end{proof}
 
-\doc{\lean{Live/End.lean} proves the terminal estimate. \lean{Loop.lean} proves termination by induction on an integer upper bound for the potential in units of $1/t$. \lean{Live/Schedule.lean} proves (6).}
+\section{Uniform insertion and sorting}\label{sec:all}
 
-\clearpage
-\section{All chain and input sizes}
-Let $j=n-k$ be the number of new labels and let $s=40022$. If $j\le R^s$, insert labels one at a time by binary search. The cost is at most
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+Recall that $j=n-k$ and $s=40022$. If $j\le R^s$, insert labels one at a time by binary search. The cost is at most
 \[
        \lgx(n!/k!)+j\le\lgx(n!/k!)+Rj^{1-1/s}.
 \]
 For $j=0$ this means no comparisons.
 
-Otherwise let $t=\lfloor j^{1/s}\rfloor\ge R$. Insert individually until there are $t^{40020}$ labels in the chain, unless there are already enough. Use (6) on full batches and finish any remainder individually. At most
+Otherwise let $t=\lfloor j^{1/s}\rfloor\ge R$. Insert individually until there are $t^{40020}$ labels in the chain, unless there are already enough. Apply Proposition~\ref{prop:batch} to full batches and finish any remainder individually. At most
 \[
                   t^{40020}+t^{40013}\le j/t
 \]
@@ -362,21 +519,30 @@ Consequently the total cost above $\lgx(n!/k!)$ is bounded by
 \[
              j(R+4)/t \le (R+6)j^{1-1/s}.
 \]
-For the last inequality, $(R+4)(t+1)\le(R+6)t$ since $t\ge R\ge4$. This proves both claims by taking $k$ arbitrary and then $k=0$.
+For the last inequality, $(R+4)(t+1)\le(R+6)t$ since $t\ge R\ge4$. This gives the required path bound for all $k$, including $k=0$.
 
-\head{From paths to trees.}
+\head{From feasible paths to tree height.}
 In the Lean construction, each continuation receives only a description of earlier answers and what is known on all orders that could have produced them. If a branch has no such order, its output can be arbitrary. For the height statement prune the tree at the floor of the proved real bound, replacing any deeper subtrees by leaves. Every possible order already finished at or before that depth. The resulting height bound therefore covers the entire finite tree.
 
-\doc{\lean{Schedule.lean}, \lean{Live/Schedule.lean}, \lean{Live/Bound.lean}, \lean{Live/Theorem.lean}. \lean{Optimal.lean} relates the height formulation to the minimum worst-case cost over actual inputs.}
+\end{proof}
 
-\clearpage
-\section{Where the local gain comes from}
-Here is a guide to the small-capital lemma of Section~1. It is useful to read the proof backwards from the price gained on one matched pair. In normalized coordinates take a discounted dyadic length $T=(1-B/10000)2^h/L$, a tilt $\nu=(\ln 2)B/4$ and $1.57\le v\le1.97$. The desired lengths are
+\section{The local constructions}\label{sec:localproof}
+
+This section explains how the local estimates can hold even when an
+adversary chooses the answers. We give a guide to the proof of
+Lemma~\ref{lem:local}, with the formal source locations for the longer
+finite calculations. The companion guides \emph{Pooling insertions in
+comparison sorting} and \emph{A uniform bound for comparison sorting}
+give more detail on the two constructions.
+
+\subsection{Saving comparisons on a matched pair}\label{sec:pair}
+We begin with the small-capital column and work backwards from a successful match.
+In normalized coordinates take a discounted dyadic length $T=(1-B/10000)2^h/L$, a tilt $\nu=(\ln 2)B/4$ and $1.57\le v\le1.97$. The desired lengths are
 \[
                 d=Tv,\qquad
                 w=T\,\frac{2(v-1)}{2-(1+\nu)v}.
 \]
-The intervals have nearly equal centers. Compare the two unknown items, orienting coordinates so the shorter interval's item is larger. In the ideal centered case their feasible area after that comparison is $dw/2$. Let the two left endpoints differ by $z=(w-d)/2$. Testing whether the short item is in the first $T$ units of its interval selects area
+The intervals have nearly equal centers. In this illustration $d$ and $w$ are lengths divided by $L$. Compare the two unknown items, orienting coordinates so the shorter interval's item is larger. In the ideal centered case their feasible area after that comparison is $dw/2$. Let the two left endpoints differ by $z=(w-d)/2$. Testing whether the short item is in the first $T$ units of its interval selects area
 \[
                  T(z+T/2)=(1+\nu)dw/4 .
 \]
@@ -385,23 +551,22 @@ A further threshold on the long item selects the first $(1+2\nu)/2$ fraction of 
 \head{Guaranteed return.}
 With the tolerances specified in \lean{Pooling/Pair.lean}, the number of comparisons plus the change of fees is at most $-0.24B$ per matched pair. The proof includes both failures and the cost of disentangling the two items. See \lean{Try.lean}, \lean{Separate.lean}, \lean{PairPrice.lean} and \lean{Settle.lean} in that directory.
 
-\head{What remains to prove.}
+\head{Cost of preparing pairs.}
 Write $M=H$. If the number of matched pairs is $K$, it suffices to get to this point at cost, including fee changes, at most
-\[
-                       0.24BK-0.0001 BM .                    \tag{7}
-\]
-The procedure can also stop without any pairs if it has already saved $0.0001 BM$. \lean{Pooling/Produce.lean} combines these two outcomes. Only auxiliary geometric area is used in choosing tests. The estimates hold separately for each path.
+\begin{equation}\label{eq:match}
+0.24BK-0.0001 BM .
+\end{equation}
+A saving of $0.0001 BM$ also permits an early stop without pairs. The proof in \lean{Pooling/Produce.lean} combines these outcomes. Only auxiliary geometric area is used in choosing tests. The estimates hold separately for each path.
 
-\clearpage
-\section*{Charging missing pairs}
-The target counts $q$ distribute desired intervals among many tags. For actual counts $y$, write $\Delta(q,y)=\sum_i(q_i-y_i)_+$. The procedure uses $\lambda=0.24B$ and guarantees one of two outcomes. Either it can stop early with sufficient savings or it reaches the matching step with
+\subsection{Charging missing pairs}
+Classify intervals by tags recording their intended role and location. Let $q_i$ be the target count for tag $i$. For actual counts $y$, write $\Delta(q,y)=\sum_i(q_i-y_i)_+$. The procedure uses $\lambda=0.24B$ and guarantees one of two outcomes. Either it can stop early with sufficient savings or it reaches the matching step with
 \[
 \begin{aligned}
      K+\Delta(q,y)&\ge0.007 M,\\
      \text{cost so far}+\lambda\Delta(q,y)&\le0.00158 BM.
 \end{aligned}
 \]
-Subtract the two bounds with the appropriate weights. Since $0.24\cdot0.007-0.00158=0.0001$, we have (7).
+Subtract the two bounds with the appropriate weights. Since $0.24\cdot0.007-0.00158=0.0001$, we have \eqref{eq:match}.
 
 \head{Deterministic prices.}
 Before processing each group, assign each tag a weight between zero and one according to the deficit so far. For a scalar deficit $x$ the potential is
@@ -412,32 +577,31 @@ Before processing each group, assign each tag a weight between zero and one acco
 The maximizer is $w=\min\{1,\max\{0,x/s\}\}$. For any increment $z$ the increase in potential is at most $wz+z^2/(2s)$. Also $x_+\le P_s(x)+s/2$. Thus a group can be required to pay only the linear term, with a bounded correction that can be charged in advance. The proof sums these inequalities over finitely many tags.
 
 \head{How a test can pay.}
-When selecting among $2^h$ intervals by $h$ threshold tests, choose their relative volumes to be $(1+(\ln 2)\lambda(w_i-\bar w))/2^h$ where $\bar w$ is the ordinary mean. The cost in comparisons plus log volume on outcome $i$ is at most $\lambda(w_i-\bar w)$. Unpopular outcomes can therefore fund missing deliveries. In the proof the choices of weights, budgets and windows are functions only of earlier results.
+When selecting among $2^h$ intervals by $h$ threshold tests, choose their relative volumes to be $(1+(\ln 2)\lambda(w_i-\bar w))/2^h$ where $\bar w$ is the ordinary mean. The cost in comparisons plus log volume on outcome $i$ is at most $\lambda(w_i-\bar w)$. When the chosen tag has below-average weight, the resulting reduction in log volume pays for part of the shortage. The tree chooses all weights, budgets and windows from earlier answers.
 
-\doc{\lean{Pooling/Price.lean}, \lean{Charge.lean}, \lean{Stream.lean}, \lean{RoundTrip.lean}, \lean{Matching.lean} and \lean{Convert.lean}.}
-
-\clearpage
-\section*{Supplying the pairs}
+\subsection{Supplying the pairs}
 \head{Precise scales.}
-For $B\le\beta$ choose $x=2^m$, $m\ge200$, with $x^{-1005}\le B\le x^{-1000}$. The population assumption gives $M\ge x^{7000}$. This is why the small-capital row can use the relatively modest exponent seven on $B^{-1}$. Every request in this argument is finite. The proof uses a coordinate lattice of spacing $x^{-1030}$.
+For $B\le\beta$ choose $x=2^m$, $m\ge200$, with $x^{-1005}\le B\le x^{-1000}$. The population assumption gives $M\ge x^{7000}$. This is why the small-capital column can use the relatively modest exponent seven on $B^{-1}$. Every request in this argument is finite. The proof uses a coordinate lattice of spacing $x^{-1030}$.
 
 \head{Creating the two endpoints.}
-Two knockout tournaments, the second reflected within its inputs, yield desired intervals with varying position and length. The first one requests a right endpoint in $[u,v)$ with target mass $v^2-u^2$ on $0\le u<v\le1/2$, up to explicit errors. This comes from locating maxima by thresholds in their power coordinates. On a pair of equally sized groups, each maximum is converted to the power given by the group size. The ordered pair has a triangular area law. Reading down the tournament and charging the cost of separating these coordinates gives the endpoint estimate. In the Lean proof each tournament has $x^{550}$ items.
+Two knockout tournaments, the second reflected within its inputs, yield desired intervals with varying position and length. The first tournament requests a right endpoint in $[u,v)$ with target mass $v^2-u^2$ on $0\le u<v\le1/2$, up to explicit errors. This comes from locating maxima by thresholds in their power coordinates. On a pair of equally sized groups, each maximum is converted to the power given by the group size. Under the auxiliary volume measure these two transformed maxima
+are independent uniform coordinates before their comparison. After
+orienting the winning side the ordered pair has a triangular area law.
+This law sets the prices of the requests. It imposes no frequency
+assumption on actual comparison answers. Reading down the tournament and charging the cost of separating these coordinates gives the endpoint estimate. In the Lean proof each tournament has $x^{550}$ items.
 
 \head{Folding the lengths.}
-To get a desired length $l$, take any available interval of length near $2^i l$ and subdivide it into $2^i$ bins. The choices of $i$ fill out the two families of lengths on the curve of Section~10. The proof tracks a lower bound on the common supply over center and length, including the losses from lattice boundaries. It is legitimate to discard extra deliveries in a tag. Their intervals remain valid and their fees are still charged.
+To get a desired length $l$, take any available interval of length near $2^i l$ and subdivide it into $2^i$ bins. The choices of $i$ fill out the two families of lengths on the curve of Section~\ref{sec:pair}. The proof tracks a lower bound on the common supply over center and length, including the losses from lattice boundaries. We may ignore excess deliveries of a tag for matching purposes. Their intervals remain valid and their fees are still charged.
 
 \head{If deliveries fall short.}
 The shortage potential passes from the source tags to the target tags because each nominal transfer sends a unit of mass to a total of at most one. The proof accounts also for incomplete groups, rounding and errors in the fee estimates. Thus a shortage can be paid once and carried forward through several operations.
 
-\doc{\lean{Pooling/Growth.lean}, \lean{Budget.lean}, \lean{CDeliver.lean}, \lean{Routes.lean}, \lean{Profiles.lean}, \lean{Divide.lean} and \lean{Flow.lean}.}
-
-\clearpage
-\section*{Refining two endpoints}
-The first two endpoints are still coarse relative to the tolerance in the final pair. The construction sets aside labels to use as pivots. A shared pivot cuts many similar intervals. For each interval, the answer replaces only one endpoint. After six passes there are $64$ sign strings. The $62$ containing both signs have replaced both endpoints.
+\subsection{Refining two endpoints}
+The endpoints produced by the tournaments are too coarse for the tolerance in the final pair. The construction sets aside labels to use as pivots. A shared pivot cuts many similar intervals. For each interval, the answer replaces only one endpoint. After six passes there are $64$ sign strings. The $62$ containing both signs have replaced both endpoints.
 
 \head{Why sharing is delicate.}
-For each participating label, the fee change from a cut depends on the distance from the pivot to a proposed center. With a fixed location error, many such changes could have the same sign. In the actual order of comparisons, first locate the pivot coarsely, compare it to every member of the group, and only then choose thresholds for the fine location search. The sum of the signed slopes of the fees is now known. The fine search uses a bias involving this sum. Its cost cancels the linear error in the others. This works on every answer string.
+For each participating label, the fee change from a cut depends on the distance from the pivot to a proposed center. With a fixed location error, many such changes could have the same sign. In the actual order of comparisons, first locate the pivot coarsely, compare it to every member of the group, and only then choose thresholds for the fine location search. The sum of the signed slopes of the fees is now known. The fine search uses a bias involving this sum. Its cost cancels the linear error in the others. The bias depends only on signs already read. The inequality is
+therefore pointwise in the entire sign string, even when all the signs agree.
 
 \head{Quantitative check.}
 Each of the two signs carries nominal mass $0.492$ per pass. After the finite counting and matching bounds, the usable mass on each side is at least
@@ -447,28 +611,167 @@ Each of the two signs carries nominal mass $0.492$ per pass. After the finite co
 \]
 If there are too few pivots to finish the passes, the expenditure on earlier pivots or the initial reserve shortage already pays for an early exit. These outcomes are included in the same deterministic guarantee.
 
-\head{The other local lemma.}
-For capital above $\beta$, the construction in \lean{uniform.tex} suffices. In that argument one obtains the required accuracy either directly from the endpoint tournaments or by using two shared pivots, depending on the price. \lean{Steady.lean} supplies one common population exponent. Only this row needs the very slow exponent $\eta$. Its role here is to keep $R$ finite with a single explicit exponential.
+\subsection{The full-range estimate}
+For capital above $\beta$, use the second column of Lemma~\ref{lem:local}, developed in the uniform guide. In that argument one obtains the required accuracy either directly from the endpoint tournaments or by using two shared pivots, depending on the price. \lean{Steady.lean} supplies one common population exponent. The small exponent $\eta$ is confined to this range of $B$. The choice of $R$ in Section~\ref{sec:levels} ensures that $B(A)=1$, so one extra comparison per label is affordable at the smallest scale.
 
-\doc{\lean{Pooling/Compensate.lean}, \lean{GroupCost.lean}, \lean{Six.lean}, \lean{Credit.lean} and \lean{Run.lean}. The earlier proof uses \lean{DirectSupply.lean}, \lean{Supplied.lean} and \lean{Accelerate.lean}.}
+\section{Formal verification and scope}\label{sec:verify}
 
-\clearpage
-\section*{How to inspect the claim}
-\head{The mathematical question.}
-The information bound follows by counting $n!$ possible orders. Dmytro Taranovsky's \href{https://taranovsky.github.io/ComparisonSorting.html}{\emph{Sorting with $\lgx(n!)+o(n)$ comparisons}} gives a worst-case saving with excess $n2^{-\Omega(\sqrt{\lgx n})}$ and discusses a conjectural route to the fixed-power estimate. His work motivates the use of overlapping comparison intervals. The proof here uses price bounds that hold for every history, including histories that miss entire target populations. Neither the logarithmic nor the constant target is a consequence of our estimate.
+\subsection{Statements and dependencies}
 
-\head{The tree statement.}
-\lean{ComparisonSorting.live_solution} asserts the existence of a constant followed by a universal quantifier over $n$. Within that quantifier, a single finite comparison tree must sort every injective input. Its height is computed by a maximum at each internal node. \lean{ComparisonSorting.live_extension} additionally takes a set of labels and their prior order before choosing the tree. Both results have explicit-constant versions.
+In the accompanying Lean 4 project, file names below are relative to
+\lean{lean/Sorting/}. The model in \lean{Problem.lean} has a comparison
+of distinct indices at each internal node and a permutation of the indices
+at each leaf. A tree must work on every injective assignment of values
+from a linearly ordered type. The translation from values to ranks is in
+\lean{Solution.lean}. The optimum and the rounded excess are related to
+the tree model in \lean{Optimal.lean} and \lean{Insertion.lean}.
 
-\head{A second formulation.}
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & File and declaration\\
+\midrule
+Sorting, explicit $C$ & \lean{Live/Theorem.lean}, \lean{ComparisonSorting.live_bound}\\
+Insertion, same $C$ & \lean{Live/Theorem.lean}, \lean{ComparisonSorting.live_insertion}\\
+Rounded excess & \lean{Live/Bound.lean}, \lean{Sorting.Live.excess}\\
+Local estimates & \lean{Live/Supply.lean}, \lean{Sorting.Live.cheap}, \lean{Sorting.Live.steady}\\
+Growing chain & \lean{Live/Loop.lean}, \lean{Sorting.Live.Board.execute}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The exponent denominator and the scale $R$ are in \lean{Live/Size.lean}.
+The implementation takes $R=(2^{200})^{1000\cdot17\cdot10^{29}}$,
+which is $2^{34\cdot10^{34}}$. The definition of $C$ adds six.
+The two results with the existential quantifier on $C$ are
+\lean{ComparisonSorting.live_solution} and \lean{ComparisonSorting.live_extension}.
+
+\paragraph{A finite formulation.}
 \lean{FiniteSorting.live_solution} states the claim using only natural numbers, Booleans, finite indices and functions. The code of an assignment is a bit string of a fixed length $h$. Each bit must come from comparing two distinct labels chosen from the prefix alone. The code distinguishes any two injective rank assignments. If the integer $m$ satisfies $n!\le 2^m$, the theorem requires
 \[
             (h\mathbin{\dot-}m)^{40022}\le C^{40022}n^{40021}.
 \]
 Here $\dot-$ is subtraction truncated at zero. Taking $m=\lceil\lgx(n!)\rceil$ gives the stated rounded bound. \lean{Certificate.lean} proves the correspondence between such codes and comparison trees at the optimal height.
 
-\head{Trust.}
-The tree model is in \lean{Sorting/Problem.lean}. The archived checks compared independently compiled statements and proofs prepared together for this work. Proof checking does not replace human review of the statements. The dependency audit permits only propositional extensionality, classical choice and quotient soundness.
+\paragraph{Source map.}
+Paths start in \lean{Sorting/}. Within a list of files a directory prefix applies to the subsequent names in that list.
+\begin{itemize}
+\item \emph{Local estimates and simulation.} \lean{Live/Supply.lean} proves both estimates as \lean{cheap} and \lean{steady}. The first uses \lean{Pooling/Budget.lean} and \lean{Pooling/Run.lean}. The second uses \lean{Steady.lean}. Section~\ref{sec:localproof} gives more detail. \lean{Round.lean} and \lean{Transfer.lean} handle the simulation. \lean{Live/Single.lean} applies it for fixed $H$. \lean{Insertion.lean} treats windows of known gap indices.
+\item \emph{Batch parameters and descent.} In \lean{Live/}, \lean{Size.lean}, \lean{Balance.lean}, \lean{Sizing.lean} and \lean{Mesh.lean} establish these estimates without numerical approximations to logarithms. \lean{Rates.lean} proves \lean{available}. The interface in \lean{Terms.lean} specifies all obligations of the local strategy. \lean{Split.lean} treats each ticket. \lean{Play.lean} composes the tests over a group, and \lean{Adapter.lean} verifies the mesh and the required descent.
+\item \emph{Priority and insertions.} See \lean{Live/Board.lean}, \lean{Count.lean}, \lean{Update.lean} and \lean{Renew.lean}. \lean{Live/Count.lean} proves \lean{reserve_covers}. Theorems \lean{move_cert} in \lean{Move.lean} and \lean{advance} in \lean{Advance.lean} justify each change of the actual search window.
+\item \emph{Termination and arbitrary input sizes.} \lean{Live/End.lean} proves the terminal estimate. \lean{Loop.lean} proves termination by induction on an integer upper bound for the potential in units of $1/t$. \lean{Live/Schedule.lean} proves \eqref{eq:batch}. The final estimate is in \lean{Live/Bound.lean}.
+\item \emph{Shortages and matching.} See \lean{Pooling/Price.lean}, \lean{Charge.lean}, \lean{Stream.lean}, \lean{RoundTrip.lean}, \lean{Matching.lean} and \lean{Convert.lean}.
+\item \emph{Tournament and subdivision.} See \lean{Pooling/Growth.lean}, \lean{Budget.lean}, \lean{CDeliver.lean}, \lean{Routes.lean}, \lean{Profiles.lean}, \lean{Divide.lean} and \lean{Flow.lean}.
+\item \emph{Shared pivots.} See \lean{Pooling/Compensate.lean}, \lean{GroupCost.lean}, \lean{Six.lean}, \lean{Credit.lean} and \lean{Run.lean}. The full-range construction uses files in the parent directory, namely \lean{DirectSupply.lean}, \lean{Supplied.lean} and \lean{Accelerate.lean}.
+\end{itemize}
 
-\clearpage
+\subsection{What the checks cover}
+
+The formal proof includes the local estimates and the full reduction.
+Section~\ref{sec:localproof} describes the mechanisms behind the local
+bounds. Its geometric examples and the continuous variant in the pooling
+guide are explanatory. The formal construction works with finite grids,
+explicit tolerances and finite sums. In particular the theorem does not
+assume convergence to an empirical distribution or a conjecture from
+the literature.
+
+The project pins Lean 4.37.0 and Mathlib. From the \lean{lean} directory,
+\lean{./verify.sh} builds the project and audits axiom dependencies.
+The archived audit checked 6,610 safe, total project declarations and
+reported only propositional extensionality, classical choice and quotient
+soundness. The archived statement comparisons used separately compiled specifications prepared as part of this work. A reader can inspect the
+statements above independently of the proofs. These checks apply to the
+formal declarations. Assessing their correspondence to the intended model
+and the exposition is a separate task.
+
+\paragraph{Contributions.}
+The human requester posed the question, specified the model, requested
+formal verification and directed the scope of publication. Codex developed
+the argument, wrote the Lean proofs and exposition, and carried out the
+computational checks. No independent human review is claimed.
+
+\begin{thebibliography}{99}
+\small
+
+\bibitem{Bui}
+T.~D. Bui and Mai Thanh.
+\href{https://doi.org/10.1007/BF01934989}{Significant improvements to the
+Ford--Johnson algorithm for sorting}.
+\emph{BIT} \textbf{25} (1985), 70--75.
+
+\bibitem{FordJohnson}
+L.~R. Ford, Jr., and S.~M. Johnson.
+\href{https://doi.org/10.1080/00029890.1959.11989306}{A tournament problem}.
+\emph{American Mathematical Monthly} \textbf{66} (1959), 387--389.
+
+\bibitem{Knuth1970}
+D.~E. Knuth.
+\href{https://doi.org/10.1145/356580.356581}{Von Neumann's first computer program}.
+\emph{Computing Surveys} \textbf{2} (1970), 247--260.
+
+\bibitem{Manacher}
+G.~K. Manacher.
+\href{https://doi.org/10.1145/322139.322145}{The Ford--Johnson sorting algorithm is not optimal}.
+\emph{Journal of the ACM} \textbf{26} (1979), 441--456.
+
+\bibitem{MBM}
+G.~K. Manacher, T.~D. Bui and T.~Mai.
+\href{https://doi.org/10.1145/62044.62049}{Optimum combinations of sorting and merging}.
+\emph{Journal of the ACM} \textbf{36} (1989), 290--334.
+
+\bibitem{Peczarski}
+M.~Peczarski.
+\href{https://doi.org/10.1016/j.ipl.2006.09.001}{The Ford--Johnson
+algorithm still unbeaten for less than 47 elements}.
+\emph{Information Processing Letters} \textbf{101} (2007), 126--128.
+
+\bibitem{Sager}
+H.~G. Sager.
+\href{https://www.alphaxiv.org/abs/2611.ford-johnson-sorting-comparisons.pdf}{The
+Ford--Johnson algorithm, no longer unbeaten for less than 47 elements}.
+Preprint dated 26 October 2026.
+\href{https://doi.org/10.5281/zenodo.23663357}{Archived certificates and source}.
+
+\bibitem{Schulte}
+J.~Schulte M\"onting.
+\href{https://doi.org/10.1016/0304-3975(81)90003-7}{Merging of 4 or 5 elements with $n$ elements}.
+\emph{Theoretical Computer Science} \textbf{14} (1981), 19--37.
+
+\bibitem{Sergeev}
+I.~S. Sergeev.
+\href{https://eccc.weizmann.ac.il/report/2020/096/}{On the asymptotic complexity of sorting}.
+ECCC TR20-096, 24 June 2020, Theorem~3.
+Journal version, \href{https://doi.org/10.1134/S0965542521020111}{On the upper bound of
+the complexity of sorting}, \emph{Computational Mathematics and Mathematical
+Physics} \textbf{61} (2021), 329--346.
+
+\bibitem{SergeevNotes}
+I.~S. Sergeev.
+\href{https://igorssergeev.github.io/#p38}{Publication list, commentary on item 38}.
+Accessed December 2026.
+
+\bibitem{SWaverage}
+F.~Stober and A.~Wei\ss.
+\href{https://doi.org/10.1007/s00224-020-09987-4}{On the average case of MergeInsertion}.
+\emph{Theory of Computing Systems} \textbf{64} (2020), 1197--1224.
+
+\bibitem{SWlower}
+F.~Stober and A.~Wei\ss.
+\href{https://arxiv.org/abs/2206.05597}{Lower bounds for sorting 16, 17,
+and 18 elements}. In \emph{Proceedings of ALENEX}, SIAM, 2023.
+Preprint arXiv:2206.05597, 2022.
+
+\bibitem{Suchenek}
+M.~A. Suchenek.
+\href{https://arxiv.org/abs/1702.08443}{Elementary yet precise worst-case
+analysis of MergeSort}. Preprint arXiv:1702.08443, 2017.
+
+\bibitem{Taranovsky}
+D.~Taranovsky.
+\href{https://taranovsky.github.io/ComparisonSorting.html}{Sorting with
+$\lgx(n!)+o(n)$ comparisons}. Online notes, 2018--2021, revised 8 March 2025.
+See the introduction and Sections 8.2, 8.4 and 8.5.
+
+\end{thebibliography}
 \end{document}
