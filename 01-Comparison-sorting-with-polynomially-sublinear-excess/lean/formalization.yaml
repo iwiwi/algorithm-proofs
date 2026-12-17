@@ -9,8 +9,8 @@ project:
     independent of n. Thus the worst-case comparison excess over the counting
     bound is o(n). The construction groups overlapping insertion intervals
     and processes short intervals first as the sorted chain grows.
-  authors: [iwiwi]
-  responsible_maintainers: [iwiwi]
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
   license: Apache-2.0
 
 classification:
@@ -24,7 +24,7 @@ sources:
     id: https://github.com/iwiwi/algorithm-proofs/blob/b38d5b9cd9731514d4bb3c224381215ce3b552df/01-Comparison-sorting-with-polynomially-sublinear-excess/paper/main.pdf
     location: Theorem 1.1, sorting case
     contributors:
-      - name: iwiwi
+      - name: "Takuya Akiba"
         role: Problem proposer and project maintainer
     note: >-
       The manuscript and the formal proof were developed together in this
@@ -67,9 +67,10 @@ automation:
         The human requested a proof of a fixed positive power saving in the
         deterministic worst-case model and systematic verification in Lean.
   notes: >-
-    iwiwi posed the question, specified the comparison model, directed scope
-    and publication, and maintains the project. Codex developed the argument,
-    wrote the Lean proofs and exposition, ran checks and prepared these files.
+    Takuya Akiba (GitHub: iwiwi) posed the question, specified the comparison
+    model, directed scope and publication, and maintains the project.
+    Codex developed the argument, wrote the Lean proofs and exposition,
+    ran checks and prepared these files.
 
 fidelity:
   divergences: >-
