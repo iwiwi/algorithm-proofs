@@ -1,0 +1,934 @@
+\documentclass[12pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\usepackage[letterpaper,margin=1in,headheight=14pt,headsep=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs}
+\usepackage{microtype,xcolor,fancyhdr}
+\usepackage{tikz}
+\definecolor{amber}{HTML}{AC560A}
+\newcommand{\figtext}[1]{\par\smallskip{\small\color{ink}#1}}
+\definecolor{ink}{HTML}{163B5A}
+\definecolor{teal}{HTML}{07635B}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=teal,pdftitle={A power saving for comparison sorting, a uniform bound in Lean}]{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{ink}Comparison sorting with a power saving}
+\rhead{\small\color{ink}A uniform bound in Lean}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.25em}
+\newcommand{\lgf}{\log_2}
+\newcommand{\D}{\mathcal D}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\len}[1]{\lvert #1\rvert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\lean}[1]{{\small\color{teal}\texttt{\detokenize{#1}}}}
+\newcommand{\route}[1]{\par\smallskip{\raggedright\noindent\color{ink}\small\textbf{In Lean}\quad #1\par}}
+\newcommand{\head}[1]{\par\medskip\noindent{\color{ink}\bfseries #1}\enspace}
+\newcommand{\pl}{\mathcal P}
+\newcommand{\A}{\mathcal A}
+\newcommand{\Lcal}{\mathcal L}
+\newcommand{\credit}{\gamma}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\point}[1]{\par\medskip\noindent{\large\bfseries\color{ink}#1}\par\smallskip\noindent}
+\newtheorem*{theorem}{Theorem}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\Large\bfseries\color{ink}A power saving for comparison sorting}\\[6pt]
+{\large Companion guide to the uniform local estimate}\\[5pt]
+{\small December 2026}
+\end{center}
+
+\begin{theorem}
+Let $\delta=10^{-36}$. For each $n\ge0$, there exists a deterministic binary comparison tree which sorts all orders of $n$ distinct labeled items and has height at most
+\[
+                         \log_2(n!)+n^{1-\delta}.
+\]
+More generally suppose the order of $k$ specified items is known in advance. There is a tree completing the order with height at most
+\[
+                  \log_2(n!/k!)+(n-k)^{1-\delta}.
+\]
+\end{theorem}
+
+\noindent This gives $D(n)=S(n)-\lceil\log_2(n!)\rceil\le n^{1-\delta}$ for all $n$. The exponent is a fixed positive improvement over a linear error, with leading constant one and no starting-size restriction. The numerical saving predicted by the power is tiny at feasible input sizes. The argument leaves both the logarithmic and bounded targets open.
+
+\head{What makes the uniform estimate possible.}
+The proof works with many new items at a time. Two different constructions produce useful pairs of items, depending on the required precision. They share one bound on future costs. A temporary charge growing much faster on short intervals reduces the number of new items needed. A separate choice of grid size prevents rounding that number from erasing the improvement.
+
+\head{How to read the proof.}
+Start with \lean{Sorting/Problem.lean} in the accompanying \lean{lean} directory. The following declarations are in the \lean{ComparisonSorting} namespace.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Claim & Declaration\\
+\midrule
+The original quantified decision-tree question & \lean{solution}\\
+Explicit bound, including $n=0$ & \lean{all_n}\\
+Least worst-input cost and excess & \lean{minimum}, \lean{bound}\\
+Insertion into an arbitrary given chain & \lean{insertion_one}\\
+A weaker exponent & \lean{Manuscript.main}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\head{Scope.}
+This guide follows the revised, machine-checked argument. Its estimates use finite averages and deterministic pricing. The Lean sources supply the detailed inequalities. The interpretation of the problem and the significance of the result remain matters for human review.
+
+\clearpage
+\section*{The main idea}
+Take a known sorted chain and try to insert many new items. With $N$ possible positions for one item, a balanced binary search needs $\lceil\log_2 N\rceil$ comparisons in the worst case. Rounding up repeatedly can cost a linear number of bits. An adversary can always choose an expensive branch of a separate search on a fresh item.
+
+\head{The role of pairs.}
+Keep an interval of possible positions for each item. Aim to finish some items from intervals whose sizes fit exactly into powers of two. For the other items, retain only a small allowance for future rounding. A comparison of \emph{two} unresolved items couples their searches. With carefully chosen interval lengths, either one of them reaches a power-of-two budget, or the remaining uncertainty contracts by more than the number of comparisons spent. That local calculation is in Section~\ref{sec:payoff}.
+
+\begin{center}
+\begin{tikzpicture}[x=1pt,y=1pt,font=\small,>=stealth]
+\tikzset{groupblock/.style={draw=ink!45,fill=ink!5,rounded corners=3pt,text width=104pt,minimum height=44pt,align=center,inner sep=5pt}}
+\node[groupblock] (a) at (0,0) {A large group with the same interval};
+\node[groupblock] (b) at (151,0) {Seek useful\\endpoints};
+\node[groupblock] (c) at (302,0) {Test pairs of aligned intervals};
+\node[groupblock,fill=teal!8,draw=teal!65] (d) at (302,-86) {Finish marked and short items};
+\node[groupblock] (e) at (76,-86) {Round and regroup the other items};
+\draw[->,ink] (a)--(b);
+\draw[->,ink] (b)--(c);
+\draw[->,teal] (c)--(d);
+\draw[->,ink] (c.south west) -- (e.north east);
+\draw[->,ink] (e.west) -| (a.south);
+\end{tikzpicture}
+\end{center}
+
+\head{Why the algorithm can pay to find those pairs.}
+Search the gaps using bins of slightly unequal sizes. Make bins that produce useful endpoints a little bigger than average. When such a bin occurs, the continuation can recover the extra expense. When it does not, the smaller bin itself saves something. A precise choice of sizes converts a finite average into a saving on \emph{every} path. Section~\ref{sec:tournament} gives a numerical example. A tournament yields the first endpoints. Reusing an uncertain pivot across many comparisons gives the accuracy needed for the last endpoints.
+
+\head{Why a fixed power is possible.}
+At interval length $L$, charge a little more than $\log_2 L$. The allowance grows as an inverse power of $L$, eventually paying for any final rounding. The essential estimate is that an entire round can keep pace with this growth. To reuse the strategy, coalesce the unresolved intervals on a polynomial-size grid. The guaranteed saving pays for the coalescing. The grid size and the minimum population per round are both polynomial in the reciprocal initial allowance, so that allowance can itself be an inverse power of the batch size.
+
+\head{Where the quantifiers are checked.}
+Sections~1--5 reduce sorting to the local round. The subsequent sections prove it, culminating in Section~\ref{sec:floor}. The last four sections provide a finite restatement, an executable search, a review of changes and instructions for checking the Lean proof.
+
+\clearpage
+\section{The quantifiers and the cost}
+Every logarithm below has base two unless written $\ln$. The input is an injection $x:\{0,\ldots,n-1\}\to A$ into any linearly ordered type. A leaf contains a permutation $p$ of the labels. The increasing-output test is that $i\mapsto x(p(i))$ is strictly increasing. A node stores $i\ne j$ and its two subtrees. The only run-time branch test is $x(i)<x(j)$. The maximum of the two child heights plus one gives the node height.
+
+The crucial order of quantifiers in \lean{all_n} is
+\[
+        \forall n\quad \exists t\quad
+          \bigl(\forall A,x,\ x\text{ injective}\Rightarrow t\text{ sorts }x\bigr)
+          \ \land\ \operatorname{height}(t)\le\log(n!)+n^{1-\delta}.
+\]
+In particular, no rank, real coordinate, measure or approximation oracle is supplied to the tree.
+
+\head{Ranks and outputs.}
+The internal representation of a hidden order is the permutation $r$ taking a label to its rank. For an injective $x$, set $r(i)=\#\{j:x(j)<x(i)\}$. This is injective by strict inclusion of predecessor sets, hence a permutation, and it preserves and reflects comparisons. The output permutation of a rank tree becomes its inverse in the label tree. This translation preserves height.
+
+For the converse, run any correct label tree on an array of the ranks themselves. If its output is $p$, then $r\circ p$ is a strictly increasing self-map of a finite linear order. Such a map is the identity, by the inequalities in each order direction. Thus $p^{-1}=r$. The same construction with the ranks lifted to a larger type universe works throughout Lean.
+
+\head{Worst case.}
+Suppose that every feasible input takes at most $h$ comparisons. Truncate the rank tree at depth $h$, replacing any further internal node by an arbitrary permutation. Every run on an actual order is preserved. Conversely, a tree of height $h$ has cost at most $h$ on every input. Lean proves that the least height $S(n)$ of a correct rank tree is exactly the least worst-input cost of a correct label tree. Counting outputs gives $2^{S(n)}\ge n!$. The natural-valued ceiling logarithm used internally is proved equal to $\lceil\log(n!)\rceil$. Consequently natural subtraction in the definition of $D$ agrees with ordinary subtraction.
+
+\head{Promises.}
+A partial stage is proved under a predicate on rank permutations. Its continuation can use the output of that stage and the information common to all the inputs with that output. In particular, a proof may choose any witness to a nonempty set of such inputs to establish a property common to the set. Each continuation still works on the entire set. Empty sets need no comparisons.
+
+\route{\lean{Tree.run_cut}, \lean{CanSort.uniform}, \lean{Correct.lower}, \lean{info_eq} and \lean{S_le} in \lean{Sorting}, then \lean{Solution.lean} and \lean{Optimal.lean}.}
+
+\clearpage
+\section{The local result and its exact simulation}
+Write $\rho=10^{-3}$, $\theta_0=15\cdot10^{-36}$ and $p=2\cdot10^8$. For $0<B\le1$, set $b=\rho B$. With $c=4\cdot10^{-29}$ the following holds for any $L\ge1000$ and population of $M\ge b^{-p}$ items.
+
+\head{One round.}
+With distinct real coordinates in $(0,L)$, allow comparisons of two coordinates and tests against known real thresholds. A finite tree produces an interval for each item, contained in $[0,L]$, covering its coordinate and of length $\ell_i\ge Lb^p$. Some intervals are marked with a nonnegative integer $k$, which certifies $\ell_i=(1-b)2^k$. Define the charge
+\[
+    C_i=\begin{cases}
+       k &\text{if marked with }k,\\
+       \log \ell_i+B(L/\ell_i)^{\theta_0}&\text{otherwise}.
+    \end{cases}
+\]
+On every path with strict comparisons, writing $d$ for comparisons already used, the guarantee is
+\begin{equation}\label{eq:round}
+                  d+\sum_i C_i\ \le\ M(\log L+B-cb).
+\end{equation}
+The same result holds for a smaller positive exponent. The same constants work for every $B\in(0,1]$. Sections~\ref{sec:payoff}--\ref{sec:floor} describe the proof of this round.
+
+\head{Why exact real thresholds are legitimate.}
+Let a fixed sorted chain have $N-1$ items. Write $g_i$ for the number of chain items below item $i$. Thus $0\le g_i<N$. Suppose all the items in a group have gaps in $[a,a+L)$. Simulate a real test on $g_i-a$ against a threshold $v$ by asking $g_i<a+v$. On integer gaps this is either constant or a single comparison with the appropriate member of the chain. A comparison of two items is the true comparison of their labels.
+
+To verify this simulation, consider the auxiliary vector
+\[
+                 f_i(h)=g_i-a+h\bigl(1+r(i)\bigr),\qquad h>0.
+\]
+Gaps are monotone in ranks. For all sufficiently small $h$ this vector has distinct coordinates in $(0,L)$ and all tests of the finite tree agree strictly with the compiled answers. A gap exactly at a threshold moves to the larger side. The same output intervals therefore work for these $h$. Taking the limit gives the lower endpoint inequality. The perturbation is positive, so the upper endpoint is strict even at the limit. We have recovered a half-open gap interval, ready for the next call. No perturbation value is used by the algorithm.
+
+\route{\lean{ContinuousRound} and \lean{strict_to_ranked} in \lean{Round.lean}, \lean{stable} and \lean{compile_cut} in \lean{Transfer.lean}, then \lean{ContinuousRound.simulate} and \lean{Steady.round}.}
+
+\clearpage
+\section{How the saving survives a discrete batch}
+Let $a=10^9$, $\theta=\theta_0$, and $t\ge10^{100}$ be an integer. Put $X=t^a$, choose a batch size $m=X^8$, and require at least $h=X^3(m+1)$ chain items. The number of gaps is $N$. Define
+\[
+        w=N/X^3,\qquad L_* = X^2w,\qquad B(L)=(L_*/L)^\theta .
+\]
+An unresolved item in a grid interval of length $L>L_*$ is charged $\log L+B(L)$. The endpoints are multiples of $w$. Initially $L=N$ and $B(N)=X^{-\theta}\ge1/t$. The chain stays fixed throughout the rounds.
+
+\head{A large group.}
+Whenever more than $X$ unresolved items have the same grid interval, apply \eqref{eq:round} with $\theta$ in place of $\theta_0$. Indeed $B(L)\ge1/t$ gives $b\ge1/t^2$ and $b^{-p}\le X$. Each output has length $\ell\ge L_* /X=Xw$. A marked output can be finished in $k$ comparisons, since
+\[
+           b2^k\ge w\ge m+1,\qquad \ell+m+1\le 2^k.
+\]
+The extra $m+1$ covers integer endpoints and the growth in the number of possible positions when earlier items of the batch have been inserted.
+
+For an unmarked output, $B(L)(L/\ell)^\theta=B(\ell)$. If $\ell\le L_*$, then $B(\ell)\ge1$, and the cost $\lceil\log(\ell+m+1)\rceil$ fits its charge plus $4/X$. If $\ell>L_*$, round outwards to grid endpoints. The new length is at most $\ell+2w$, adding at most $4/X$ to its logarithm and decreasing the allowance. The saving $cb\ge1/t^3\ge8/X$ covers either change. The sum of outstanding charges drops by at least the number of comparisons plus $4/X$ per updated item. This also proves termination, including on branches that use zero comparisons.
+
+\begin{center}
+\begin{tikzpicture}[x=28pt,y=17pt,font=\small]
+\fill[teal!11] (1.41,1.75) rectangle (9.64,2.25);
+\fill[ink!12] (1,.25) rectangle (10,.75);
+\foreach \x in {0,1,2,3,8,9,10,11}{
+  \draw[ink!32] (\x,0)--(\x,2.5);
+}
+\draw[teal,very thick] (1.41,2)--(9.64,2);
+\draw[ink,very thick] (1,.5)--(10,.5);
+\draw[teal,thick] (1.41,1.75)--(1.41,2.25) (9.64,1.75)--(9.64,2.25);
+\draw[ink,thick] (1,.25)--(1,.75) (10,.25)--(10,.75);
+\draw[teal,->] (1.41,1.68)--(1,.83);
+\draw[teal,->] (9.64,1.68)--(10,.83);
+\draw[ink,<->] (2,1.25)--node[fill=white]{$w$} (3,1.25);
+\node[ink] at (5.5,1.25) {$\cdots$};
+\node[teal,above] at (5.5,2.25) {Original interval of length $\ell$};
+\node[ink,below] at (5.5,.22) {Grid interval of length at most $\ell+2w$};
+\end{tikzpicture}
+\figtext{The fee can increase by at most $\log(1+2w/\ell)\le4/X$.}
+\end{center}
+
+\head{Remaining items.}
+At most $X$ unresolved items remain in each of at most $(X^3+1)^2$ grid intervals. Finishing these by binary insertion adds at most two comparisons per item beyond the outstanding charges, hence at most $m/t$ altogether. Including the initial allowance, the bound for the batch is $m(\log N+X^{-\theta}+1/t)$. The continuation has a known sorted chain containing the entire batch.
+
+\route{The length estimates are in \lean{Grid.lean} and \lean{Scale.lean}. The potential and rounding are \lean{Scale.renew}, \lean{Scale.refresh} and \lean{Scale.loop}. See \lean{Plan.fine} for the cost.}
+
+\clearpage
+\section{Choosing the grid size}
+Suppose $j=n-k$ new items are to be inserted into any known chain of length $k$. First take $j\ge (10^{100})^{12a}$ with $a=10^9$ and set
+\[
+               t=\lfloor j^{1/(12a)}\rfloor,\qquad X=t^a .
+\]
+Thus $t\ge10^{100}$ and $X^{12}\le j$. Use $m=X^8$ and $h=X^3(m+1)$ as on the preceding page. Start with single insertions until the chain reaches $h$ items. Use as many full batches as possible and insert the remainder individually. Each single insertion costs at most the logarithm of the number of available positions plus one. For every batch,
+\[
+                    m\log N\le\sum_{i=0}^{m-1}\log(N+i).
+\]
+Hence the sum of the logarithmic contributions is at most $\log(n!/k!)$. The budget above that logarithm is
+\[
+       j(X^{-\theta_0}+1/t)+h+m
+          \le j(X^{-\theta_0}+2/t),
+\]
+where $(h+m)t\le X^{12}\le j$. In this argument the grid exponent $a$ and the price exponent $\theta_0$ are chosen independently. The needed relations are $a\ge2p$ and $0<a\theta_0\le1$.
+
+\head{Absorbing every rounding cost.}
+Since $j^{1/(12a)}\le t+1\le2t$ and $t\ge2^{12}$, we have $j\le t^{13a}$. Set $x=a\theta_0$, $y=13a\delta$. Then $x\le1/2$ and $x-y\ge10^{-42}$. Consequently
+\[
+ \begin{split}
+   2t^x &\le 2\sqrt{t}\le10^{-42}t,\\
+   t^{x-y} &\ge 1+(x-y)\ln t\ge 1+10^{-42}.
+ \end{split}
+\]
+It follows that
+\[
+       (X^{-\theta_0}+2/t)j^\delta
+          \le (1+10^{-42})\, t^{-x}t^y \le 1.
+\]
+This proves the claimed bound at large sizes with leading constant one. The argument applies to any chain size, including zero. The lower range, where the integer $t$ would be too small for the construction, is handled by a separate uniform estimate on the next page.
+
+\route{\lean{BatchBound.schedule}, \lean{Plan.overhead}, \lean{Plan.fine_insert}, \lean{FineRoot.lean} and \lean{Fixed.large_aux} in \lean{Uniform.lean}.}
+
+\clearpage
+\section{Starting from a long chain}\label{sec:two}
+A single binary insertion can lose arbitrarily close to one bit when the chain already has a power of two items. The next insertion has almost the same difficulty. The following argument saves at least one third of a bit per pair, uniformly in the size of the known chain.
+
+\head{Two new items.}
+Suppose the current chain has $N-1$ items, hence $N$ gaps. Write $N=2^r+e$ with $0\le e<2^r$. The number of extensions by two labeled items is $N(N+1)$. We claim that the two insertions can be done with
+\[
+                            \log(N(N+1))+5/3
+\]
+comparisons or fewer. When $e=0$, separate insertion uses $2r+1$. When $N\ge(9/8)2^r$, separate insertion uses at most $2r+2$ and both logarithms are at least $r+1/6$, since $(9/8)^6\ge2$.
+
+For $0<e<2^r/8$ we have $r\ge3$. Compare the new items and call them $x<y$. Divide the possible gaps for $x$ into the following four consecutive ranges from left to right. Two tests against chain members identify the range, by first splitting after the second range. The table bounds the costs of finishing the search for $x$ and then inserting $y$.
+\begin{center}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Range width & First gap (from zero) & Cost for $x$ & Cost for $y$\\
+\midrule
+$e$          & $0$              & $r-3$ & $r+1$\\
+$2^{r-2}$    & $e$              & $r-2$ & $r$\\
+$2^{r-2}$    & $e+2^{r-2}$      & $r-2$ & $r$\\
+$2^{r-1}$    & $e+2^{r-1}$      & $r-1$ & $r-1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Indeed if the first gap is $u$, then after inserting $x$ there are at most $N-u$ positions for $y$, beginning at gap $u+1$. The last two columns sum to $2r-2$ in every row. The three initial tests bring the total to $2r+1$, proving the claim.
+
+\head{All remaining sizes.}
+Using a single insertion for an odd item gives excess over the factorial logarithm at most $j-\lfloor j/2\rfloor/3\le8j/9$ for $j\ge2$. For $j\le(10^{100})^{12a}$ we have $j^\delta\le10^{1/20}\le9/8$. Thus the cost is at most $\log(n!/k!)+j^{1-\delta}$. For $j=0,1$ ordinary insertion meets the claim. This completes the reduction of the theorem to the local round.
+
+\route{\lean{TwoInsert.lean}, \lean{PairCost.lean}, \lean{ChainSaving.lean}, \lean{Uniform.lean} and \lean{ComparisonSorting.insertion_one} in \lean{Extension.lean}.}
+
+\clearpage
+\section{How a pair pays for a round}\label{sec:payoff}
+Set $T_0=(1-b)2^{\lfloor\log(L/1000)\rfloor}$ and use $T=T_0$ or $4T_0$. One item has a short interval of length $d$, the other a long interval of length $w$. The ideal intervals have the same center. For $7/4\le u\le9/5$, choose
+\begin{equation}\label{eq:curve}
+ d=Tu,\qquad w=T\,\frac{2(u-1)}{2-(1+b)u},
+ \qquad (1+b)wd=2T(w-d+T).
+\end{equation}
+The inequalities for the pair hold with errors at most $bT/100$ in each length and in the difference of the centers. After dividing by $L$, the target scale $T_0/L$ lies in $[1/2100,1/1000]$.
+
+\head{The three tests.}
+Compare the two items. Reflect both coordinates if necessary so that the long-interval item $y$ lies below the short-interval item $x$. Write their intervals as $[v,v+w]$ and $[s,s+d]$ respectively, now using $w,d$ for the actual lengths. Put $h=s-v$. The area with $y\le x$ is $A=d(h+d/2)$. Test whether $x\le s+T$. The area on this side is $G=T(h+T/2)$. If so, test whether
+\[
+                       y\le v+\tfrac{1+4b}{2}(h+T/2).
+\]
+For equal centers and exact lengths, $2A=dw$ and $4G=(1+b)dw$. The perturbed inequalities in both orientations are
+\[
+       2A\le(1+b/16)dw,\qquad
+       (1+3b/4)dw\le4G\le(1+5b/4)dw.
+\]
+
+\begin{center}
+\begin{tikzpicture}[x=83pt,y=23pt,font=\small]
+\fill[teal!22] (0,-2.125) rectangle (1,-.8125);
+\fill[amber!21] (0,-.8125)--(1,-.8125)--(1,1)--(0,0)--cycle;
+\fill[ink!14] (1,-2.125)--(1.75,-2.125)--(1.75,1.75)--(1,1)--cycle;
+\draw[ink,thick] (0,-2.125)--(1.75,-2.125)--(1.75,1.75)--node[above,sloped] {$y=x$} (0,0)--cycle;
+\draw[ink] (1,-2.125)--(1,1) (0,-.8125)--(1,-.8125);
+\node[below] at (0,-2.12) {$s$};
+\node[below] at (1,-2.12) {$s+T$};
+\node[below] at (1.75,-2.12) {$s+d$};
+\node[left] at (0,-2.125) {$v$};
+\node[ink] at (1.38,-.54) {1};
+\node[amber] at (.47,-.18) {2};
+\node[teal] at (.47,-1.46) {3};
+\node[anchor=west,text=ink] at (2.02,.8) {1\quad First threshold fails};
+\node[anchor=west,text=amber] at (2.02,-.32) {2\quad Second threshold fails};
+\node[anchor=west,text=teal] at (2.02,-1.44) {3\quad The short item is marked};
+\end{tikzpicture}
+\figtext{The oriented regions at $u=7/4$ in the limit $b\to0$. The horizontal axis gives $x$.}
+\end{center}
+
+\head{The accounting.}
+If both threshold tests succeed, the new feasible region is a rectangle. Its short side is exactly $T$, which gets a mark. Eight times its area is at most $(1+6b)dw$. The cost of the mark above $\log T$ is at most $4b$. Removing the short item's allowance saves $B\ge100b$. This covers the increase in the other allowance and pays at least $b/4$.
+
+If either test fails after $e$ total comparisons, the resulting ordered region $U$ satisfies $2^e\operatorname{area}(U)\le(1-b/2)dw$. Each projection has width at least $T/2$. The procedure on the next page removes the order constraint cheaply enough to retain a saving of $b/4$. All comparisons and the charges for any remaining intervals have been included. Disjoint pairs therefore yield additive savings on every branch.
+
+\route{\lean{Target.both}, \lean{Aligned.first_bound}, \lean{Aligned.second_bound}, \lean{Control.hit}, \lean{Control.fail} and \lean{pair} in \lean{Sorting.Match}.}
+
+\clearpage
+\section{Removing one order constraint}
+An ordered rectangle $A$ has coordinates $x\in[x_l,x_u]$, $y\in[y_l,y_u]$ and $y\le x$. Use tight projections, so $y_l\le x_l$ and $y_u\le x_u$. With their widths $w_x,w_y$, the area is
+\[
+                   V(A)=w_x w_y-\tfrac12\max(0,y_u-x_l)^2 .
+\]
+In particular, erasing the inequality costs at most one bit. The difficulty is to make this cost arbitrarily small while avoiding extremely narrow projections.
+
+\head{A block of at most two tests.}
+For $0<v\le1/10$ the strategy returns a subregion whose widths are each at least $1/25$ of the old widths. If it uses $d$ tests and the new region is $A'$, then
+\[
+ d+\log\frac{V(A')}{V(A)} \le
+ \begin{cases}
+   -v &\text{on a discounted branch},\\
+   6v &\text{on a branch with separated projections}.
+ \end{cases}
+\]
+First aim to make $x$ large, then $y$ small, with biases $v,2v$. A trial of bias $u$ gives fraction $(1+u)/2$ of the area to the preferred side. This costs at most $u$ in natural log units. The other side costs at most $-u$, enough to pay for previous success. Each side keeps at least $2/5$ of the area and thus at least $1/5$ of each width. Conversion to bits uses $1/2\le\ln2\le1$.
+
+To see why two successes suffice, let $t$ be the first threshold. If $t<y_l+3w_y/5$, the area below $t$ in $x$ is at most $(3w_y/5)^2/2$. The area above is at least $(w_y^2-(3w_y/5)^2)/2$. Its fraction would exceed $3/5$. Hence success implies $x\ge y_l+3w_y/5$. On the second success the lower $y$ interval spans at most $3/5$ of its former width, by the monotonicity of its cross sections. The two projections are now separated.
+
+\head{Iteration.}
+Set $\lambda=1+1/12$ and start with a positive price $q$. After a discounted branch, repeat with $\lambda q$. Once $q$ reaches $1/10$ one can forget the constraint outright. Since $12\lambda q=12q+q$, the accumulated guarantee for $j$ blocks, $D$ tests and final projection lengths $s,t$ is
+\begin{equation}\label{eq:sep}
+        D+\log(st)-\log V(A)+q\lambda^j\le12q .
+\end{equation}
+Here $j\le\lceil\log_\lambda\max(1,1/q)\rceil$, $D\le2j$, and each width has decreased by at most a factor $25^j$.
+
+Write $\theta$ for the local round exponent. For the failed pair test take $q=b/2^{20}$. The factor $25^j$ is polynomial in $1/b$. The term $q\lambda^j$ absorbs the extra width-dependent allowances because $\theta$ is small relative to $\rho$. The same inequality, with its positive term retained, will also control short intervals in a tournament.
+
+The key estimate for the width cost is $x^{\theta}-1\le 2^{44}\theta\lambda^j$ for $0<x\le 16384\cdot25^j$. One first bounds the growth over a single block and then sums a geometric series. The extra term retained in \eqref{eq:sep} pays this increase uniformly in $j$.
+ 
+\route{\lean{Box.block}, \lean{Box.separate}, \lean{Box.moment}, \lean{pair_floor} and \lean{Match.failure}. The proof uses explicit area formulas, with no measure-theoretic assumptions.}
+
+\clearpage
+\section{Rewarding a requested endpoint}\label{sec:tournament}
+The following sections use working parameters $B,\theta$ for producing the endpoints. They can differ from those used to settle pairs. A free interval $z$ of length $\ell$ carries fee
+\[
+                        f(z)=\log \ell+B\ell^{-\theta}.
+\]
+For any collection of items let $\Delta f$ denote the change in the sum of their fees. All cost inequalities for an operation include the number $d$ of comparisons in that operation. 
+
+\head{Pricing a finite partition.}
+Let $N$ be a power of two and let the rewards $F_i$ lie in $[0,1/2]$. Write $\bar F=N^{-1}\sum_i F_i$. Partition a normalized mass of one into consecutive bins of sizes
+\[
+                        p_i=\frac{1+(\ln 2)(F_i-\bar F)}{N}.
+\]
+The masses are positive and sum to one. Binary search for the bin uses exactly $\log N$ comparisons. On reaching $i$, the logarithmic cost is at most
+$\log(Np_i)\le F_i-\bar F$. A continuation paying for reward $F_i$ therefore realizes a saving of $\bar F$ \emph{on every path}. This observation turns finite means into deterministic prices. There is no assumption about the frequencies of answers in the hidden order.
+
+\head{Example.}
+With two bins and rewards $0$ and $1/4$, the mean reward is $1/8$. The bin masses are $(1-\ln(2)/8)/2$ and $(1+\ln(2)/8)/2$. On the first outcome the logarithmic cost is at most $-1/8$. On the second it is at most $1/8$, and the continuation supplies $1/4$. Either outcome saves at least $1/8$. The same calculation applies when the bins are chosen from the preceding answers.
+
+\head{An endpoint request.}
+Consider $s=2^J$ items whose intervals lie in $[0,L]$, where $1/10\le L\le1$. Their lengths lie in $[L-\eta,L]$ and are at least $1/10$. Use a finite family of request points $z_i$ with spacing at least $2\sigma$, where $0<\sigma\le1/1000$. The following two sets of parameters will be used.
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Input & Range of $z_i$ & Minimum $(\#\{i\})\sigma$ & Credit $\gamma$\\
+\midrule
+Raw & $[2/5,0.85]$ & $1/2100$ & $10^{-5}$\\
+Reflected & $[1/40,0.85]$ & $1/150000$ & $10^{-8}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent A hit is an output interval $[0,y]$ with $|2y-Lz_i|\le4\sigma L$ for some $i$.
+
+For a reward $a>0$ satisfying the budget on page~\pageref{page:reserve}, a tournament operation returns free intervals and a set of $h$ hit items with
+\begin{equation}\label{eq:hit}
+              d+\Delta f\le a h-\frac12 a\gamma s.
+\end{equation}
+Reflecting the coordinates around $L/2$ yields the corresponding result for intervals ending at $L$. With no hits, the decrease in fees more than pays for the comparisons.
+
+\route{\lean{Bins.lean}, \lean{Tourney.Garden}, \lean{Tourney.Budget}, \lean{Tourney.harvest} and \lean{Tourney.reverse_harvest}.}
+
+\clearpage
+\section{The tournament and the reserve}\label{page:reserve}
+Run a balanced knockout tournament and keep its full comparison history. Make a threshold search for the maximum, then process the tournament downwards. At level $j$, a group of $2^j$ items with maximum in $A=[l,u]$ has volume coordinate
+\[
+                       V_j(A)=u^{2^j}-l^{2^j}.
+\]
+At an internal node with children of size $2^j$, write $x\ge y$ for the two child maxima. In coordinates $X=x^{2^j}$ and $Y=y^{2^j}$ the constraints are
+\[
+          l^{2^j}\le X\le u^{2^j},\qquad 0\le Y\le X.
+\]
+Their area is $V_{j+1}(A)/2$. This factor of two pays for the tournament comparison. Search for $Y$ by area quantiles using $N_j$ bins with the prices of Section~\ref{sec:tournament}. Use $N_0=2$ and $N_j=2^{160+20j}$ for $j\ge1$. Separate the resulting region as in \eqref{eq:sep}, and take roots to return to physical coordinates. A test in a power coordinate is just a threshold on the original coordinate.
+
+\head{Why short intervals cause no loss.}
+For the local problem on $[0,L]$ set $\beta=B L^{-\theta}$. Write $U=(L/u)^\theta$, $V=(L/(u-l))^\theta$, $H_0=120000$, $K_0=300$. At level $j$ the extra reserve, multiplied by $\beta$, uses
+\[
+ W_j(U,V)=[2^j+\theta H_0(2^j-(7/4)^j)]U+(5/4)^j(V-U).
+\]
+At a singleton this gives the required allowance. In the split to level $j$ the separation parameter is
+\[
+ q=a^2+\beta\{8K_0\theta(7/4)^j U+\tfrac1{100}(5/4)^j(V-U)\}.
+\]
+The retained widths in \eqref{eq:sep} bound the growth of the two new reserves. The terms proportional to $\lambda^k$, for $k$ separation blocks, are covered by $q\lambda^k$. The spare reserve from passing to the two children pays the other terms except $12a^2$. Thus, with price $\log V_j(A)+\beta W_j$, the two child prices plus the comparison and search costs exceed the parent price by at most $F_i-\bar F+12a^2$.
+
+The exact hypotheses used in \eqref{eq:hit} are $J>0$, $\theta H_0\le1$, $a2^J\le1/2$, $4a(J+1)\le\sigma$, $(2\sigma)^{-1}\le 2^{8J}$, and
+\[
+          10(H_0+3K_0)\theta B+12a^2+20\eta\le a\gamma/2.
+\]
+The last term covers enlarging the initial intervals to $[0,L]$.
+
+\route{\lean{Growth.account}, \lean{split_cost}, \lean{split_game}, \lean{tournament} and \lean{Budget.gross_bound} in \lean{Sorting.Tourney}.}
+
+\clearpage
+\section{The nominal value of the tournament}\label{sec:nominal}
+The remaining question in \eqref{eq:hit} is why the rewards can have a uniformly positive mean at the root. Define
+\[
+      F(x)=\max_i\left(1-\frac{|x-z_i|}{2\sigma}\right)_+,\qquad
+      P_{n,r}F(x)=\frac1n\sum_{i=0}^{n-1} F\bigl(x(i/n)^{1/2^r}\bigr).
+\]
+Direct counting in the request intervals gives $P_{n,1}F(x)\ge A$ for $0.87\le x\le1$ and all sufficiently large $n$. Use $A=1/4000$ for raw items and $A=1/4000000$ for reflected ones.
+
+\head{The finite recursion.}
+At rank $r>0$ keep bin indices $i$ with distance at least $2^{105+19r}$ from either end of the $N_r$ bins. Let $E_r$ denote the mean over \emph{all} bins, assigning zero to discarded indices. Set $a_i=(i/N_r)^{1/2^r}$ and
+\[
+           I_{r,i,j}=\left((a_i^{2^j}+a_{i+1}^{2^j})/2\right)^{1/2^j}.
+\]
+At level $j$ the current winner has its last bin of rank $r\ge j$, index $i$ and scale $x$. For $j=1$ assign $C_{1,r,i}(x)=F(xI_{r,i,0})/4$ if $r=1$, and zero otherwise. For $j\ge1$ define
+\[
+ C_{j+1,r,i}(x)=E_{j,k}\frac{C_{j,r,i}(x)+C_{j,j,k}(xI_{r,i,j})}{2},
+ \qquad V_r(F)=E_{r,i} C_{r,r,i}(1).
+\]
+Here $E_{j,k}$ averages in $k$ at rank $j$. The two terms follow the winner and loser of the comparison. On interior bins the loser lies entirely below the winner's lower endpoint in power coordinates. The quantile formulas are then exact. Biasing the bins for the prices shifts the relevant scale by at most $4aL$ per level. Consequently every nonzero terminal reward can be paid by an actual hit. This is a recursive guarantee for the tree of conditional rewards.
+
+\head{Why the price recurses.}
+At a node with $s$ items and next bin $k$, multiply the right side inside the mean by $as$ to obtain its reward. Each child has $s/2$ items, so the two child guarantees sum to the reward for $k$. A discarded bin is assigned zero. At the last comparison of two singletons, offering the reward on the first of two bins gives a factor $1/2$ from the bin mean and another $1/2$ from normalizing by two items. This gives the initial factor $1/4$.
+
+\head{Uniform lower bound.}
+The claim is $V_J(F)\ge\gamma$. There is a useful averaging identity behind the estimate. In the ideal calculation the quantities at ranks two and higher all have the same value. The next sections derive the identity on a grid and control the errors of the actual finite recursion.
+
+\route{\lean{Carry.lean} defines $C$. \lean{Track.split}, \lean{Track.last}, \lean{redeem_carry} and \lean{targeted} turn this nominal value into a tree.}
+
+\clearpage
+\section{Averaging two adjacent ranks}
+For the moment write $P_r=P_{n,r}$ and $u_i=(i/n)^{1/2^r}$. Take $0\le G\le1$ with Lipschitz constant $M$ on $[0,1]$. Then $P_rG$ has the same bounds. Put $H=(G+P_rG)/2$. The following inequality is the central calculation.
+\begin{equation}\label{eq:adjacent}
+                     P_r G(1)\ \le\ P_{r+1} H(1)+\frac{5M+1}{n}.
+\end{equation}
+
+\head{An interpretation.}
+In the continuous analogue take two independent uniform numbers and raise both to the power $1/2^r$. The larger has the rank-$(r+1)$ law, and conditional on that larger value the smaller is distributed as the larger times another rank-$r$ draw. Selecting one of the two at random preserves the rank-$r$ law. The proof below uses only finite sums.
+
+\head{Refining a grid.}
+Replacing $n$ by $nm$ in any $P_{n,r}G(x)$ changes it by at most $M/n$. The $m$ refined points in cell $i$ lie between $xu_i$ and $xu_{i+1}$. Average the bounds $M(u_{i+1}-u_i)$ and telescope. In particular, since $u_i(j/i)^{1/2^r}=u_j$ for $i>0$,
+\[
+               \sum_{j<i}G(u_j)\le i P_rG(u_i)+2M,\qquad 0\le i\le n .
+\]
+Indeed the $i$-point and $n$-point averages at $u_i$ differ by at most $M/i+M/n$ using their common refinement. The empty sum needs no division.
+
+\head{Grouping into squares.}
+In the rank-$(r+1)$ grid of $n^2$ points, group indices $k$ from $i^2$ to $(i+1)^2-1$. All $2i+1$ points $v_k=(k/n^2)^{1/2^{r+1}}$ of this group lie between $u_i$ and $u_{i+1}$. Therefore
+\[
+  iG(u_i)+\sum_{j<i}G(u_j)
+        \ \le\ \sum_{i^2\le k<(i+1)^2} H(v_k)+2M+2nM(u_{i+1}-u_i).
+\]
+Summing in $i<n$ gives $(n-1)\sum_{j<n}G(u_j)$ on the left, since index $j$ occurs with coefficient $j$ and then in $n-1-j$ prefixes. The total error is at most $4nM$. Divide by $n^2$, add at most $1/n$ for the factor $(n-1)/n$, and replace the $n^2$-point average on the right by the $n$-point average. This gives \eqref{eq:adjacent}.
+
+\route{\lean{Refine.lean} proves the refinement and prefix estimates. See \lean{Triangle.block}, \lean{Triangle.stairs} and \lean{Triangle.balance} for the identity.}
+
+\clearpage
+\section{The reference value and the actual bins}
+Fix $J$ and a common grid of size $n$, divisible by $N_J$ and hence by every $N_j$ for $1\le j\le J$. We can require $n\ge1000$, $J(M+1)/n\le10^{-13}$ and $(M+1)/n\le e_J/2$ where $M=1/(2\sigma)$ and $e_j=2^{-55-j}$. These are auxiliary proof choices. They add no comparisons.
+
+\head{The reference recursion.}
+Write $P_j=P_{n,j}$. Set
+\[
+ M_1 F=P_1 F,\qquad
+ M_j F=\tfrac12(I+P_j)M_{j-1}F,\qquad
+ I_j(F)=\tfrac18 P_j M_{j-1}F(1)\quad(j\ge2).
+\]
+The operators commute, by finite averaging, and preserve the Lipschitz and range bounds. Applying \eqref{eq:adjacent} to $M_{j-1}F$ gives $I_j(F)\le I_{j+1}(F)+(M+1)/n$. Thus, when $J\ge2$,
+\[
+                     I_J(F)\ge \tfrac18 P_2 P_1 F(1)-10^{-13}.
+\]
+Here $M_j$ is an operator and $M$ alone denotes the Lipschitz constant.
+
+\head{Controlling oscillation.}
+A function is flat at $r$ if its oscillation is at most $e_r$ in every interior rank-$r$ cell $[a_i,a_{i+1}]$, including after scaling the cell by any $z\in[0,1]$. Flatness permits the replacement of $P_r$ by averages at the representatives $I_{r,i,j}$ of Section~\ref{sec:nominal}. The error is at most $e_r$ on good indices plus $2e_r$ for the margins. At rank $J$ flatness follows from $M\le 2^{8J}$ and the relative cell width bound $1-a_i/a_{i+1}\le 2^{-105-19J}$.
+
+We also need $P_r F$ to be flat at $j$ when $r\le 8j+46$. For $0<x\le y\le1$,
+\[
+       |P_r F(x)-P_r F(y)|\le1-(x/y)^{2^r}+(M+1)/n .
+\]
+Set $\alpha=(x/y)^{2^r}$. Match each $i<\lfloor n\alpha\rfloor$ on the $y$ grid to $\lceil i/\alpha\rceil$ on the $x$ grid. The indices are distinct. The sum of distances telescopes to at most one. Bound each remaining discrepancy by one. On an interior cell of rank $j$ use $1-\alpha\le2^r(1-x/y)\le e_j/2$. At scale zero the two values coincide.
+
+\route{\lean{Mixture.lean}, \lean{ideal_floor}, \lean{Diffuse.lean}, \lean{Ranks.lean}, \lean{Approx.lean}, \lean{flat_top} and \lean{flat_next}.}
+
+\clearpage
+\section{Comparing the two recursions}
+For a test function $F$ flat at $r$ let $A_j=E_{r,i} C_{j,r,i}(1)$, so $A_r=V_r(F)$. Put $G=P_r F$. After interchanging the two finite averages, replace the factor $I_{r,i,j}$ by the rank-$r$ grid on the loser side. The previous flatness estimate applies inside every evaluation of $F$ because the remaining factors are in $[0,1]$. The winner side loses at most $e_j$ from discarding margins after its factor $1/2$. Thus for $1\le j<r$,
+\[
+          A_{j+1}\ge \tfrac12(A_j+V_j(G))-e_j-2e_r.
+\]
+The rank-one formula also gives $V_1(F)\ge P_1F(1)/4-e_1$ whenever $F$ is flat there.
+
+\head{Induction.}
+For $r\ge2$ we claim $V_r(F)\ge I_r(F)-E(r)$, with
+\[
+     E(r)=10^{-15}\min(r,48)+10^{-13}(1-(3/4)^{\max(0,r-48)}).
+\]
+The reference values $T_j=M_{j-1}G(1)/8$ satisfy $T_r=I_r(F)$ and $T_{j+1}=(T_j+I_j(G))/2$ for $j\ge2$. Start at $k=2$ if $r\le48$. In this case $G$ is flat at rank one and the preceding estimates give $T_2\le A_2+16e_2$. For $r=49+s$ start at $k=2+\lfloor s/2\rfloor$ and use $T_k\le A_k+1$.
+
+For $k\le j<r$ we have $r\le8j+46$. Apply induction at $j$ to $G$. Iterating the two recursions then gives
+\[
+       T_r-A_r\le E(r-1)+16e_k+\mathbf1_{\{r>48\}}2^{-(r-k)} .
+\]
+For $r\le48$ the last two terms total at most $10^{-15}$. For $r=49+s$ use $2^{-\lfloor s/2\rfloor}\le 2(3/4)^s$ and $r-k\ge47+\lfloor s/2\rfloor$. The total is at most $10^{-13}(3/4)^s/4$. Thus the accumulated error is at most $E(r)$ as claimed.
+
+\head{Numerical reward.}
+For $0.87\le x\le1$, count grid samples in $[z_i-4\sigma/5,z_i+4\sigma/5]$. These intervals are disjoint, with $F\ge1/2$ there. If $l$ is the applicable left edge from the table, each contains at least $3l\sigma n$ samples once $\sigma n\ge1000$, by squaring the endpoints and counting integers. This proves $P_1F(x)\ge A$. At least $2/5$ of rank-two points are at least $0.87$. Hence $V_J(F)\ge A/20-3\cdot10^{-13}\ge\gamma$ for $J\ge2$, and the rank-one bound suffices for $J=1$.
+
+\route{\lean{Window.lean}, \lean{Yield.lean}, \lean{Comparison.lean}, \lean{Nominal.lean} and \lean{Hits.lean}.}
+
+\clearpage
+\section{When two endpoint searches suffice}\label{sec:direct}
+Write $B_0$ for the desired allowance of one item in the local round, and $b=B_0/1000$. During endpoint production we can use any working allowance $B$ and exponent $\theta$ with
+\[
+ 0\le\theta,\quad \theta H_0\le 1,\qquad
+ 0\le B,\quad \theta B\le\theta_0 B_0=15b/10^{33}.
+\]
+Only this product and separate upper bounds on $\theta$ enter the operation budgets. This freedom will be important in Section~\ref{sec:floor}.
+
+\head{The direct construction.}
+If $10^{-354}\le b\le10^{-3}$ choose $R=2^J$ so that
+\[
+        50{,}000\le bR\le100{,}000,\qquad Q=P=128R .
+\]
+Use $Q^2$ keys $(i,j)$, $0\le i,j<Q$, and put
+\[
+      c=\tfrac15+i/(100Q),\qquad u=\tfrac74+j/(20Q).
+\]
+Take either normalized length $\ell=d/L$ or $\ell=w/L$ from \eqref{eq:curve} with $T=T_0$. For this key and side the two tournaments aim successively for
+\[
+          [0,V_0],\quad [U_0,V_0],\qquad
+            V_0=c+2\ell,\quad U_0=c-2\ell .
+\]
+An endpoint error of at most $5/P$ suffices. Indeed $10/P\le bT_0/(100L)$. The resulting intervals are centered at $c$ up to that error and have the desired lengths for the pair test with $T=4T_0$. Its curve is homogeneous. Multiplying $T$, $d$ and $w$ by four adds exactly two to the integer mark.
+
+\head{Checking the tournament budget.}
+Use the resolution $\sigma=1/(10P)$ and group at width $\eta=R^{-5}$. We have $J+1\le2000$ and $R\ge10^7$, so $1/(2\sigma)\le R^8$ and $\eta\le b/10^{32}$. Use $a=4\cdot10^{-21}b$ for raw items and $a=8\cdot10^{-13}b$ for reflected ones. Thus $aR\le1/2$ and $4a(J+1)\le\sigma$. In the two cases $a\gamma/2$ is respectively $2\cdot10^{-26}b$ and $4\cdot10^{-21}b$. The bound $10(H_0+3K_0)\le1{,}210{,}000$ gives the finance inequality on page~\pageref{page:reserve} in both cases.
+
+\route{\lean{Direct.lean}, \lean{DirectSupply.lean}, \lean{Layout.done_matching} and \lean{Match.Control.raise}.}
+
+\clearpage
+\section{Higher precision using shared pivots}
+For $0<b<10^{-354}$ the direct argument loses control of the accumulated displacement $4a(J+1)$ relative to the allowed error. We now aim first for coarser intervals, then use a pair of pivot operations for final precision. Choose a dyadic $D=2^d$ with
+\[
+             1\le bD^{13}\le2^{13}\le10^4 .
+\]
+Taking the first dyadic strictly above the critical value works. In particular $D\ge10^{27}$. Use $H$ for the number of spacings and $K$ for the number of fine search bins, distinct from the reserve constants $H_0,K_0$.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Use & Parameter\\
+\midrule
+Number of keys per axis & $Q=10^5D^{13}$\\
+Pivot search bins, coarse and fine & $R=2^{76}D^{12}$,\quad $K=D^2$\\
+Endpoint grid resolutions & $P=128R$,\quad $F_*=20Q$\\
+Scale for the progression estimate & $g=D$\\
+Spacings and window width & $H=D^{12}$,\quad $J_*=D^{11}$\\
+Items using one pivot & $m=D^{11}$\\
+Tournament depth and size & $J=3d$,\quad $2^J=D^3$\\
+Grouping tolerance & $\eta=D^{-26}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\head{Tournament precision.}
+The tournament resolutions are $M=P,H$ with $\sigma=1/(10M)$. Then $M\le10^{25}D^{12}$, so $(2\sigma)^{-1}\le D^{24}$. The rewards $a$ are the same as on the preceding page. We have $3d+1\le D/10^{20}$, $a2^J\le1/2$ and $4a(J+1)\le\sigma$. Since $\eta\le b^2$, the same finance inequality holds. The proof can first set $B=10^{351}b$, $\theta=15\cdot10^{-384}$ and then transfer the pricing guarantees to the working parameters of Section~\ref{sec:direct}.
+
+\head{Pivot precision.}
+Two features of the choice of $R$ are used below. First $bR\le1$, whereas $8/(gR)\le2b/10^{22}$. Second, with $A=20000m/R$,
+\[
+         6A+1/K\le 1/g,\qquad 4 F_*\le RK .
+\]
+These make the errors of the subsequent fine search small on the scale of the desired endpoints.
+
+\route{\lean{Fixed.lean}, \lean{Region.lean}, \lean{Fund.lean}, \lean{Precision.lean}, \lean{Capacity.lean} and \lean{Build.lean}.}
+
+\clearpage
+\section{A finite second moment for the pivot search}
+The pivot will lie in a known interval $[0,U]$. We want a threshold search with $R$ bins. Short bins pay a discount. Long bins must be centered near a request. This requires control of arithmetic progressions for every starting offset.
+
+\head{A residue calculation.}
+Scale physical locations by $R$. For a finite set of $M$ locations $y$ and integers $2H\le i<3H$, assign to $y$ the $J_*$ consecutive residues starting at $\lfloor iy\rfloor$ modulo $H$. Let $h_i(a)$ be the number of these windows containing $a$. For $0<e\le1$ suppose
+\[
+     H\le eJ_*M,\quad 5\le e|x-y|\quad(x\ne y),\qquad
+               |x-y|+2\le eJ_* .
+\]
+Then
+\begin{equation}\label{eq:variance}
+  \sum_{i=2H}^{3H-1}\sum_{a=0}^{H-1}
+         (Hh_i(a)-MJ_*)^2\ \le\ 4eH^2(MJ_*)^2.
+\end{equation}
+To see the central counting step, fix a pair at distance $\Delta>0$ and one of the first window's offsets $k$. Overlap at this residue requires
+\[
+        Hz+k-J_*-1\le i\Delta\le Hz+k+1
+\]
+for an integer $z$ between $2\Delta-2$ and $3\Delta+2$. There are at most $\Delta+5$ choices of $z$ and at most $(J_*+2)/\Delta+1$ choices of $i$ per choice. Sum in $k$ and over pairs. The diagonal contribution for each point is $HJ_*$. The three hypotheses yield a bound of $(1+4e)M^2J_*^2$ for the sum of squared hit counts. Now use $\sum_a h_i(a)=MJ_*$ to obtain \eqref{eq:variance}.
+
+If there is an offset $\alpha$ for which no $y,z$ satisfy
+\[
+                 |iy-(\alpha+Hz)|\le2J_*,
+\]
+at least $J_*$ residues have zero hit count. Thus at most $4eH^2/J_*$ choices of $i$ fail even one offset.
+
+\head{Using the estimate.}
+In a block of length $g^6$ with at least $g^3$ target locations separated by $g^2$, take $e=8/g^2$. The exceptional proportion is at most $32/g$. Even if only $H/100$ speeds are available, at least half of those speeds work for the whole block, simultaneously for all offsets.
+
+\route{\lean{Collision.lean}, \lean{Lines.variance}, \lean{Lines.bad_count} and \lean{Lines.Scale.majority}.}
+
+\clearpage
+\section{One uncertain pivot serving many comparisons}
+Suppose at least $100R/g^3$ target locations in $[R/10,3R/10]$ have spacing $g^2$. Partition into blocks of length $g^6$. At least $40R/g^7$ blocks have $g^3$ or more targets. By the preceding estimate one available speed $i$ works in at least $20R/g^7$ blocks. Pivots have $0.36\le U\le0.44$ with $|(i/H)U-1|\le g^{-10}$.
+
+\head{Coarse partition.}
+Starting at zero in scaled units, take a long step of length $U(1+bg^{10})$ when its midpoint is within $8/g$ of a target. Otherwise take a short step of length $U(1-bg^2)$. Until the next long step these midpoints form an arithmetic progression. The short length $d$ satisfies $|(i/H)d-1|\le g^{-8}$, so within one block the all-offset estimate guarantees a long step in or near the block. Each step accounts for at most four such blocks. There are at least $R/g^8$ long steps, enough for $R$ steps to cover $RU$. After rescaling, binary search is possible in $\log R$ tests. A short outcome has cost including the change in fee at most $-bg^2/2$.
+
+\begin{center}
+\begin{tikzpicture}[x=28pt,y=16pt,font=\small]
+\fill[teal!14] (3,.15) rectangle (5.4,1.4);
+\fill[teal!14] (8.4,.15) rectangle (10.8,1.4);
+\draw[ink,thick] (0,.15)--(12.3,.15) (0,1.4)--(12.3,1.4);
+\foreach \x in {0,1.5,3,5.4,6.9,8.4,10.8,12.3} \draw[ink] (\x,.15)--(\x,1.4);
+\foreach \x in {4.2,9.6}{
+  \node[teal] at (\x,.78) {long};
+  \draw[teal,thick,->] (\x,2.5)--(\x,1.46);
+  \fill[teal] (\x,2.5) circle (1.9pt);
+}
+\node at (6.9,2.48) {requests};
+\node[ink] at (.75,.78) {short};
+\end{tikzpicture}
+\figtext{The long steps cover the accumulated deficit of the short ones. Width differences are exaggerated.}
+\end{center}
+
+\head{Fine partition.}
+For a long slot $s$ with center $c_s$, compare the pivot to $m$ ordinary items in intervals $y_l$. Choose a direction $\tau\in\{-1,1\}$ and aim the coarse center near the midpoints displaced by $\tau\nu |y_l|/2$. Write $\sigma_l=1$ for an ordinary item below the pivot and $-1$ otherwise. Put
+\[
+ h=\#\{l:\sigma_l=\tau\},\qquad S=\sum_l 2\sigma_l/|y_l|.
+\]
+The signs are now known. Let $v_j$ be the $K$ equally spaced nominal midpoints of the slot, and $D_j$ the zero-one indicator that $v_j$ is wanted. With $\bar D$ their mean, make the fine bin widths
+\[
+            \frac{|s|}{K}\bigl(1-S(v_j-c_s)+q h(D_j-\bar D)\bigr).
+\]
+They sum to $|s|$. Positivity and the displacement of actual endpoints are verified from $A=20000m/R$, $6A\le1/2$ and $(6A+1/K)/R\le\nu/10^7$. The fine comparison cost plus the logarithmic width change, in natural log units, is at most $-S(v_j-c_s)+qh(D_j-\bar D)$. Its first term exactly cancels the common linear cost in the ordinary comparisons.
+
+\route{\lean{Lines.slots}, \lean{Jitter.slot_search}, \lean{Jitter.fine_search}, \lean{Jitter.Ready.log_cost} and \lean{Jitter.combined}.}
+
+\clearpage
+\section{Charging the shared comparisons}
+The target density in the selected long slot ensures $q\bar D\ge2\nu$. For the ordinary comparisons, intersect the appropriate side of each $y_l$ with the information that the pivot is in the actual fine bin. Keep the outside endpoint and use the safe extreme of that bin for the new inside endpoint. The bound proved for this operation is
+\[
+        (m+\Delta f_{\rm ord})\ln2
+             \le S(v_j-c_s)+\nu(2h-m)+m\nu/8 .
+\]
+The remaining charge for the coarse search and the pivot's allowance is at most $m\nu/8$ in these units. Adding the fine-bin inequality and using $q\bar D\ge2\nu$ gives, in bits,
+\begin{equation}\label{eq:star}
+          d+\Delta f \le 2q hD_j-\nu m/2.
+\end{equation}
+When $D_j=1$, the $h$ items with agreeing sign have the desired endpoint to the promised tolerance. For $D_j=0$ no item is claimed. This is a bound for each choice of the $m$ signs and each outcome of the fine search. In particular no independence among the ordinary items is needed.
+
+\head{Locations being requested.}
+For the higher-precision construction each key $(i,j)$ specifies
+\[
+              c=\tfrac15+\frac{i}{100Q},\qquad
+              u=\tfrac74+\frac{j}{20Q}.
+\]
+For each key and each of the two lengths in \eqref{eq:curve}, now normalized to $[0,1]$, write $\ell$ for that length and put
+\[
+  U_0=c-3\ell/2,\quad V_0=c+5\ell/2,\quad
+  W_1=c+\ell/2,\quad W_2=c-\ell/2 .
+\]
+The first two tournament searches aim for $[0,V_0]$, then $[U_0,V_0]$ using reflection. Since $W_1=(U_0+V_0)/2$ and $W_2=(U_0+W_1)/2$, two operations with shared pivots successively aim for $[U_0,W_1]$ and $[W_2,W_1]$.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Stage & Target & Allowed absolute endpoint errors\\
+\midrule
+\lean{entry} & $[0,V_0]$ & $0,\ 1/P$\\
+\lean{whole} & $[U_0,V_0]$ & $5/P,\ 5/P$\\
+\lean{half} & $[U_0,W_1]$ & $20/P,\ 2/F_*$\\
+\lean{goal} & $[W_2,W_1]$ & $3/F_*,\ 3/F_*$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The final errors fit the perturbation bound for the pair test. Two items at the goal stage with the same key and different target lengths therefore give a valid pair.
+
+\route{\lean{Jitter.star}, \lean{Layout.lean}, \lean{Bands.lean}, \lean{Bundle.lean} and \lean{Collect.lean}.}
+
+\clearpage
+\section{Enough requests for either tournament}
+Call a set active when it contains at least $Q^2/10$ keys. A stage may switch keys. When it must keep an accurate endpoint, that endpoint stays in the same cell. The counting arguments apply to both lengths in \eqref{eq:curve}. The side, short or long, is held fixed while counting.
+
+\head{The first endpoint.}
+The request is $2V_0\in[0.40,0.48]$. At fixed $j$ the coordinates $V_0$ have step $1/(100Q)$. A neighborhood of radius $1/(10P)$ therefore contains at most $20Q/P+1\le21Q/P$ indices $i$ at that $j$. Thus each neighborhood contains at most $21Q^2/P$ keys. Select a maximal set of $V_0$ values with spacing $1/(10P)$ from an active set. The neighborhoods cover the active set, so there are at least $P/210$ selected points. After doubling, this gives spacing $2\sigma$ and density at least $1/2100$ for $\sigma=1/(10P)$.
+
+\head{The reflected endpoint.}
+First fix a $P$-cell of $V_0$ containing at least $5Q^2/P$ active keys. Such a cell exists. For either length, the range of $\ell$ has width at most $3T/L$ in normalized coordinates. The range of $V_0$ thus has width at most $0.01+2.5\cdot0.003=0.0175$. It meets at most $P/50$ cells.
+
+Among these keys take a maximal set of $U_0$ values with spacing $1/(40P)$. In a covering neighborhood the diameters in $V_0,U_0$ are at most $1/P,1/(20P)$. Hence the length varies by at most $21/(80P)$ since $V_0-U_0=4\ell$. The length increment per $j$ is at least $1/(42000Q)$ for both sides. Thus the neighborhood contains at most $12000Q/P$ possible $j$ values. For each $j$ the $U_0$ bound gives at most $6Q/P$ possible $i$ values. There are therefore at least $P/15000$ separated choices.
+
+Group actual upper endpoints at resolution $1/\eta$ before enlarging to a common interval. For its new upper endpoint $v$ use requests $2(v-U_0)/v$ after reflection. Here $0.19\le v\le0.25$ and $|v-V_0|\le3/P$ for the selected keys. The requests belong to $[1/40,0.85]$, with spacing at least $2\sigma$ and density at least $1/150000$.
+
+\head{Pivot requests.}
+Take $2H/i$ for at least $H/100$ available indices in $[12H/5,5H/2]$, with $\sigma=1/(10H)$. These requests meet the raw bounds. A hit gives $U$ with $|(i/H)U-1|\le g^{-10}$.
+
+\route{\lean{EndpointPack.lean}, \lean{Ordinary.lean} and \lean{Supply.lean}.}
+
+\clearpage
+\section{Counting fine endpoint requests}
+Let $f$ be the endpoint to be set by the next pivot and $w$ the other one, so $\{f,w\}=\{W_1,W_2\}$. Write $F=F_*=20Q$ just on this page. A fine cell is an interval of length $1/F$ on the regular mesh.
+
+\head{Multiplicity.}
+Two keys in the same fine cells of both $f$ and $w$ have midpoints differing by at most $1/F$ and lengths differing by at most $2/F$. There are at most six possible $i$ values by the midpoint spacing $1/(100Q)$. For the short side the length spacing is at least $1/(42000Q)$. For the long side it is at least $1/(1400Q)$, since the slope of the ratio in \eqref{eq:curve} is at least $30$. Hence the number of $j$ values is at most $4201$ or $141$, respectively. We may bound the multiplicity $K_0'$ of a pair of fine cells by $26000$ on the short side and $900$ on the long side.
+
+\head{Coarse groups.}
+Put $p_0=24R$. Group by the $p_0$-cell of $f$ and the $m'$-cell of $w$, with $m'=P$ for the first pivot and $m'=F$ for the second. The range of $f$ has length at most $0.015$. The range of $w-f$ has length at most $z=1/20000$ on the short side and $z=3/1000$ on the long side. The number $G$ of groups satisfies
+\[
+   K_0'G\le K_0'\cdot0.016p_0\cdot(z+3\cdot10^{-6})m'\le p_0m'/20 .
+\]
+Indeed each $p_0$-cell of $f$ adds at most $1/p_0$ to the width of the $w$ range, and counting cells adds at most two more cells.
+
+A group is thin if it has fewer than $F/(320p_0)$ fine cells of $f$. It uses at most $6F/(5m')$ fine cells of $w$, since $m'=F$ or $10m'\le F$. So all thin groups together contain at most
+\[
+       G K_0'\frac{F}{320p_0}\frac{6F}{5m'}\le\frac{6F^2}{5\cdot320\cdot20}.
+\]
+An active set contains $F^2/4000$ or more keys. At least $F^2/20000$ remain in the other groups. These use at least $F/10^9$ fine cells of $f$, by the multiplicity bound.
+
+\head{From keys to slots.}
+For the scaled displaced midpoints $y$, $|y-Rf|\le1$. Selecting a maximal set with spacing $g^2$ covers at most $6Fg^2/R$ fine cells per selection. Hence there are at least $100R/g^3$ selections. In a selected long slot the center is within $14/P$ of the desired $f$. The group adds at most $6/P$, and a cell adds at most $1/(100R)$. Their sum with $14/P$ fits the half-width $1/(6R)$. Each contains at least $3RK/(2F)$ of its $K$ nominal nodes, using $4F\le RK$ and slot width at most $1/(2R)$. Thus $\bar D\ge3R/(640p_0)\ge1/5200$.
+
+\route{\lean{Multiplicity.lean}, \lean{Footprint.lean}, \lean{Chart.lean}, \lean{Scatter.lean}, \lean{Route.lean} and \lean{Demand.lean}.}
+
+\clearpage
+\section{Paying for every path}\label{sec:stock}
+Each item has a tag. It starts raw. It can proceed through the four stages on the previous pages, become a pivot, or be set aside as spent. A spent item retains its valid interval and fee. The stage coefficients are
+\[
+ \lambda_4=1/500,\quad \lambda_3=4\cdot10^{-8},\quad
+ \lambda_2=8\cdot10^{-13},
+\]
+\[
+ \lambda_1=\lambda_2\cdot10^{-8}/2,\quad
+ \lambda_0=\lambda_1\cdot10^{-5}/2 .
+\]
+A raw item uses $\lambda_0$, a pivot uses $\lambda_1$, the four ordinary stages use $\lambda_1,\ldots,\lambda_4$, and a spent item uses zero. For the current state define
+\[
+                  \Phi=\sum_i(f(z_i)-b\lambda_{\mathrm{tag}(i)}).
+\]
+
+\head{Progress.}
+Every nonterminal operation satisfies $d+\Phi_{\rm new}\le\Phi_{\rm old}$. For the first two stages and for creating pivots, take $a=b\lambda_{\rm next}$ in \eqref{eq:hit}. The input liabilities are at most $a\gamma/2$ per item. The hit items advance, and the other participating items are set aside. For either operation with a pivot, take $\nu=(9/4)b\lambda_{\rm old}$ and $q=b\lambda_{\rm next}/2$. Since $\lambda_{\rm next}=50{,}000\lambda_{\rm old}$ here, $q/5200\ge2\nu$. The gain in \eqref{eq:star} pays for all the participating old liabilities, including the pivot. A short pivot outcome pays its own liability directly.
+
+A second, integer-valued potential proves termination. Assign ranks $5,4,3,2,0$ to raw items and the four successive stages, rank one to a pivot and zero to a spent item. Every operation strictly decreases the sum of ranks, even if it delivers no requested endpoint.
+
+\head{Capacity.}
+For $M$ items let $C=\lfloor M\lambda_0/Q^2\rfloor$. The choice $M\ge b^{-p}$ gives $M\ge D^{72}$, already for $p=6$. Thus
+\[
+            C\ge D^{37},\qquad
+            M\lambda_0/2\le Q^2 C\le M\lambda_0 .
+\]
+A tag including a specific key and side or a specific speed is loaded when its count reaches $C$. Target only unloaded tags. Each operation produces at most $C$ new items, so no such tag exceeds $2C$. The total coefficient of all nonraw items is at most $Q^2 C/25$, by counting tags. The lower bound on $C$ gives enough items in a loaded tag after grouping at resolution $D^{26}$. For example, $D^{26}m=D^{37}$ suffices to share one pivot among $m$ intervals.
+
+\route{\lean{Labels.lean}, \lean{Stock.install}, \lean{Stock.Engine.move}, \lean{Stable.liabilities}, \lean{Fixed.Region.capacity} and \lean{Fixed.rules}.}
+
+\clearpage
+\section{Closing the endpoint construction}\label{sec:close}
+As long as there are enough raw items for one tournament, either a progress operation is available or many pairs can be claimed. Here is the counting argument if no operation is available.
+
+\begin{enumerate}
+\item In the pivot construction at least $H/100$ usable pivot speeds must be loaded. Otherwise there are enough unloaded speeds to run the tournament for new pivots.
+\item For either choice of length, at least nine tenths of the keys have loaded first-stage tags. More missing keys would allow a first tournament.
+\item Between any two consecutive stages at most one tenth of all keys have a loaded source and an unloaded destination. An active set of such keys would enable the corresponding operation.
+\item At least six tenths of all keys have loaded goal tags for each length. Hence at least one fifth of the keys have both tags loaded. Choose $C$ disjoint pairs per such key.
+\end{enumerate}
+
+Let $m'$ be the number of pairs and take $c=\lambda_0/500$. In the last case $m'\ge Q^2 C/5$. If the raw items run out first, their number is at most $M/2$ and we can take $m'=0$. In both cases the liability bound yields
+\[
+           \sum_i \lambda_{\mathrm{tag}(i)}
+                           \le M(\lambda_0-c)+m'/4 .
+\]
+Indeed in the matching case the two terms $Q^2 C/25+Mc$ total at most $(1/25+2/500)Q^2 C\le m^\prime/4$. The initial potential was $M(B-b\lambda_0)$. Telescoping its decreases now gives
+\[
+              d+\sum_i f(z_i)-m'b/4\le M(B-cb).
+\]
+Rescale to $[0,L]$, adding $M\log L$ to both cost budgets. The disjoint pairs will each pay the asserted $b/4$ by Section~\ref{sec:payoff}.
+
+\head{What changes with direct endpoints.}
+There are no pivots. A second tournament hit goes straight to a goal tag. Its reward uses $\lambda_2$ and the goal liability $\lambda_4\ge\lambda_2$ covers it. The groups used in the second tournament have resolution $R^5$. Here $Q=P=128R$. The condition $M\ge b^{-40}$ ensures $M\ge 10^{40}R^8$ and hence $C\ge R^6$. This is enough to obtain $R$ items in one of the $R^5$ groups of a loaded tag. The same counting and cost bounds apply, with at least eight tenths of the keys loaded at the goal stage for each side if no progress operation is possible.
+
+\route{\lean{Stock.Engine.replenish}, \lean{Stock.Starter.direct}, \lean{Stock.terminal}, \lean{Stock.Starter.run}, \lean{Stock.start} and \lean{Direct.supplies}.}
+
+\clearpage
+\section{Using two different charges in one round}\label{sec:floor}
+The last step is the width floor. A tournament, even with excellent total cost, might produce an interval much shorter than $Lb^p$. Arbitrarily enlarging it risks losing the entire saving. We can arrange that the charge on such intervals \emph{decreases} when they are enlarged.
+
+\head{A temporary allowance.}
+Let $B_0$ be the allowance requested in \eqref{eq:round}. Use
+\[
+           q=10^{28},\quad B=B_0/q,\qquad
+           \theta=q\theta_0=15\cdot10^{-8}
+\]
+when producing free intervals. This leaves $\theta B=\theta_0 B_0$ unchanged and satisfies $\theta H_0\le1$. It leaves $b=B_0/1000$ unchanged too. The earlier estimates therefore prove
+\[
+    d+\sum_i \big(\log\ell_i+B(L/\ell_i)^\theta\big)
+             -m'b/4\le M(\log L+B-cb).
+\]
+Here $d$ counts all comparisons up to the construction of the pairs.
+
+\head{Restoring the floor.}
+Put $y=Lb^p$. We have $p\theta=30$ and
+\[
+        \theta B(L/y)^\theta=\theta_0B_0 b^{-30}\ge2.
+\]
+For $0<\ell<y$ put $t=y/\ell$. The increase in log length is at most $2\ln t$. The decrease in surcharge is $B(L/y)^\theta(t^\theta-1)\ge B(L/y)^\theta\theta\ln t$. Thus every interval shorter than $y$ can be extended to length $y$ inside $[0,L]$. The paired intervals are already longer.
+
+\head{Returning to the original price.}
+For any remaining length $\ell$, set $z=(L/\ell)^{\theta_0}$. Bernoulli's inequality gives
+\[
+         B_0(z-1)\le (B_0/q)(z^q-1).
+\]
+Changing to the desired price adds at most $B_0-B$ per item, exactly the corresponding difference on the right. Now settle the pairs using the full allowance $B_0$, which satisfies $B_0\ge100b$. The pair procedure preserves the width floor by \eqref{eq:sep}. This proves \eqref{eq:round} with the requested allowance and finishes the proof.
+
+\route{\lean{Abundant.transfer}, \lean{Span.accelerated}, \lean{Supplied.accelerate}, \lean{Production.round} and \lean{Steady.round}.}
+
+\clearpage
+\section{A statement using only Lean's built-in types}
+The finite reference statement, \lean{FiniteSorting.certificate}, can be read without any explicit imports. It uses finite functions, bits, lists and natural numbers. The proof still uses Mathlib. This formulation gives a short way to check the model and the meaning of the exponent independently of the definitions in the construction.
+
+\head{The code.}
+Write $[n]=\{0,\ldots,n-1\}$ and $R=10^{36}$. For each $n$ there exist a natural number $h$ and a map
+\[
+                       c:[n]^{[n]}\longrightarrow\{0,1\}^h
+\]
+with the following three properties.
+\begin{enumerate}
+\item If $r,s:[n]\to[n]$ are injective and $c(r)=c(s)$, then $r=s$.
+\item For every $k<h$ and every $p\in\{0,1\}^h$ there are different labels $a,b\in[n]$ such that, simultaneously for all $r$,
+\[
+       \bigl(\forall j<k,\ c(r)_j=p_j\bigr)
+          \quad\Longrightarrow\quad
+       \bigl(c(r)_k=1\ \Longleftrightarrow\ r(a)<r(b)\bigr).
+\]
+\item For every natural $m$ with $1\cdot 2\cdots n\le 2^m$,
+\[
+                     \max(0,h-m)^R\le n^{R-1}.
+\]
+\end{enumerate}
+The second property even applies to noninjective functions. The first one needs injectivity because the problem concerns distinct items. The product is the product of one plus each entry of the list $0,\ldots,n-1$, so the empty product is one.
+
+\head{Recovering a tree.}
+At a node of depth $k$, extend the answer prefix with zeros to get $p$. Pick the pair from the second property. Its answer is the next code bit for every consistent order. After $h$ comparisons at most one rank permutation is possible. Output its inverse, using any permutation at an unreachable leaf. Conversely, a tree of height $h$ defines a code of length $h$. On an early exit repeat the root comparison for the remaining bits. A tree that is already a leaf has height zero. Thus the least possible length subject to the first two properties is exactly $S(n)$.
+
+\head{Recovering the bound.}
+Take the least possible $m$, namely $\lceil\log(n!)\rceil$. Since $S(n)\le h$, the third property yields $D(n)^R\le n^{R-1}$. Taking the nonnegative $R$th root gives the desired power. Conversely a tree attaining $S(n)$ satisfies the third property for every eligible $m$ under this power bound. Lean checks the equivalence for every positive integer $R$.
+
+\route{\lean{Transcript.lean} proves both translations and \lean{FiniteSorting.minimum}. See \lean{FiniteSorting.equivalence} and \lean{FiniteSorting.certificate} in \lean{Certificate.lean}.}
+
+\clearpage
+\section{An executable tree for every input size}
+The construction with real coordinates gives an existence proof. We can also specify a single executable Lean function \lean{ExactSorting.solver} whose only argument is $n$. The power bounds apply to its output tree. This uses the freedom to do arbitrarily expensive computation before seeing an input order.
+
+\head{Bounded search.}
+List all rank permutations without repetition. Given a sublist $U$ and a height bound $h$, look for a tree of height at most $h$ that is correct on $U$. An empty list permits any leaf. A singleton gives the unique rank to put at the leaf. If the list has more than one entry, height zero is impossible. At height $h+1$ try every ordered pair of different labels, starting with pairs minimizing the size of the larger part of the split.
+\begin{enumerate}
+\item Split $U$ into the two lists of ranks giving each answer.
+\item If either part has more than $2^h$ entries, discard this comparison.
+\item Search both parts with budget $h$. If both searches succeed, make the comparison the root and attach the returned subtrees.
+\end{enumerate}
+The recursion decreases the budget even for a useless comparison. A successful search is correct by induction. For completeness, given a feasible tree, its root split appears in the list of candidates. Its subtrees distinguish their respective sublists, so neither list is too large. Both searches then succeed by induction. Applied to the full list, the test succeeds exactly when $S(n)\le h$.
+
+\head{A finite upper limit.}
+Start at $h=\lceil\log(n!)\rceil$ and try successive budgets up to $h+n$. Ordinary insertion ensures success by the last attempt. The first success attains $S(n)$. Translating the result to labels proves correctness for every injective assignment in every linearly ordered type. The resulting tree also gives an optimal code as on the previous page.
+
+\head{A small demonstration.}
+After building the project, run \lean{lake env lean Demo.lean}. For example, the heights at $n=0,\ldots,7$ are
+\[
+                        0,\ 0,\ 1,\ 3,\ 5,\ 7,\ 10,\ 13.
+\]
+The demo also applies the tree to $(8,4,11,5,7,2)$ and returns the zero-based label order $(5,1,3,4,0,2)$. The storage for the initial list alone is factorial in $n$. These examples illustrate the verified function. The proof for all sizes uses no experimental data.
+
+\route{\lean{Solver.lean} in namespace \lean{ExactSorting}. See \lean{search_iff}, \lean{optimal}, \lean{sort_spec}, \lean{optimal_bits}, \lean{all_n} and \lean{certificate}.}
+
+\clearpage
+\section{Features of the formal argument}
+The formal construction uses finite estimates throughout.
+
+\begin{description}
+\item[Population control.] The proof of the main theorem uses direct pricing of a finite partition. The root price is earned by a recursive guarantee on the continuation after every bin.
+\item[Nominal endpoints.] The proof uses finite grid averages and a lower bound for a tent function on a prescribed set of endpoint requests. It does not require a convergence theorem for empirical measures.
+\item[Pivot placement.] A count of pairs of residues in translated windows gives the requisite uniformity in the starting offset. All estimates are finite. The fine partition is chosen after the pivot comparisons, when the entire vector of signs is known.
+\item[Combining requests.] The tags record which stage and key the current interval satisfies. Capacity bounds the total unpaid cost of all intermediate items. An unsuccessful attempt may itself save enough comparisons to pay its inputs. Consequently there is no unconditional assertion that many usable pairs occur on every path.
+\item[Simulation.] Positive rank perturbations justify the use of real comparisons despite integer gap ties. A separate polynomial grid with outward rounding coalesces unresolved intervals for reuse in a later round. The comparison programs stay finite throughout.
+\item[Constants.] The proof verifies all sizes. Implications for weaker exponents are checked in \lean{Manuscript.lean}.
+\end{description}
+
+\head{Where to start a mathematical review.}
+The main claim has a short specification. After checking it, the most useful interfaces to inspect in order are \lean{ContinuousRound}, \lean{ValidRound}, \lean{CanSort}, \lean{Production}, \lean{Stock.Step}, \lean{Sorting.Earn} and \lean{Jitter.Outcome}. At each interface check what information is available to the tree at the time a choice is made. The construction never needs a random seed or an oracle answering more than one binary question at a time.
+
+\head{Following the proof terms.}
+For this companion result start at \lean{ComparisonSorting.all_n}. For the growing chain use \lean{ComparisonSorting.live_bound}. Run \lean{Trace.lean} after building the project to follow dependencies of the latter theorem. The project audit covers both constructions.
+
+\head{Related work.}
+For background see work of \href{https://eccc.weizmann.ac.il/report/2020/096/}{I.~S.~Sergeev} and the \href{https://taranovsky.github.io/ComparisonSorting.html}{comparison-sorting notes of D.~Taranovsky}. No sorting theorem from either work is assumed in the formal proof.
+
+\clearpage
+\end{document}

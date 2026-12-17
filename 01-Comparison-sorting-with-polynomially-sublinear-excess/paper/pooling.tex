@@ -1,0 +1,790 @@
+\documentclass[12pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\usepackage[letterpaper,margin=1in,headheight=14pt,headsep=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs}
+\usepackage{microtype,xcolor,fancyhdr}
+\usepackage{tikz}
+\definecolor{amber}{HTML}{AC560A}
+\newcommand{\figtext}[1]{\par\smallskip{\small\color{ink}#1}}
+\definecolor{ink}{HTML}{163B5A}
+\definecolor{teal}{HTML}{07635B}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=teal,pdftitle={Pooling insertions in comparison sorting}]{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{ink}Pooling insertions in comparison sorting}
+\rhead{\small\color{ink}A worst-case bound}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.25em}
+\newcommand{\lgf}{\log_2}
+\newcommand{\D}{\mathcal D}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\len}[1]{\lvert #1\rvert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\lean}[1]{{\small\color{teal}\texttt{\detokenize{#1}}}}
+\newcommand{\route}[1]{\par\smallskip{\raggedright\noindent\color{ink}\small\textbf{In Lean}\quad #1\par}}
+\newcommand{\head}[1]{\par\medskip\noindent{\color{ink}\bfseries #1}\enspace}
+\newcommand{\pl}{\mathcal P}
+\newcommand{\A}{\mathcal A}
+\newcommand{\Lcal}{\mathcal L}
+\newcommand{\credit}{\gamma}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\point}[1]{\par\medskip\noindent{\large\bfseries\color{ink}#1}\par\smallskip\noindent}
+\newtheorem*{theorem}{Theorem}
+\renewcommand{\baselinestretch}{1.06}
+\setlength{\parskip}{0.18em}
+\begin{document}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\tv}{\operatorname{TV}}
+\newcommand{\lgx}{\log_2}
+\newcommand{\cst}{\mathcal{C}}
+\newcommand{\loss}{\mathfrak{d}}
+\newcommand{\nice}{\mathcal{G}}
+\newcommand{\tol}{\epsilon}
+\newcommand{\field}[1]{\par\medskip\noindent{\color{teal}\bfseries #1}\enspace}
+\thispagestyle{plain}
+
+\begin{center}
+{\LARGE\bfseries\color{ink}Pooling insertions in comparison sorting}\\[6pt]
+{\large A quantitative bound by controlling shortages of intervals}\\[5pt]
+{\small Companion guide to the small-capital estimate \quad December 2026}
+\end{center}
+
+\begin{theorem}
+There is an absolute constant $C$ such that for all $n$, a deterministic adaptive comparison tree sorts $n$ distinct labeled elements using at most
+\[
+                      \log_2(n!)+ C n^{\,1-1/81221}
+\]
+comparisons on every input. More generally, given a sorted chain of $k$ specified labels, $j=n-k$ new labels can be inserted using at most
+\[
+              \log_2(n!/k!)+ C j^{\,1-1/81221}
+\]
+comparisons. Only pairwise order tests are needed. The tree can depend on the size and the given chain.
+\end{theorem}
+
+\head{Relation to the formal result.}
+Lean verifies both bounds in full, using a finite lattice and explicit estimates in the local argument. This paper gives a variant with continuous auxiliary measures. A further result, also proved in Lean, lets the reference chain grow inside each batch and improves the exponent saving to $1/40022$. Logarithmic and constant excess remain unsettled here.
+
+\head{The difficulty.}
+Binary insertion loses a fraction of a bit each time its number of positions is far from a power of two. Each separate search can be forced onto one of its deepest leaves. To save those fractions, a comparison of two unresolved items can be worth more than the sum of what it does for two separate searches. The problem is to obtain suitable pairs on every input.
+
+\head{Three ingredients.}
+The construction gives prices to shortages of useful intervals. An elementary online minimization inequality lets successive operations pay for missing intervals without having to realize any prescribed distribution. A tournament creates two continuous degrees of freedom at coarse precision. Two or more shared comparisons refine them. Finally, binary subdivision lets intervals from different scales supply the same fractional part of a logarithm. Summing those contributions is essential for the exponent here.
+
+\head{Organization.}
+The first part gives the local statement and its application to discrete comparisons. The middle part establishes the operations and their accounting. The final part counts the pairs, checks the numerical budget and closes the argument. The only probability laws used during the construction are auxiliary laws for defining deterministic comparisons and proving inequalities.
+
+\clearpage
+\section*{Where the saving comes from}
+A binary insertion into $N$ possible positions pays $\lceil\lgx N\rceil$ comparisons in the worst case. Rounding this one number up is harmless. Paying for it afresh for each of $n$ numbers can add a linear term.
+
+\begin{center}
+\begin{tikzpicture}[x=1pt,y=1pt,font=\small,>=stealth]
+\tikzset{box/.style={draw=ink!48,fill=ink!4,rounded corners=3pt,text width=161pt,minimum height=42pt,align=center,inner sep=5pt}}
+\node[box] (a) at (0,0) {Many items with the same possible gaps};
+\node[box] (b) at (223,0) {Two tournaments give intervals of varying position and length};
+\node[box] (c) at (223,-78) {Binary subdivisions pool lengths from different scales};
+\node[box] (d) at (0,-78) {Shared comparisons refine both endpoints};
+\node[box,fill=teal!8,draw=teal!75] (e) at (0,-156) {Pair the short and long intervals that fit together};
+\node[box,fill=amber!7,draw=amber!75] (f) at (223,-156) {Finish marked items and regroup the others};
+\foreach \s/\t in {a/b,b/c,c/d,d/e,e/f}{\draw[->,ink] (\s)--(\t);}
+\end{tikzpicture}
+\end{center}
+
+\head{The local opportunity.}
+A short interval on its own need not permit an efficient insertion. If an item in a longer interval has a sufficiently similar center and the right length, three tests give a useful alternative. Either the short interval acquires a power-of-two comparison budget, or the area of uncertainty drops by a little more than the comparison count would require. Sections~\ref{sec:pair} and~17 give this calculation.
+
+\head{What if the inputs never cooperate?}
+For a prescribed target count $q$ and an actual count $y$, a shortage of $q-y>0$ has a price. Test bins that can supply scarce intervals are made slightly more likely in the auxiliary volume measure. The other bins get smaller and pay less in the logarithm of their size. A deterministic inequality makes the total savings cover the cost of all missing pairs. Sections~\ref{sec:regret} and~\ref{sec:transfer} explain this use of online minimization.
+
+\head{How to read the proof.}
+Sections~1--3 reduce the theorem to a single round. For the quantitative heart of the proof, read Sections~\ref{sec:pair}, \ref{sec:fold}, \ref{sec:pivot} and \ref{sec:match} next. The longer tournament and pivot calculations justify the supplies and precisions used there.
+
+\clearpage
+\section{A local statement}
+Write $\lgx$ for logarithms in bits and $\ln$ for natural logarithms. Fix
+\[
+      \theta=1/40000,\qquad \delta=1/81221.
+\]
+In a temporary real-coordinate problem there are $M$ items in $[0,1]$. We can compare two items, or test one against a given real threshold. The descriptions of intervals allow their endpoints. The guarantees below need only hold when all comparisons made are strict and all coordinates are interior. There is a physical length $L\ge 2^{50}$ for the unit interval.
+
+For $B>0$ the fee for leaving an item in an interval of normalized length $l$ is
+\[
+                       f_B(l)=\lgx l+B l^{-\theta}.
+\]
+Alternatively an interval of length $(1-10^{-4}B)2^h/L$, for an integer $h\ge0$, may receive a mark. Its fee is $h-\lgx L$. This records the cost of completing an insertion on that interval, with room for discretization.
+
+\begin{theorem}[Local round]\label{th:local}
+For all sufficiently small $B>0$, uniformly for $L\ge 2^{50}$ and integers $M\ge B^{-10}$, there is a finite tree giving each item a containing interval in $[0,1]$, possibly marked. Each length is at least $B^{200}$. On every strict path, with $d$ the comparisons used and $f_i$ the output fees,
+\[
+                   d+\sum_i f_i\le MB-10^{-4}BM.            \tag{1}
+\]
+\end{theorem}
+
+The two sizes $L,M$ do not enter the threshold on $B$. Constants implicit in $O,o$ in the local proof are uniform in those sizes. Small error terms refer to $B\downarrow0$.
+
+\head{Intuition for the fee.}
+On physical lengths, add $\lgx L$ to the input and output fees. The capital $B$ above the logarithm pays for future rounding. As a search interval shrinks its capital increases at a small fractional rate per bit. A mark saves almost all of this capital. If no marks are obtained, the comparisons themselves must have led to smaller volumes to meet (1). The proof will establish this on every path by a sequence of inequalities.
+
+\field{Why an asymptotic local statement suffices.}
+Only the initial power-law behavior for small capital determines the exponent. A tangent line will take the capital from a fixed positive value to one with a further constant factor in scale.
+
+\clearpage
+\section{From a round to discrete comparisons}
+Fix $b\in(0,1/10)$ so that (1) holds for $0<B\le b$. For $j$ new items let $t=\lfloor j^\delta\rfloor$. Assume $t$ is sufficiently large in terms of $b$. With $N-1$ sorted labels, assume $N\ge G(m+1)$ and insert a batch of $m$ items, where
+\[
+               G=t^{40405},\qquad m=t^{40814}.
+\]
+Keep this reference chain fixed in the batch. Gaps have indices $0,\dots,N-1$. Begin each new item in the full interval $[0,N)$.
+
+\head{Prices.}
+Set $Z=N/t^{40000}$. At physical length $L$, write $x=(Z/L)^\theta$ and use capital
+\[
+       A(L)=\begin{cases}
+           x & x\le b,\\
+           b(1+\ln(x/b)) & x>b .
+         \end{cases}
+\]
+The charge is $\lgx L+A(L)$. Initially $A(N)=1/t$. For $0<D\le L$ and $B=\min(x,b)$ we have
+\[
+          A(D)-A(L)\le B((L/D)^\theta-1).
+\]
+This follows from $1+\ln z\le z$ on crossing the threshold or while above it. Thus (1) applies with this $B$, adding $\lgx L+A(L)-B$ per item to both sides. The charge for a mark covers its integer completion cost. Finish unmarked intervals once $L\le Z/t$, where $A(L)\ge1$ as $t^\theta\to\infty$. Other lengths exceed $2^{50}$.
+
+\head{Exact simulation.}
+For a current interval $[a,a+L]$, let $g_i$ be the gap of item $i$. Simulate a threshold $v$ on the normalized coordinate by $g_i<a+Lv$. This is a constant or one comparison to a member of the reference chain. Use the true item comparison for a comparison of two new items. For correctness on boundaries, initialize all interval memberships as $a\le g_i<a+L$ and use the real points
+\[
+               (g_i-a+\epsilon(1+r_i))/L
+\]
+for arbitrarily small $\epsilon>0$, where $r_i$ are true ranks. Their order is correct and every simulated answer on the finite path is strict and correct for these points for sufficiently small $\epsilon$. Taking $\epsilon$ to zero shows the lower inequalities for the output intervals. The positive perturbation gives the strict upper inequalities. Ranks occur only in this justification.
+
+\clearpage
+\section{Rounding and termination}
+Use $w=N/G\ge m+1$, $X=t^4$, $H=t^{400}$. A round begins above $Z/t=XwH$ and $B\ge1/t$. Every output length $D$ exceeds $Xw$ by (1). Completing an insertion, allowing already completed items of the same batch, costs at most $\lceil\lgx(D+m+1)\rceil$ comparisons by binary search. Indeed the original gaps form a consecutive range with at most $D+1$ positions before accounting for earlier insertions. For a mark $D=(1-10^{-4}B)2^h$, the margin $10^{-4}B\,2^h$ covers $m+1$. An unmarked completion below the cutoff costs at most its charge plus $4/X$.
+
+\head{Mesh of intervals.}
+For other intervals, round the left endpoint down to a multiple of $w$, keeping the right endpoint fixed. Round the resulting length $E$ up to
+\[
+              w\,2^{i/X},\qquad i=\lceil X\lgx(E/w)\rceil,
+\]
+clipping at the right end of the chain. This increases the logarithm by at most $5/X$ in total and decreases the capital. Since $i\le X\lgx G+1\le t^7$ eventually, the number of types is at most $(G+1)(t^7+1)$.
+
+\head{Batch cost.}
+Use (1) repeatedly whenever more than $H$ items share a type. This suffices for $M\ge B^{-10}$. After including comparisons, the outstanding charges decrease by at least $10^{-4}/t-5/X\ge5/X$ per updated item. All charges are nonnegative, so the process terminates after a uniformly bounded number of operations. The remaining small groups cost at most two extra bits per item by single insertion. Since $2(G+1)(t^7+1)H\le m/t$, each batch costs at most $m\lgx N+2m/t$.
+
+\head{Total cost.}
+Use single insertions if necessary to reach $G(m+1)$ chain items. Process full batches and insert any remainder individually. The number of single insertions is at most $G(m+1)+m\le t^{81220}\le j/t$. Each adds at most one extra bit. Since $m\lgx N\le\sum_{i=0}^{m-1}\lgx(N+i)$, the total excess over the unrounded logarithm is at most $3j/t\le6j^{1-\delta}$. Ordinary binary insertion covers smaller $j$ uniformly in the chain length. This proves the first theorem assuming (1).
+
+\clearpage
+\section{A way to control shortages}\label{sec:regret}
+We now work on the unit interval to prove (1). An operation is charged its comparison count plus the sum of the changes of fees of the participating items. Call this amount its cost, which can be negative. Unless marked, items use $f_B$. When only an interval is retained we make no use of other information about that item.
+
+The auxiliaries below describe populations by measures of total mass at most one, multiplied by $M$ for numbers of items. A type records a fixed finite set of discrete choices and at most two real coordinates in a bounded domain. Partition each coordinate by a mesh, and use the resulting finitely many cells as tags. A physical item assigned to a tag need only be within a stated tolerance of some representative. There is no assertion about how the hidden order is distributed.
+
+\head{Desired and delivered counts.}
+For a vector $q$ of desired numbers and a vector $y$ of actual deliveries, define
+\[
+         \loss(q,y)=\sum_i(q_i-y_i)_+
+             =\max_{0\le w_i\le1}\langle w,q-y\rangle.
+\]
+Keep at most $\lfloor q_i\rfloor$ deliveries per tag for the next operation. The rest still have valid intervals and are set aside until this round ends. Call $\sum_i(q_i-\min(\lfloor q_i\rfloor,y_i))$ the shortage. It exceeds $\loss$ by at most the number of tags.
+
+\head{Pricing a stream.}
+Suppose successive groups can deliver vectors $y_t$ with cost bounded by
+\[
+         E_t+\lambda B\langle w_t,y_t-q_t\rangle,            \tag{2}
+\]
+for any weights $w_t$ in the unit cube of dimension $K$, chosen first. Vectors and costs can depend on earlier outcomes. If $\sum_t\|y_t-q_t\|_2^2\le V$, there is a deterministic choice with total cost at most
+\[
+            \sum E_t-\lambda B\loss\left(\sum q_t,\sum y_t\right)
+                            +\lambda B\sqrt{KV}.
+\]
+Indeed start at zero and project $w_t-\alpha(y_t-q_t)$ coordinatewise onto the cube to form the next weights. Its squared distance to each fixed $w$ is at most that before projection. Expanding squares and summing bounds regret against $w$ by $K/(2\alpha)+\alpha V/2$. Take $\alpha=\sqrt{K/V}$ for a positive upper bound $V$. The comparison with the minimizing fixed $w$ holds separately for every realized stream.
+
+\clearpage
+\section{Transferring a population}\label{sec:transfer}
+If a measure of desired inputs uses a transition giving at most one output per input on average, apply (2) with the conditional transition from each available tag. More precisely, average the transition over the desired input measure restricted to that tag and normalized to have mass one. Multiply by the number processed there. The sum of those vectors is below the desired output vector coordinatewise. Its missing mass is at most the input shortage plus the number of retained inputs left unused. This is simply additivity of the ideal transition. One applies the same reasoning to a collection of successive transfers, counting the tags set aside for pairing only once at the end.
+
+Consequently if $D_{\rm in},D_{\rm out}$ denote shortages and $\lambda$ is fixed, the cost is bounded by
+\[
+              \sum E_t+\lambda B(D_{\rm in}-D_{\rm out})
+                         +o(BM)                              \tag{3}
+\]
+whenever the regret term, the number of tags and the unused count contribute $o(M)$ before multiplication by $B$. We use $\lambda=0.24$ throughout the ordinary transfers. This makes the shortages telescope.
+
+\head{Conventions for cells.}
+Take the coarse mesh $h_c=B^{0.992}$ and fine mesh $h_f=B^{1.005}$. A retained coordinate may be within $O(h_c)$, respectively $O(h_f)$, of any point in its cell. Constants can increase over the bounded number of transfers. There are $K=O(B^{-2.01})$ tags. Every group has $O(B^{-1/2})$ items and at most $M$ items in all are processed in one transfer. Hence $V=O(M B^{-1/2})$ and $\sqrt{KV}=o(M)$ by $M\ge B^{-10}$.
+
+When nearly identical inputs are required, group by tag and additionally by each actual endpoint at mesh $B^{1.01}$, or mesh $B^2$ when enlarging intervals. Even the latter gives $O(B^{-6.01})$ groups of possible types. Leaving one incomplete group per type loses $o(M)$ items. The same estimates allow integer rounding of supplies.
+
+\head{One useful rule.}
+Suppose a hypothetical output of value $w$ can be met, within tolerance, by the actual interval on a certain bin outcome. We may credit that bin with the largest value among the possible tags it can meet, including the option zero. Thus an inequality for a weighted average over ideal coordinates gives a deterministic rule for actual tag choices. A maximum over finitely many tags suffices. The ideal continuous coordinates are integration variables specifying the prices. They are never queried.
+
+\clearpage
+\section{Price changes in a threshold tree}\label{sec:pricing}
+Volume is used for choosing real thresholds. At any stage where a coordinate has a continuous distribution under uniform volume on the current feasible region, any desired conditional probabilities can be implemented by thresholds. With $2^k$ consecutive bins the cost is $k$ binary comparisons. For bin probabilities
+\[
+          p_i=\frac{1+(\ln2)(w_i-\bar w)}{2^k},
+       \qquad \bar w=2^{-k}\sum w_i,
+\]
+assumed positive, the logarithmic cost on outcome $i$ is $\lgx(2^k p_i)\le w_i-\bar w$. This is the basic source of (2).
+
+\head{Changing the law on a whole tree.}
+We also use a finite symbolic decision tree whose bin counts and branching rules depend only on the preceding symbols. Give it base probabilities $P_0$ of full support, and a real charge $W$ on symbolic leaves. Specify a new law by
+\[
+                \frac{P'}{P_0}=\frac{2^{-W}}{\E_0 2^{-W}}.
+\]
+At each step take quantile bins implementing its conditional probabilities. Then on every symbolic path
+\[
+                     \lgx(P'/P_0)+W
+                       \le \E_0 W.                          \tag{4}
+\]
+Indeed the left side is $-\lgx\E_0 2^{-W}$. We will apply this only to threshold searches. The comparisons between two unknown items will already have taken place.
+
+If the as yet undetermined part of $W$ changes by at most $\xi$ over completions of a prefix, the conditional probabilities change by factors between $2^{-\xi}$ and $2^\xi$. The same conclusion holds if this bound concerns only the part of the tree affected by the next symbol, with all other undetermined contributions independent of that part under the base law. This follows by cancelling the common factors in conditional expectations.
+
+\head{Use of volume with enlarged regions.}
+After comparing two previously independent coordinates, one may replace their ordered feasible region by its rectangular projections. The volume increase is charged by its logarithm. For any sequence of such steps, log volume ratios telescope, using the new region when choosing the next quantiles. No probabilistic independence of the physical inputs is required. In particular, enlarging a region does not impose any new condition on the order being sorted.
+
+\clearpage
+\section{Separating an ordered rectangle}\label{sec:sep}
+In a rectangle with $Y\le X$ tighten both projections to the feasible ranges. The two endpoints for $X$ are at least the corresponding ones for $Y$. The area lies between half and all of the product of the widths. This follows, for instance, by using the same relative coordinates on the two projections and keeping the half with the relative coordinate of $X$ larger. Thus forgetting the order costs at most one bit.
+
+A block aims for the high side of $X$, then if successful for the low side of $Y$. Give the two preferred events base conditional probabilities $(1+v)/2$ and $(1+2v)/2$ for $0<v\le0.055$. Even after perturbations tending to zero, probabilities lie between $0.4$ and $0.6$. Two successes separate the projections. To see this write the old $Y$ range as $[a,a+w]$. At a first threshold below $a+0.6w$, the area below it in $X$ is at most $(0.6w)^2/2$ and the area above is at least $(1-0.6^2)w^2/2$. Here $X$ can reach $a+w$ and the first cut is inside its range. So a first success implies $X\ge a+0.6w$. On the low side of $Y$, its marginal density is nonincreasing, so the second success gives $Y\le a+0.6w$. In each cut, either answer retains at least $1/5$ of each tight projection width, by the area bound.
+
+\head{Repeated blocks.}
+Stop at two successive successes within a block, or after
+\[
+        H=\lceil16\ln(1/B)\rceil,\qquad
+        v_i=0.055\,(1.07)^{i-H},\quad 1\le i\le H.
+\]
+An unsuccessful block has base log cost in natural units at most $-v_i$ relative to fair choices. Indeed $(1+v_i)(1-2v_i)\le1-v_i$. A successful one costs at most $3v_i$. Thus through a success the cumulative base log cost is at most $v_1/0.07=o(B)$, by the geometric sum. Through $H$ failures it is at most $-\sum v_i$, eventually below $-\ln2$. This pays for erasing the order. The base log cost in natural units is also at least $-2$ on every path, since $\sum v_i<0.85$ and $\ln(1-2v_i)\ge-2v_i/0.89$.
+
+Under $P_0$ the number $t$ of blocks has tail at most $(3/4)^{t-1}$ for reaching block $t$. The actual laws used below differ by factors $1+o(1)$ per test. Their log ratios to $P_0$ are accounted for separately by (4).
+
+\clearpage
+\section{A tournament for producing an endpoint}\label{sec:tournament}
+A group of $S=2^J$ items starts in a common interval of normalized length $A\in[1/200,1]$, with
+\[
+           J=\lceil\tfrac15\lgx(1/B)\rceil.
+\]
+Use temporary coordinates in $[0,1]$ within this interval, optionally reflected. A distinguished output for an item will be an interval $[0,V]$ in these coordinates. The desired measure per input item is
+\[
+                      2V\,\dd V,\qquad 0<V<1/2,              \tag{5}
+\]
+of mass $1/4$. An output within $O(h_c)$ in the upper endpoint is acceptable, with the zero endpoint exact.
+
+\head{Tournament estimate.}
+For any tag weights in the unit cube and either $a=0.24 B$ or $a=B^{0.92}$, the comparison cost plus changes of all fees is bounded by
+\[
+  35\theta B S+10^{-6}a S+
+       a\left(\text{sum of delivered weights}
+                     -S\!\int_0^{1/2}w(V)\,2V\dd V\right)+o(BS).       \tag{6}
+\]
+Here $w$ is any measurable requested value in $[0,1]$, provided a nearby distinguished output may be credited with this value or more by an admissible tag. For the larger $a$ we use a coarser tolerance $O(B^{0.16})$. All outputs have normalized length at least $B^{180}$. Intervals with the same anchor and lengths differing by $O(B^2)$ may first be made equal by enlargement, at cost $o(B)$ per item.
+
+\head{First comparisons.}
+Run a balanced knockout tournament for the maximum. Store every answer. Each outcome pattern has relative volume $2^{-(S-1)}$, by exchangeability of the two halves at every node. Relabel according to these answers. A group of $2^j$ leaves with maximum in a band $[l,u]$ has volume proportional to $u^{2^j}-l^{2^j}$. The constant of proportionality is the same for all such bands for a fixed tournament history.
+
+First locate the overall maximum in a bin, using its $2^J$-th power, with $N_J$ bins. Here and below
+\[
+                   N_0=2,\qquad N_j=2^{48+6j}\quad(j\ge1).
+\]
+The base probabilities of bins are uniform. Section~\ref{sec:tprice} gives the perturbation that pays for (6).
+
+\clearpage
+\section{Reading the tournament downwards}\label{sec:down}
+At a split into two groups of size $s=2^j$ the current winner has a band $[l,u]$. In $s$-th powers the child maxima have coordinates $X,Y$ with uniform area law on
+\[
+                 l^s\le X\le u^s,\qquad 0\le Y\le X .
+\]
+Indeed before imposing the comparison each child maximum has uniform power coordinate, and this comparison has already been recorded. Use $N_j$ bins for $Y$, in its conditional area distribution. If a bin lies below $l^s$, the winner band is unchanged. Consecutive bin edges in that region are the cumulative probabilities times $(l^s+u^s)/2$.
+
+\head{When the exact formula is used.}
+Call an index $0\le i<N_j$ at level $j\ge1$ good if the cell $[i/N_j,(i+1)/N_j]$ lies in $[e_j,1-e_j]$, $e_j=2^{-24-j}$. Follow good indices from the root. As long as this history and the new index are good, the loser bin is below $l^s$. At $j=0$, use just index zero for this rule. Skip separation in these cases, and at $j=0$ record the resulting interval as distinguished. Once the rule fails at a node, use the general treatment below throughout that node's descendants.
+
+To verify this, the winner band comes from the most recent rank $r>j$ at which its maximum entered a bin. Its endpoints are a common factor times the $2^r$-th roots of the cumulative bin masses. When perturbed bin probabilities are within factors $1+o(1)$ of uniform, on a good cell
+\[
+              \ln(u/l)\le \frac{4}{2^r e_r N_r}.
+\]
+Thus $1-(l/u)^s\le2/(e_r N_r)$. This is less than $e_j/2$ for $1\le j<r$, and less than $1/4$ for $j=0$. The lower part of the $Y$ distribution up to $l^s$ has probability at least $(l/u)^s$, proving the claim.
+
+\head{General treatment.}
+After the bin search, tighten the projections and apply Section~\ref{sec:sep}. When the width of $X$ is less than $B^2$ times the width of $Y$, first erase the order at cost $O(B^2)$ by the area formula. In this case execute the same symbolic blocks on $Y$ alone. This keeps $X$ unchanged. In all cases take the two child bands back to physical coordinates and recurse on the two children separately. The early erasure changes no symbolic probabilities or stopping rules.
+
+\clearpage
+\section{Controlling short intervals}\label{sec:length}
+The next bounds use natural logarithms. For each final item let $r$ be the number of wins of that item in the original tournament, so that it entered as a loser of rank $r$, or as champion if $r=J$. On the path down to it let $t_j$ count separation blocks at the split into size $2^j$, zero if skipped. Set
+\[
+ R=\min\!\left\{170\ln(1/B),\
+       80+6r+4\sum_{j=0}^{J-1}w_j t_j\right\},\qquad
+ w_j=\begin{cases}1&j\le r,\\2^{-j}&j>r.\end{cases}
+\]
+We claim that the final relative length $l'$ inside the common interval satisfies $-\ln l'\le R$.
+
+\head{Upper endpoints.}
+In the preceding power coordinates put $b=u^s$. After a bin, $Y$ has width at least $b/(4N_j)$, since the retained area is at least $1/(2N_j)$ of the original area. After $t_j$ blocks it has width at least $b/(4N_j25^{t_j})$. Both upper endpoints are at least this large, also when an early erasure is used. Thus the negative logarithm of the upper endpoint grows by at most $(\ln(4N_j)+t_j\ln25)/2^j$ per step. The same first bound with no blocks holds for the champion bin at rank $J$.
+
+\head{Relative widths.}
+At entry at rank $r$ the width is at least $u/(4N_r 2^r25^{t_r})$, with $u$ the preceding upper bound and $t_J=0$. Use the derivative bound $s u^{s-1}$ for the power map of degree $s$.
+
+In later splits the item is the winner. For its incoming width $v$, put $z=v/u$. Its power width is at least $u^s\min(sz/2,1/2)$. After the bin it retains the full width or a width at least that of the loser, and its upper endpoint is unchanged. Blocks then retain a $25^{-t_j}$ fraction of each width. Hence in physical coordinates
+\[
+ v_{\rm new}\ge25^{-t_j}\min(v/2,u/(4sN_j)),\qquad
+ u_{\rm new}\ge25^{-t_j}u .
+\]
+For the second inequality, the upper endpoint after a cut retains at least the retained fraction of the width times the old upper endpoint. Induction now gives the entry lower bound multiplied by $2^{-r}25^{-\sum_{j<r}t_j}$, since $sN_j\le2^rN_r$. Thus only the upper-endpoint losses for $j>r$ enter the estimate separately. The constant terms sum to at most $(50+8r+62)\ln 2\le80+6r$.
+
+\clearpage
+\section{A cap and a moment estimate}
+For the first expression in $R$ we use the early erasure. At a split where the winner is narrowed, the power width after the bin is at least $B^2 b/(4N_j)$. Indeed if it were smaller, its width would be below the threshold for early erasure. It could not have been narrowed by the bin alone, since in that case it would be at least the loser width. In the early erasure case it is then left unchanged. At the last narrowing, or at entry if there is none, the final relative width is therefore at least
+\[
+                      \frac{B^2}{4N_J 2^J25^H}.
+\]
+The logarithmic upper-endpoint losses along the entire path are at most
+\[
+               (100+12)\ln2 + 2H\ln25 .
+\]
+Adding the negative log of the last relative-width bound gives less than $170\ln(1/B)$ for sufficiently small $B$, since $H/\ln(1/B)\to16$ and $2^J\le2B^{-1/5}$. This proves the cap, in particular the absolute length bound claimed in Section~\ref{sec:tournament}.
+
+\head{Expected remainder under the base law.}
+If an item is chosen uniformly among the leaves in their structural roles, $\Prb(r\ge j)=2^{-j}$ for $0\le j\le J$. Conditional on reaching a split, $t_j$ is bounded in tail by a geometric variable of success probability $1/4$. For $0\le w\le1$ its conditional exponential moment at $0.016w$ is at most
+\[
+           \left(\frac{\exp(0.016)}{4-3\exp(0.016)}\right)^w
+                           \le \exp(0.07w)
+\]
+by concavity of the $w$-th power. Iterating conditional expectations and using $\sum w_j\le r+2$ gives
+\[
+             \frac1S\E_0\sum_i e^{0.004R_i}
+                   \le e^{0.46}\E e^{0.094r}<3.
+\]
+For $x\ge0$ the inequality $x^2 e^{\theta x}\le35000 e^{0.004x}$ follows by maximizing $x^2 e^{-(0.004-\theta)x}$. Hence the expected total of the quadratic remainder terms $\theta^2 R_i^2 e^{\theta R_i}/2$ is at most $1.4\theta S$. This leaves the first-order term to be estimated by counting comparisons.
+
+\clearpage
+\section{The distribution of distinguished endpoints}\label{sec:nom}
+We give the details since the requested cells can be arbitrarily fine. First use the unperturbed uniform bins under $P_0$. Choose one of the $S/2$ bottom pairs uniformly. The path to this pair in the winner--loser tree chooses a losing child independently with probability $1/2$ at each step before the bottom comparison. Take rank $J$ and include each $1\le j<J$ independently with probability $1/2$. These are precisely the successive ranks at which the current maximum entered a bin on that path.
+
+If consecutive included ranks are $r>j$, put $s=2^r$, $t=2^j$, and use the multiplier
+\[
+      \left(\frac{(i/N_r)^{t/s}+((i+1)/N_r)^{t/s}}2\right)^{1/t}.
+\]
+Use $j=0$ after the last included rank. The formula follows from Section~\ref{sec:down}. With uniform independent indices, the nominal upper endpoint on bottom bin zero is half the product of these multipliers. We can define this product on all indices. We discard paths with a bad index, losing probability at most $2\sum_{r\ge1} e_r<1.2\cdot10^{-7}$, since $e_r N_r$ is integral.
+
+\head{Continuous multipliers.}
+Replace the multiplier at rank $r$ by $U^{1/s}$ where $U$ is uniform on $[0,1]$, independently at each included rank. The resulting product has distribution function $x^2$ on $[0,1]$. Indeed at the root the law is $x^{2^J}$. At a split to size $2^j$, a maximum of two independent variables of law $x^{2^j}$ has the parent law. The smaller conditional on that maximum equals the maximum times an independent variable of law $x^{2^j}$. Choosing uniformly between them gives the child law. Induct to rank one. Bottom bin zero has probability $1/2$, and there are $S/2$ bottom pairs. This gives exactly (5) per input.
+
+\head{Root discretization.}
+Couple each cell to a uniform point inside it. The mean absolute log error of a rank-$r$ multiplier is at most $(2+\ln N_r)/N_r$. The positive-index cells telescope, and in the first cell the representative before taking the $s$-th root lies between $2^{-s/t}/N_r$ and $1/N_r$. For the first cell the simpler bound $\ln2+1/s$ on conditional mean absolute log error suffices.
+
+\clearpage
+\section{A uniform approximation at fine resolution}
+The root replacement changes the product by at most $h_c$ except on a set of probability $o(1)$, by the preceding mean bound and $N_J\ge B^{-1.2}$. Use $B^{0.16}$ instead for the larger reward. To handle all other ranks, replace the multipliers from larger to smaller rank. At rank $r$, the preceding included rank $r+k$ has already been made continuous. Conditional on the included ranks, its negative logarithm has exponential density of rate $2^{r+k}$. A translation by $d$ changes this law in total variation by at most $\min(1,2^{r+k}|d|)$, by integrating the density. The other factors are independent conditional on the ranks.
+
+The probability that the preceding rank is $r+k$, conditional on inclusion of $r$, is at most $2^{1-k}$. Thus the total variation cost of all replacements after the root is at most
+\[
+     \sum_{r\ge1}\sum_{k\ge1}
+       2^{1-k}\min\left(1,\frac{2^{r+k}(2+\ln N_r)}{N_r}\right)
+                                  <10^{-9}.
+\]
+For example, split the inner sum at $k=48+6r$. The first part is at most $2^{r+1}(48+6r)(2+\ln N_r)/N_r$, the rest at most $2/N_r$.
+
+\head{Perturbing to the actual prices.}
+On good paths the actual multiplier is obtained by replacing the two bin edges by actual cumulative probabilities. If every bin probability at rank $r$ has changed by a factor between $e^{-\xi_r}$ and $e^{\xi_r}$, so has each nonzero edge. By homogeneity the change in the log multiplier is bounded by $\xi_r/2^r$. Bottom bin zero contributes at most $\xi_0$ more. Section~\ref{sec:tprice} gives $\xi_r=O(2^r B^{0.995})$ for ordinary outputs and $O(2^r B^{0.91})$ for the larger reward. The accumulated displacement is $o(h_c)$ or $o(B^{0.16})$ respectively.
+
+For each good distinguished symbolic output take the largest admissible weight for its nominal endpoint, allowing the root replacement tolerance and the preceding perturbation allowance. Use zero on failures. The estimates above give mean weight, per input item under $P_0$, at least the requested integral in (6) minus $3\cdot10^{-7}+o(1)$. In applying this argument to any fixed mesh we allow a bounded multiple of its width for the endpoint. No regularity of the requested weights is necessary.
+
+\clearpage
+\section{Paying for the tournament}\label{sec:tprice}
+Let $d$ count all comparisons for the group, including $S-1$ initial comparisons. Write $P_0,P'$ for laws of the threshold symbols following them. Use (4) with
+\[
+ W=BA^{-\theta}\left[\theta(d\ln2+3S)
+             +\frac{\theta^2}2\sum_i R_i^2 e^{\theta R_i}\right]
+                          -a\sum_i w_i ,
+\]
+where $w_i$ are the symbolic credits just described. This formula uses only the symbolic tree. To avoid any dependence on a yet unknown displacement in defining $w_i$, allow twice the root tolerance at the nominal endpoint and three times that tolerance at the actual one.
+
+A bin choice in a split into size $2^r$ affects only the $2^{r+1}$ leaves below that node and the tests there. Work through subtrees in a fixed order. The counts $R_i$ use only separation counts on the path to $i$ and its fixed structural rank. Outside the node, undetermined contributions are independent of its continuation under $P_0$. The comparison count in the subtree is $O(2^r\ln(1/B))$. Since $170\theta=0.00425$, the cap on $R_i$ gives charge variation $O(2^r B^{0.995})$ for ordinary outputs and $O(2^r B^{0.91})$ otherwise. The same bounds apply at the root and for individual block tests. This proves the asserted bounds for $\xi_r$ by (4). In particular all perturbations tend uniformly to zero, as $S\le2B^{-1/5}$.
+
+\head{Path accounting.}
+The product of final lengths relative to $A$ is exactly $2^{-(S-1)}P'$ times the factors from erasing orders. The band volume formula at each split proves this by multiplication. Therefore Section~\ref{sec:sep} gives
+\[
+       d+\sum_i\lgx l'_i\le\lgx(P'/P_0)+o(BS).
+\]
+In the other direction, before charging the erasures, each split's base log cost is at least $-2$ in natural units. Since $|\ln(P'/P_0)|=o(S)$ by the cap on $W$, this gives $\sum_i(-\ln l'_i)\le d\ln2+3S$. Taylor's inequality now shows that $W+a\sum_i w_i$ pays for the increase in the nonlogarithmic fees.
+
+\clearpage
+\section{Using the endpoint law twice}\label{sec:twice}
+Under $P_0$, the expected number of comparisons per tournament item is at most
+\[
+   1+\sum_{j\ge0}2^{-j-1}\lgx N_j+8+o(1)
+                      =39.5+o(1).
+\]
+Here the root contributes $o(1)$, and at most eight extra tests in expectation per split suffice for separation. Thus (4), the expected remainder estimate and $A^{-\theta}\le200^\theta$ bound the expectation of the first term of $W$ by $35\theta BS$. The mean weight estimate proves (6), absorbing its vanishing error into $10^{-6}a S$. This finishes the tournament proof.
+
+\head{Ordinary supplies.}
+Reserve $\lceil B^{0.05}M\rceil$ items for a later use. Start with all other items. Apply (6) on the unit interval with $a=\lambda B$. Request upper endpoints $V\in[0.01,0.495]$, measured at the coarse mesh. On the retained intervals $[0,V]$, apply (6) again, reflecting around their midpoints. Within each tag subdivide into groups with actual upper endpoints within $O(B^2)$ and enlarge to the largest. That endpoint is in $[1/200,1]$. The new target is an interval $[V-D,V]$ in the original unit coordinates. If the second distinguished endpoint in reflected coordinates is $y$, then $D=Vy$.
+
+By (5) the requested measure after the two transfers has density
+\[
+       \frac{4D}{V}\,\dd V\,\dd D,\qquad
+       0.01\le V\le0.495,\qquad 2^{-12}\le D\le V/2.           \tag{7}
+\]
+Indeed the two factors are $2V$ and $2D/V^2$. The total mass is at most $1/16$. For each second-stage input tag take the desired conditional distribution of $V$ within it. For any $y$ one may use the largest weight over possible $V$ in that tag, since every such endpoint differs from the physical one by $O(h_c)$. This is the rule of Section~\ref{sec:transfer}. Use zero for unrequested outputs.
+
+The costs of the two stages together are bounded by (3), with total error
+\[
+             (1.25\cdot35\theta+2\cdot10^{-6})BM+o(BM).
+\]
+The first input shortage from reserving items is $o(M)$, and the second tournament uses at most $M/4$ items.
+
+\clearpage
+\section{What makes a pair useful}\label{sec:pair}
+Set $\beta=(\ln2)B/4$. Choose $T=(1-10^{-4}B)2^k/L$ with $2^{-40}\le T<2^{-39}$, possible with $k\ge10$. Define
+\[
+    I=[1.57,1.97],\qquad g_1(u)=u,\qquad
+    g_2(u)=\frac{2(u-1)}{2-(1+\beta)u} \quad(u\in I).
+\]
+We will seek pairs of intervals with a common center, of lengths $d=tg_1(u)$ and $w=tg_2(u)$, where $t=T,T/2$ or $T/4$. Errors of $o(B)$ in their endpoints are allowed. All such lengths are bounded below by an absolute positive constant. We claim that their cost can be made at most $-0.24B$ per pair, with output lengths at least $B^{180}$.
+
+\head{A comparison and two threshold tests.}
+Compare the two items. By reflection assume $Y\le X$, with $Y$ in the longer interval. Denote their actual ranges by $[v,v+w]$ and $[s,s+d]$ and set $h=s-v$. The construction satisfies $w-d>1.07t$ for all sufficiently small $B$. Thus the shorter interval is inside the longer one. Test $X\le s+t$. If successful, test
+\[
+                   Y\le v+\tfrac{1+2\beta}{2}(h+t/2).
+\]
+The latter threshold lies below $s$, so two successes give an independent rectangle with the short item ready to mark at length $t$.
+
+The ordered area is $d(h+d/2)$ and the first threshold success area is $t(h+t/2)$. With exact parameters the first area is $dw/2$ and the second is $(1+\beta)dw/4$, because
+\[
+                   (1+\beta)dw=2t(w-d+t).
+\]
+The second threshold retains fraction $(1+2\beta)/2$ of that success area. With the stated small errors, all the relative areas change by $o(B)$, uniformly on the compact parameter ranges. In particular after either failed threshold the logarithmic cost including comparisons is $-B/4+o(B)$ or less. After success it is at most $3B/4+o(B)$. The first comparison's two outcomes are both covered.
+
+\clearpage
+\section{Fees after the pair tests}
+On success the mark costs $-\lgx(1-10^{-4}B)<0.0002 B$ above the new logarithm, retiring an allowance of at least $B$. The other interval retains at least one tenth of its length for small $B$. Its allowance increases by less than $0.001B$. Here all starting lengths exceed $10^{-14}$, and $(10^{14})^\theta(10^\theta-1)<0.001$.
+
+\head{On failure.}
+The tight projections after either failure retain at least one tenth of the original lengths. For the first failure, the $X$ length is $d-t$ and the $Y$ length is $h+d$. For the second, the $X$ length is $t$ and the $Y$ length is $h+t-(1+2\beta)(h+t/2)/2$. The lower bound follows using $h=(w-d)/2+o(B)$ and $w-d>1.07t$. The remaining region is an ordered rectangle.
+
+Apply Section~\ref{sec:sep}. For a fixed starting length $l$ each final projection has length at least $l/(10\cdot25^q)$ when $q$ blocks are used. Tilt the base block probabilities by (4) with charge
+\[
+                W=B\sum_{l\in\{d,w\}} l^{-\theta}
+                                  \big((10\cdot25^q)^\theta-1\big).
+\]
+This upper bounds the increase in both allowances, with $q\le H$ giving $W=o(1)$ uniformly. Thus the conditional perturbations in Section~\ref{sec:sep} are valid. Since $q$ has the indicated geometric tail under the base law,
+\[
+  \E_0 W\le 2B(10^{14})^\theta
+            \left(10^\theta\frac{25^\theta}{4-3\cdot25^\theta}-1\right)
+                         <0.002B .
+\]
+The separation cost including the order erasure is at most this plus $o(B)$. The length bound follows from $q\le H$. This proves the stated pair estimate.
+
+\head{Why the shape of the target matters.}
+A two-dimensional population of short intervals, indexed by center and $u$, must be paired with a corresponding population of long ones. The next sections will obtain the same lower density for both. At first the precision will be much coarser than $B$. A separate mechanism for replacing endpoints will bring the error below $B$.
+
+\begin{center}
+\begin{tikzpicture}[x=115pt,y=28pt,font=\small]
+\fill[teal!20] (0,-2.125) rectangle (1,-.8125);
+\fill[amber!25] (0,-.8125)--(0,0)--(1,1)--(1,-.8125)--cycle;
+\fill[ink!13] (1,-2.125)--(1,1)--(1.75,1.75)--(1.75,-2.125)--cycle;
+\draw[ink] (0,-2.125)--(0,0)--(1.75,1.75)--(1.75,-2.125)--cycle;
+\draw[ink] (0,-.8125)--(1,-.8125) (1,-2.125)--(1,1);
+\node at (.5,-1.48) {Mark $X$};
+\node at (.55,-.18) {Second fails};
+\node[align=center] at (1.37,-.28) {First\\fails};
+\node[below] at (0,-2.125) {$s$};
+\node[below] at (1,-2.125) {$s+t$};
+\node[below] at (1.75,-2.125) {$s+d$};
+\node[left] at (0,0) {$s$};
+\node[left] at (0,-2.125) {$v$};
+\end{tikzpicture}
+\figtext{The region $Y\le X$ for $u=7/4$ in the limit $B\to0$, with $X$ horizontal. The rectangle on the lower left releases the short interval.}
+\end{center}
+
+\clearpage
+\section{Pooling different powers of two}\label{sec:fold}
+Use ordinary binary subdivision on the intervals from (7). The objective is coarse intervals with center $c\in C=[0.02,0.47]$ and length $4Tg_i(u)$, indexed separately by $i=1,2$ and $u\in I$. Define the following ideal transition.
+
+For an input $(V,D)$ an option is a choice of $i$, $u\in I$ and integer $q\ge0$ such that
+\[
+                     D=2^q\,4Tg_i(u).
+\]
+There are finitely many, all with $q\le40$. The option gives $2^q$ equal bins with uniform probabilities. Use it with coefficient
+\[
+                   a_i(u)=\frac23\,\frac{g_i(u)}{u g_i'(u)}. \tag{8}
+\]
+Ignore any leftover mass. These coefficients define a valid mixture. The short option occurs at most once and has coefficient $2/3$. For the long ones, writing $y=g_2(u)$, the fraction multiplying $2/3$ is
+\[
+      \frac{y(1-\beta)}{(y+1)(2+(1+\beta)y)}
+               \le \frac{y}{(y+1)(y+2)}.
+\]
+The possible $y$ start above $2.65$ and grow by factors of two. The first two terms on the right are bounded by $0.16,0.125$, respectively, and the remaining sum is at most $1/(2\cdot2.65)$. Thus the long fractions sum to less than $1/2$.
+
+\head{Output density.}
+Fix $i,u$, put $l=4Tg_i(u)$, and write the center in bin $j$ as $c=V-(j+1/2)l$ for $0\le j<2^q$. Changing variables from $(V,D)$ to $(c,u)$ in (7), including the factor $2^{-q} a_i(u)$, gives total density with respect to $\dd c\,\dd u$ equal to
+\[
+    \frac{2}{3u}\sum_{D=2^q l,\ q\ge0,\ D\ge 2^{-12}}
+       4D\sum_{\substack{0\le j<2^q\\
+       2D\le V_j\le0.495}}\frac{l}{V_j},
+              \qquad V_j=c+(j+1/2)l.                         \tag{9}
+\]
+The condition $V_j\ge0.01$ holds automatically. The derivative of $D$ in $u$ cancels the derivative in (8).
+
+\clearpage
+\section{A lower bound uniform in the power}\label{sec:portable}
+Set $V_*=0.495$. In the sum multiplied by $2/(3u)$ in (9), replace each inner sum by the integral of $1/V$ over
+\[
+          [c,c+D]\cap[2D,V_*],
+\]
+and include all positive dyadic multiples $D=2^q l$, $q\in\Z$. These changes have combined absolute error at most $0.0001$ on $C$. Indeed the mesh error is at most $3l/c$ per inner sum by monotonicity, counting two partial cells. Here $l<10^{-9}$ and $\sum_{D\le V_*/2}D<1/2$. The omitted small terms total at most $(4/c)\sum_{D<2^{-12}}D^2<0.00002$.
+
+Let $F(c)$ be this dyadic sum of integrals with weights $4D$, suppressing its dependence on the starting length. Define
+\[
+ G(c)=
+ \begin{cases}
+  (16/15)c,&0<c\le V_*/2,\\
+  \displaystyle\frac4{V_*}\sum_{m\ge2}d_m\min(d_m,V_*-c),
+                &V_*/2<c\le V_*,\quad d_m=V_*2^{-m}.
+ \end{cases}
+\]
+We claim $F(c)\ge G(c)$. Pick the dyadic length $xc$ with $1/2\le x<1$. Larger lengths contribute zero. If $c+xc\le V_*$ then
+\[
+ \frac{F(c)}{4c}=x\ln\frac{1+x}{2x}
+             +\sum_{j\ge1}\frac{x}{2^j}\ln(1+x/2^j)
+ \ \ge\ \frac{2x(1-x)}{1+3x}+\frac{x^2}{3(1+x/4)}
+ \ \ge\ \frac4{15}.
+\]
+Use $\ln t\ge2(t-1)/(t+1)$ for $t\ge1$. The excess in the last inequality is $2(x-1)(3x-4)(5x-2)/(15(x+4)(3x+1))$. This handles the whole lower half of the range. On the upper half $G(c)\le V_*/3$, so the same calculation suffices whenever it applies.
+
+\begin{center}
+\begin{tikzpicture}[x=320pt,y=111pt,font=\small]
+\draw[ink,->] (0,0)--(1.08,0) node[right] {$D/c$};
+\fill[teal!10] (0,0)--(.5,.5)--(1,0)--cycle;
+\draw[teal] (0,0)--(.5,.5)--(1,0);
+\foreach \t in {.046875,.09375,.1875,.375,.75}
+{\pgfmathsetmacro{\a}{min(\t,1-\t)}
+\draw[amber] (\t,0)--(\t,\a);\fill[amber] (\t,\a) circle (2pt);}
+\foreach \t/\y in {0/0,.1875/{x/4},.375/{x/2},.5/{1/2},.75/x,1/1}
+{\node[below] at (\t,0) {$\y$};}
+\end{tikzpicture}
+\figtext{Without the upper cutoff $V_*$, the admissible length of the integration interval, divided by $c$, is $\min(D/c,1-D/c)$ for $D\le c$. The sample positions halve at each step. The factor $1/V$ enters the integral separately.}
+\end{center}
+
+\clearpage
+\section{The truncated sum and actual subdivisions}
+In the remaining case put $a=V_*/c-1<x$ and $x_0=(1+a)/2$. The expression for $F(c)/(4c)$ is now
+\[
+   x\big(\ln(x_0/x)\big)_+ +
+     H(x),\qquad H(x)=\sum_{j\ge1}\frac{x}{2^j}
+                 \ln\!\left(1+\min\{x/2^j,a\}\right).
+\]
+It is at least $H(x_0)$. Indeed $H$ is nondecreasing. For $x<x_0$, the derivative bound $H'(x)\le2x/3$ away from the corners follows term by term, or by integrating that bound for finite sums. Therefore $H(x_0)-H(x)\le2(x_0-x)/3$, while $x\ln(x_0/x)\ge 2x(x_0-x)/(x+x_0)\ge 2(x_0-x)/3$. At $x_0$ the tail lengths are precisely the $d_m$ in $G$. Bounding $1/V$ from below by $1/V_*$ proves the claim.
+
+\head{Mass common to both sides.}
+The integral of $G$ over the full interval is
+\[
+         \frac{2V_*^2}{15}+2\sum_{m\ge2} d_m^2
+                    -\frac2{V_*}\sum_{m\ge2} d_m^3
+             =V_*^2\left(\frac2{15}+\frac16-\frac1{28}\right).
+\]
+On restricting to $C$ we lose at most $(8/15)0.02^2+0.025^2$, using $G(c)\le2(V_*-c)$ on the right. Thus we can retain as our nominal output for each side
+\[
+          \frac{2}{3u}G_0(c)\,\dd c\,\dd u,\qquad
+               G_0(c)=\mathbf1_C(c)(G(c)-0.0001)_+.          \tag{10}
+\]
+Thinning to this measure is allowed by (9). No accuracy at isolated boundary points is needed.
+
+\head{Actual cost.}
+For weights on output tags, choose the largest mean available weight over possible input representatives and their options, allowing a discard. There are finitely many lists of bin weights. This dominates the conditional expectation of the thinned mixture. Tilt the equal bins by $\lambda B$ times their weights as in Section~\ref{sec:pricing}. The edges shift by $O(B)=o(h_c)$, so the desired tags apply. The increase in allowance is at most $30\theta B$ per input by $D\ge 2^{-12}$ and $q\le40$. The error in (3) is thus at most $30\theta BM/16+o(BM)$.
+
+\clearpage
+\section{Using one pivot many times}\label{sec:pivot}
+We now need a precision finer than $B$. A pivot is an item with interval $[0,U]$ for $0.48\le U\le0.49$. Let $R,K$ be the least powers of two at least $B^{-0.99}, B^{-0.02}$, respectively, and take
+\[
+           m=\lfloor B^{-1/2}\rfloor,\qquad
+           p=0.48,\qquad z=0.475.
+\]
+A group has $m$ ordinary items of the same input tag, with actual endpoints differing by at most $B^{1.01}$ in each coordinate. The lengths are bounded below by $10^{-14}$. Write $x$ for the midpoint and $l$ for the length of a representative actual interval. Every relevant ideal midpoint differs from $x$ by $O(h_c)=o(1/R)$.
+
+\head{Desired transition.}
+For each input interval with midpoint $x'$ in the ideal measure, pick a new endpoint uniformly on $[x'-z/(2R),x'+z/(2R)]$. With mass $p$ keep the part to its left (sign $+$), and with mass $p$ the part to its right (sign $-$). The leftover mass may be discarded. This uses two outcomes of the same comparison. Record the new endpoint on the fine mesh. An unchanged endpoint retains its previous precision. The two signs are recorded as part of the output tag.
+
+For arbitrary output weights let $A_+,A_-$ be their means under the two conditional choices within this input tag, before multiplying by $p$. The group requests a pivot slot centered near
+\[
+                  x_* = x+\nu l/2,\qquad
+           \nu=(\ln2)\lambda B p(A_+-A_-).                  \tag{11}
+\]
+Assume for now the slot has center $c=x_*+o(B)$ and width $w=(U/R)(1+B^{0.72})$. Sections~\ref{sec:speed}--\ref{sec:slots} supply it for a group chosen among the remaining ones. On this outcome the pivot has already spent $\lgx R$ comparisons. Its cost in log length and those comparisons is $O(B^{0.72})=o(mB)$.
+
+\head{Signs.}
+Compare the pivot to all $m$ items. Put $\sigma_i=+1$ if ordinary item $i$ lies below it, $-1$ otherwise. Write $l_i$ for the actual ordinary lengths and $S_0=\sum_i 2\sigma_i/l_i$. The pivot's fine search can now depend on all the signs.
+
+\clearpage
+\section{Cancelling the cost of the signs}
+Let $v_k$ be the $K$ equally spaced nominal midpoints in the slot. Let $f_{\sigma,k}$ be the largest available weight for sign $\sigma$ and a new coordinate within $h_f$ of $v_k$, allowing any of the ideal unchanged coordinates from the input tag. Use zero if none is available. Then
+\[
+                 \overline f_\sigma\ge2p A_\sigma .
+\]
+Indeed for each ideal input in the tag the entire desired interval of length $z/R$ lies inside the slot. The nominal cells cover it, with width $w/K=O(B^{1.01})=o(h_f)$. Averaging their available weights dominates the desired integral divided by the slot width, and $z/(Rw)>2p$ for small $B$. This proof uses the input tag's conditional law but holds for any mixture within the tag.
+
+Define $F_k=\sum_i f_{\sigma_i,k}$. Search for the pivot with consecutive bin widths
+\[
+       \frac{w}{K}\left(1-S_0(v_k-c)+(\ln2)\lambda B(F_k-\bar F)\right).
+\]
+They sum to $w$. Their relative changes are $O(m(w+B))=o(1)$. Thus the two physical edges of the selected fine bin $k$ are within
+\[
+             O(w/K+mw^2+mwB)=O(B^{1.01})=o(h_f)
+\]
+of $v_k$. Retain for each ordinary item the interval clipped at the appropriate outer edge of that bin. The requested tags fit, since any unchanged coordinate stays within its old tolerance.
+
+\head{Cost.}
+Use natural logarithms temporarily. For ordinary item $i$, the comparison and log-length ratio together cost at most
+\[
+                  \sigma_i\nu+(2\sigma_i/l_i)(v_k-c)+o(B).
+\]
+This follows from $\ln(1+t)\le t$, (11), $c-x_*=o(B)$ and the group tolerance. The search cost in natural units plus the log of the pivot width ratio is at most $-S_0(v_k-c)+(\ln2)\lambda B(F_k-\bar F)$. The slope terms cancel. Since $\bar F\ge2p\sum_i A_{\sigma_i}$, the total, converted to bits, is at most
+\[
+               \lambda B\big(F_k-mp(A_++A_-)\big)+o(mB).
+\]
+The increase in the pivot allowance is $O(B(RK)^\theta)=o(mB)$, and each ordinary allowance increases by at most $\theta B$. This proves (2) for the chosen group with error $\theta Bm+o(mB)$, independently of the signs.
+
+\clearpage
+\section{Finding many usable pivot locations}\label{sec:speed}
+We will use the preceding transfer a bounded number of times. At each use the ideal input measure has a bounded density in its midpoint coordinate, uniformly in the parameters. The requested midpoints are in $[0.01,0.475]$ up to $o(1)$. These facts are checked below. Process complete groups while their remaining mass is a nonvanishing fraction of $M$. We make this precise after the calculation.
+
+If at least $\alpha M$ items remain in groups, with $\alpha>0$ fixed, their requests $R x_*$ include $\gg_\alpha R$ locations separated by at least five. Indeed any interval of scaled length ten accounts for at most $O(M/R)$ items by the midpoint density, the cap on each retained tag and the $o(1/R)$ error in a request. Greedy packing gives the claim. Keep one group per such location. All implied constants here may depend on $\alpha$.
+
+\head{An averaging calculation.}
+Partition the scaled axis into blocks of length $H_1=B^{-0.12}$. At least $\gg_\alpha R/H_1$ blocks have $\gg_\alpha H_1$ of the chosen locations, by separation and counting. In one such block call them $y_1,\ldots,y_N$ in increasing order. For $U$ uniform on $[0.48,0.49]$, put $s=1/U$. For every positive integer $k$,
+\[
+    \E\left|\sum_{i=1}^N e^{2\pi\mathrm i k s y_i}\right|^2
+                     \ll N+N\ln(2N)/k.
+\]
+The density of $s$ has bounded variation on the fixed interval. Integrating the cross terms by parts gives $O(1/(k|y_i-y_j|))$ each. The Erd\H os--Tur\'an discrepancy inequality with cutoff $\lceil H_1\rceil$ and Cauchy--Schwarz now bound the expected discrepancy in proportions by
+\[
+            O_\alpha(H_1^{-1/2}\ln^{3/2}(2H_1))=o(B^{0.02}).
+\]
+In particular, except for an $o(1)$ fraction of $U$'s, the residues $s y_i$ meet every arc of length $B^{0.02}$ in this block. By averaging the fraction of deficient blocks, almost every $U$ has this property in at least half the designated blocks. These estimates are uniform in the current requests. The pivot can be chosen after the prices have determined those requests.
+
+\clearpage
+\section{Coarse search with two possible widths}\label{sec:slots}
+The residue property persists, with arcs of length $2B^{0.02}$, if $U$ changes by $O(B^{0.16})$ and is then multiplied by $1-B^{0.88}$. Indeed after subtracting the common phase at the start of a block, every change is $O(H_1 B^{0.16})=o(B^{0.02})$. Thus for a suitable available pivot, a progression of step $U(1-B^{0.88})$, \emph{of any offset}, comes within $2B^{0.02}$ of some request in each of $\gg_\alpha R/H_1$ blocks.
+
+From zero in scaled units construct $R$ slots. Examine the midpoint of a prospective short slot of length $U(1-B^{0.88})$. If within $2B^{0.02}$ of any chosen request, take a long slot of length $U(1+B^{0.72})$ instead and assign that group to this outcome. Its midpoint moves by only $O(B^{0.72})$. In physical units the error in (11) is $O(B^{0.02}/R)=o(B)$.
+
+The slots pass all the blocks of interest, even at the short step throughout, since requests lie below $0.475R+o(R)$. If a designated block enlarged by two at each end contains no long-slot midpoint, the short progression through that neighborhood would have triggered one. Each long slot accounts for only a bounded number of blocks. Thus there are $\gg_\alpha R/H_1$ long slots. The total length is at least $RU$, since $B^{0.72}/H_1=B^{0.84}$ dominates $B^{0.88}$. Dividing by $R$, the slots cover the entire pivot interval, with possible harmless padding on its right, still within the unit interval. Binary search uses $\lgx R$ comparisons. Only the group on the actual long outcome is used.
+
+\head{Short outcome.}
+Set the pivot aside with the entire short slot as its interval. Its comparison cost plus log-length change is $\lgx(1-B^{0.88})$. Its additional allowance is $O(BR^\theta)=o(B^{0.88})$. This gives cost at most $-B^{0.88}$ without using ordinary items.
+
+\head{Uniform stopping.}
+For every fixed $\alpha>0$ this construction works for all sufficiently small $B$, uniformly over requests with at least $\alpha M$ items. One may stop when it no longer works. Consequently at any ordinary stop for lack of slots the unused count is $o(M)$, provided the supply condition on the next page holds.
+
+\clearpage
+\section{Keeping a supply of pivots}\label{sec:supply}
+Let $M_p=\lceil B^{0.05}M\rceil$ be the reserve from Section~\ref{sec:twice}. Use its items in complete tournaments requesting pivot intervals $[0,U]$. For the ideal upper endpoint use $[0.481,0.489]$ with a regular mesh of step $B^{0.16}$ and the measure (5). The $O(B^{0.16})$ displacement keeps physical $U$ in $[0.48,0.49]$ eventually.
+
+For each cell, keep a quota of $B^{0.06}$ times its nominal count, rounding upward. Before a tournament give weight one to each cell still below quota, zero to the rest. Stop when the cells still below quota have combined nominal count below $0.001M_p$, or when the reserve is exhausted. Use $a=B^{0.92}$ and the coarser tolerance of (6).
+
+\head{Accounting for successful pivots.}
+While the deficient cells have mass at least $0.001M_p$, each tournament has cost at most $a$ times the number of pivots credited to those cells minus $0.0009aS$, by (6). The total number credited before stopping is at most $B^{0.06}M_p+O(B^{-0.16}S)$ by the possible last tournament in each cell. Their cost is $o(BM)$ since $0.92+0.06+0.05>1$. If the reserve is exhausted while the deficient mass is still at least $0.001M_p$, the net saving is $\gg aM_p\gg BM$. End the round immediately in this case.
+
+\head{Availability after use.}
+On success the ready bins have desired mass at least $0.006M_p$. They contain in total at least $0.006B^{0.06}M_p$ pivots, distributed with a lower bound per nominal count. The omitted $U$'s of Section~\ref{sec:speed} have vanishing measure. Thus a usable bin remains until a constant times $B^{0.06}M_p$ pivots have been spent. A long outcome uses $m$ ordinary items, so only $O(M/m)$ such outcomes are needed over a bounded number of transfers. If the short outcomes reach $\lceil B^{0.115}M\rceil$, end the round. Their accumulated savings dominate $BM$, while $B^{0.115}M=o(B^{0.06}M_p)$.
+
+\clearpage
+\section{Refining both endpoints}\label{sec:both}
+Start with (10). Apply the pivot transfer up to four times, stopping for an individual item when both signs have appeared. Each sign replaces one endpoint while keeping the other. Thus the first change of sign produces an interval with \emph{both} endpoints known to fine precision as a tag, always in the sense of Section~\ref{sec:transfer}. Intervals still waiting after four equal signs are set aside.
+
+\head{The nominal measures.}
+For each side and each terminating word of $j=2,3,4$ signs there is a nominal measure given by the transitions of Section~\ref{sec:pivot}. Its mass is $p^j$ times that of (10). At each sign the nominal interval is cut at its midpoint plus an independent uniform displacement in $[-z/(2R),z/(2R)]$. With zero displacement the resulting length is
+\[
+                      2^{2-j} T g_i(u),
+\]
+and the center is translated by a function of $u$ of absolute value at most $2Tg_i(u)<10^{-8}$. The displacements add a translation in the plane of endpoints of norm $O(1/R)$, independent of $(c,u)$. Here and for intermediate words, the zero-displacement map to the endpoint plane has Jacobian bounded away from zero uniformly in $B,T$, since $g_i'$ is bounded below. All endpoints stay in $[0.01,0.475]$ and all ordinary lengths exceed $10^{-14}$ for small $B$. The measures have bounded density on the plane, hence in their midpoint coordinate. This proves the hypotheses used in Section~\ref{sec:speed}, summing over the bounded number of words and sides.
+
+\head{Cost.}
+Use the stream of complete groups actually served by long slots for (2). Its order can depend on the current weights. Those weights determine the requests for all remaining groups, so we may choose any group supplied by the slot search. Short outcomes have separate negative cost. The tag caps and midpoint density justify the spacing argument for any remaining subset. Thus (3) applies, including $o(M)$ unused items. Composing these transfers contributes at most $4\theta BM/16+o(BM)$ in errors. Terminated tags are carried unchanged. Discarding means ending this round for those items, keeping their present intervals with their fees.
+
+If an early stop in Section~\ref{sec:supply} occurs during these operations, the other costs so far are $O(BM)$. This follows even from (2) with weights bounded by one and total participating ordinary group sizes $O(M)$. The savings on such a stop therefore prove (1) directly.
+
+\clearpage
+\section{Counting the matched pairs}\label{sec:match}
+For each terminating word, the perturbed nominal measure differs by $o(1)$ in total variation from its zero-displacement version. Here is a justification of uniformity. The input density (10) on a fixed rectangle is bounded and piecewise continuous. The zero-displacement maps are invertible on their images with Jacobians bounded away from zero and vary smoothly in $T,\beta$ on a compact set for small $B$. For a convergent sequence of those parameters the image densities converge almost everywhere off the images of the boundaries and the finitely many jump lines, and hence in $L^1$. The same holds if the image is translated by vectors tending to zero. Compactness proves uniformity, and averaging translations preserves the bound.
+
+\head{A common submeasure.}
+Set $G_*(c)=\inf_{|h|\le10^{-8}}G_0(c+h)$. The integral of $G_*$ exceeds $0.06$. Indeed Section~\ref{sec:portable} and the calculation following it give more than $0.063$ for $G_0$. Off its three boundary or jump points it has Lipschitz constant at most two, using $\sum_{m\ge2}d_m=V_*/2$. The small infimum costs less than $10^{-6}$ in integral.
+
+In coordinates given by \emph{output} center $c$ and the same $u$, a common lower measure on each side before the vanishing translations is
+\[
+                       p^j\frac{2G_*(c)}{3u}\,\dd c\,\dd u,
+                       \qquad u\in I .
+\]
+Use identical cells of side $h_f$ in these coordinates at the output, with separate tags for word and side. Converting back and forth from the endpoint plane has uniformly bounded Lipschitz constants on these patches, so the earlier precision assertions persist. One can equivalently partition the endpoint planes by these cell images, with an extra discard tag outside. The total nominal shortfall on each side relative to the lower measures over all cells is $o(M)$ by the total variation bound.
+
+There are two words of each terminating length. If the final actual shortage is $D_f$, pairing equal cells therefore gives at least
+\[
+      2(p^2+p^3+p^4)\,\frac23\,0.06\ln(1.97/1.57)M
+                  -D_f-o(M)\ \ge\ 0.007M-D_f-o(M)             \tag{12}
+\]
+disjoint pairs. For desired count $a$ and actual counts $x,y$ one uses $\min(x,y)\ge a-(a-x)_+-(a-y)_+$. Each pair meets Section~\ref{sec:pair} with errors $O(h_f)=o(B)$.
+
+\clearpage
+\section{Closing the estimates}
+The steps before the comparison of pairs cost at most
+\[
+    \left[\left(1.25\cdot35+\frac{30+4}{16}\right)\theta
+                   +2\cdot10^{-6}\right]BM
+                  -0.24 B D_f+o(BM).
+\]
+The pivot reserve contributes $o(BM)$ or resolves the round by itself. The term $-0.24BD_f$ pays for any missing pairs at the price of Section~\ref{sec:pair}. Combining with (12), the total change of fees plus comparisons, starting with $BM$, is bounded above by
+\[
+     \left(45.875\,\theta+2\cdot10^{-6}
+                      -0.24\cdot0.007+o(1)\right)BM
+                         \ \le\ -10^{-4} BM .
+\]
+This is (1). To check the minimum length, a failed or unused tournament output from an interval of length at least $1/200$ has length at least $B^{180}$. Only distinguished outputs of lengths bounded below by fixed constants are used in later operations. Subdivision and the ordinary pivot cuts leave lengths bounded below by fixed positive constants. Pivot slots have lengths comparable to $R^{-1}$ or $(RK)^{-1}$. The pair operation has the same $B^{180}$ floor. Unused raw items still have length one. Thus $B^{200}$ is valid throughout for small $B$.
+
+\head{Finiteness.}
+Each tournament has a finite tree. The numbers of groups, reserved pivots and transfers are bounded in terms of $B,M$, and each nontrivial iteration of a pivot search spends a new pivot. All existential choices of thresholds or representatives can be made separately at finitely many nodes. No selection from a family depending on the hidden order is needed. Sections~2 and~3 now prove the claimed power saving.
+
+\head{Limitations.}
+The power bound does not imply even a logarithmic overhead. In this proof the repeated gain per item is small compared with the cost of refining many intervals that cannot yet be paired. Also, the use of a fixed reference chain throughout a batch requires padding for every earlier insertion in that batch. The decay chosen for the fee accounts for both issues.
+
+\head{Status.}
+The Lean proof uses the same reduction with an entirely finite local construction. It obtains the required price inequality by bounding a reserve down the tournament and counting finite requests for intervals. This avoids taking any limits in those two steps.
+
+\clearpage
+\section*{Context and how to check this argument}
+\head{Previous work.}
+Dmytro Taranovsky's \href{https://taranovsky.github.io/ComparisonSorting.html}{\emph{Sorting with $\lgx(n!)+o(n)$ comparisons}} is the starting point for this investigation. His Introduction and Sections 4--6 distinguish the average-case power saving from his proved worst-case estimate with excess $n2^{-\Omega(\sqrt{\lgx n})}$, and discuss possible stronger bounds. This paper uses the broad strategy of comparing items with overlapping uncertainty intervals and rewarding useful outcomes. The proof here specifies the shape needed for a pair, gives quantitative estimates for generating those intervals, prices their shortages and combines contributions from different scales. No conjectural distribution assertion is assumed.
+
+\head{Analytic tools.}
+Section~\ref{sec:speed} uses the classical Erd\H os--Tur\'an inequality, for instance in L.~Kuipers and H.~Niederreiter, \emph{Uniform Distribution of Sequences} (Wiley, 1974), Chapter~2. In the notation there needed, for $N$ residues $t_i$ modulo one, the discrepancy in proportions over intervals is bounded by an absolute constant times
+\[
+          \frac{1}{K+1}+
+            \frac{1}{N}\sum_{k=1}^K\frac1k
+                \left|\sum_i\exp(2\pi\mathrm i k t_i)\right|.
+\]
+The online inequality in Section~\ref{sec:regret} is the usual projection estimate for online gradient descent. Its short proof is included because the order of the groups can itself depend on the prices.
+
+\head{What to check.}
+The symbolic tournament prices are chosen before any actual bin edges are fixed. Bounds on rank-by-rank changes of scales make this legitimate for discontinuous tag weights. The mesh sizes at the pivot stage satisfy
+\[
+ B^{1.01}\ll h_f\ll B\ll B^{0.995}\ll h_c\ll R^{-1}.
+\]
+Each adjacent ratio tends to zero. The physical intervals at the end of this stage are accurate at scale $h_f$, even though the first intervals had accuracy only $h_c$.
+
+\raggedright\head{The formal results.}
+The standalone Lean project proves \lean{ComparisonSorting.power_bound} and \lean{ComparisonSorting.power_insertion}. The local hypothesis of \lean{ComparisonSorting.bridge} is discharged in \lean{Pooling/Full.lean}. In the formal version the length floor is $(10^{-4}B)^{200}$ and population $B^{-7}$ suffices, as shown by \lean{Sorting.Live.cheap}. The equations in the two arguments differ. The Lean proof checks its own version, including all discrete and numerical steps.
+
+\clearpage
+\end{document}
