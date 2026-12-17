@@ -1,4 +1,7 @@
-import LeanExport.Basic
+module
+
+import all LeanExport.Basic
+meta import LeanExport.Basic
 
 /-!
 Export every safe, total declaration in this project, including internal
@@ -8,7 +11,7 @@ supplies the transitive closure, and the external kernels perform the check.
 
 open Lean
 
-def main : IO Unit := do
+public def main : IO Unit := do
   initSearchPath (← findSysroot)
   let env ← importModules #[{module := `Sorting}] {}
   let mut roots : Array Name := #[]

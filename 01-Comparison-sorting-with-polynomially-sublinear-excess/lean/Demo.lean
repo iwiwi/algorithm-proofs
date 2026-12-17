@@ -1,4 +1,9 @@
+module
+
 import Sorting.Solver
+meta import Sorting.Solver
+meta import Sorting.Problem
+meta import Sorting.Optimal
 open ExactSorting
 
 /-!

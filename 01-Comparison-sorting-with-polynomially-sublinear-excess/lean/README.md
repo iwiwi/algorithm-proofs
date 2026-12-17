@@ -85,6 +85,28 @@ The [uniform result](Sorting/Solution.lean) with C = 1 and exponent
 saving 10^(−36) is also present. The [mesh bound](Sorting/Pooling/Seven.lean)
 retains C = 1 and slightly improves that exponent saving to nearly 7.5 × 10^(−36).
 
+## Statement comparison
+
+The [Palomar Challenge](Challenge.lean) imports only Mathlib. It repeats
+the comparison model from [Problem.lean](Sorting/Problem.lean) and the
+statement of [ComparisonSorting.live_solution](Sorting/Live/Theorem.lean).
+The constant is chosen before the size, and the tree before the input.
+The height bound implies the same upper bound on excess over the ceiling
+because rounding the logarithm up only decreases excess.
+
+[Comparator](comparator.json) checks that single statement against the
+proof in `Sorting.Live.Theorem`. The sole `sorry` is the intentional proof
+hole in the independently compiled Challenge. The proof library never
+imports it. Batch insertion and the other results described here are
+outside this comparison. See [formalization.yaml](formalization.yaml)
+for provenance, human and AI roles, and the scope of review.
+
+On Linux with bubblewrap and unprivileged user namespaces, run
+`lake comparator --paranoid --json` here in a fresh checkout **before**
+creating a local `.lake` directory. The [manual workflow](../../.github/workflows/palomar-comparison-sorting.yml)
+runs Palomar's full mechanical preflight on the selected commit. A passing
+run alone confers no registration or editorial approval.
+
 ## Verify
 
 Run these inside this directory with elan and Git. The first command
@@ -128,9 +150,10 @@ con-leche. These checks share an export format. The historical Comparator
 runs also accepted the finite statement and the two decision-tree targets
 against separately compiled specifications prepared in the same work.
 
-[SHA256SUMS](SHA256SUMS) is the original source manifest. Run
-`sha256sum -c SHA256SUMS` here to check all 293 entries, including the
-toolchain pin, dependency manifest and scripts. The original build reports,
+[SHA256SUMS](SHA256SUMS) covers the current sources and configuration. Run
+`sha256sum -c SHA256SUMS` here to check all 296 entries, including the
+toolchain pin, dependency manifest and scripts. The four helper scripts now use Lean modules. The audit and trace explicitly
+load private declarations. The proof library is unchanged. The original build reports,
 exports and separate reference trees are omitted. The commands above reproduce
 the build, axiom audit and kernel replays directly from source. To inspect
 the dependencies of the main theorem, use `lake env lean -s 65536 Trace.lean`.

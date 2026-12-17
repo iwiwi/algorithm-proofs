@@ -88,6 +88,17 @@ lake exe cache get Mathlib.Algebra.BigOperators.Field \
 
 For this publication the archived source hashes were checked and the documents rebuilt. The reported proof checks come from the archived runs. Mechanical verification leaves the interpretation of the formal statements and the paper for human review.
 
+## Palomar preflight
+
+The [standalone Challenge](lean/Challenge.lean) states just the sorting bound.
+The [configuration](lean/comparator.json) compares it with the proved
+`ComparisonSorting.live_solution` in [Theorem.lean](lean/Sorting/Live/Theorem.lean).
+See the [metadata](lean/formalization.yaml) and [comparison instructions](lean/README.md#statement-comparison).
+The [manual workflow](../.github/workflows/palomar-comparison-sorting.yml) checks a specific commit.
+It does not submit the project to the registry.
+
 ## Contributions
 
 The human requester posed the problem, specified the model and targets, requested Lean checking, and directed the scope and publication. OpenAI’s Codex developed the argument, wrote the exposition and Lean proofs, ran checks and prepared this package. No independent human review or endorsement is claimed.
+
+The project is distributed under the [Apache License 2.0](../LICENSE).

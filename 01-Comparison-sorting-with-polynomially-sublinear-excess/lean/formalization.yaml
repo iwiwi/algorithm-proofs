@@ -1,0 +1,87 @@
+version: v0.4
+
+project:
+  name: Comparison sorting with polynomially sublinear excess
+  description: >-
+    For every natural number n, a deterministic binary comparison tree sorts
+    n labeled items with distinct keys in any linear order. Its height is at
+    most log₂(n!) + C n^(1 − 1/40022), with one positive real constant C
+    independent of n. Thus the worst-case comparison excess over the counting
+    bound is o(n). The construction groups overlapping insertion intervals
+    and processes short intervals first as the sorted chain grows.
+  authors: [iwiwi]
+  responsible_maintainers: [iwiwi]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS]
+  msc2020: [68P10]
+
+sources:
+  - title: Comparison sorting with polynomially sublinear excess
+    type: paper
+    relationship: formalizes
+    id: https://github.com/iwiwi/algorithm-proofs/blob/b38d5b9cd9731514d4bb3c224381215ce3b552df/01-Comparison-sorting-with-polynomially-sublinear-excess/paper/main.pdf
+    location: Theorem 1.1, sorting case
+    contributors:
+      - name: iwiwi
+        role: Problem proposer and project maintainer
+    note: >-
+      The manuscript and the formal proof were developed together in this
+      project. The cited revision predates the separate Palomar Challenge.
+  - title: Sorting with lg(n!) + o(n) comparisons
+    type: other
+    authors: [Dmytro Taranovsky]
+    id: https://taranovsky.github.io/ComparisonSorting.html
+    location: Section 8
+    relationship: adapts
+    note: >-
+      The local construction develops ideas about overlapping insertion
+      intervals and biased comparisons. The Lean proof derives the required
+      estimates without assuming any result from the notes.
+  - title: On the asymptotic complexity of sorting
+    type: paper
+    authors: [I. S. Sergeev]
+    id: https://eccc.weizmann.ac.il/report/2020/096/
+    location: Theorem 3
+    relationship: background
+    note: Earlier worst-case sublinear bound by group insertion.
+
+status:
+  scope: >-
+    Comparator targets only ComparisonSorting.live_solution. Its tree
+    quantifies over all injective assignments of keys and counts every
+    branch. The library also proves a uniform batch-insertion bound, outside
+    the compared statement. No running-time or space bound is asserted.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4, Mathlib, Lake, axiom audits and kernel replays
+      prompting_notes: >-
+        The human requested a proof of a fixed positive power saving in the
+        deterministic worst-case model and systematic verification in Lean.
+  notes: >-
+    iwiwi posed the question, specified the comparison model, directed scope
+    and publication, and maintains the project. Codex developed the argument,
+    wrote the Lean proofs and exposition, ran checks and prepared these files.
+
+fidelity:
+  divergences: >-
+    The numerical exponent and comparison model agree with the paper.
+    The formal height counts even unreachable branches. Some local estimates
+    and parameter choices in the expository guides differ from the finite
+    constructions in Lean. The Challenge contains only the sorting case.
+
+review:
+  status: self-assessed
+  notes: >-
+    The project checked the formal statement, proof dependencies and kernel
+    replays during development. The single deliberate hole in the separate
+    Challenge is excluded from proof counts. No independent human review
+    or endorsement is claimed.

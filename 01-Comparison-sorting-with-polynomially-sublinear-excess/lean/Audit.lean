@@ -1,5 +1,8 @@
+module
+
 import Sorting
-import Lean.Util.CollectAxioms
+meta import Lean
+import all Lean.Util.CollectAxioms
 
 /-!
 Check the dependencies of every safe project declaration, including private
@@ -9,16 +12,21 @@ visible alongside the dependency audit.
 
 open Lean in
 run_cmd do
-  let env ← getEnv
-  let mut n : Nat := 0
-  let mut used : NameSet := {}
-  for mod in env.header.moduleNames, data in env.header.moduleData do
-    if (`Sorting).isPrefixOf mod then
-      for c in data.constants do
-        if c.isUnsafe || c.isPartial then continue
-        n := n+1
-        for a in ← collectAxioms c.name do
-          used := used.insert a
+  -- A module import alone hides private lemmas and theorem bodies.
+  let env ← importModules #[{module := `Sorting}] {} (level := .private)
+  -- Share Lean's dependency cache across the roots while traversing the
+  -- actual declaration bodies, without using precomputed axiom lists.
+  let (n, used) := CollectAxioms.runM env do
+    let mut n : Nat := 0
+    let mut used : NameSet := {}
+    for mod in env.header.moduleNames, data in env.header.moduleData do
+      if (`Sorting).isPrefixOf mod then
+        for c in data.constants do
+          if c.isUnsafe || c.isPartial then continue
+          n := n+1
+          for a in ← CollectAxioms.collectAndGet (fun _ _ => none) c.name do
+            used := used.insert a
+    return (n, used)
   unless n > 0 do throwError "No project declarations were found."
   let ok := #[`propext, `Classical.choice, `Quot.sound]
   for a in used.toList do
