@@ -1,0 +1,1153 @@
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Exact dynamic interval scheduling with polylogarithmic update time},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\botm}{\bot}
+\newcommand{\OPT}{\operatorname{OPT}}
+\newcommand{\scan}{\mathcal T}
+\newcommand{\tagged}{\widehat{\mathcal T}}
+\newcommand{\wt}{\widetilde O}
+\newcommand{\key}{\mathcal K}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+
+\title{Exact dynamic interval scheduling with polylogarithmic update time}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We maintain the maximum number of disjoint intervals on one machine
+under insertions and deletions. For fixed capacity $n$, our deterministic
+online algorithm returns the exact optimum in amortized $O(\log^3 n)$
+time per edit using $O(n)$ words, including temporary storage.
+All greedy scans that take a deleted job share a final finish. We use
+this fact to repair greedy transition maps. Storing explicit runs only
+for scans taking at least two jobs keeps all versions and temporary
+copies in linear space. We prove the result in Lean for a comparison
+machine, including handle allocation and reclamation.
+\end{abstract}
+
+\section{Introduction}
+
+A new interval can become the next greedy choice of every job in a
+long list. Deleting it restores all the old choices. How quickly can
+we maintain just the size of an optimal schedule, even if an adversary
+repeats this change indefinitely?
+
+We consider unweighted intervals on one machine. Jobs occupy
+$[\ell,r)$ with $\ell<r$. Two jobs are compatible if the finish of
+either is at most the start of the other. Intervals may coincide,
+nest or touch. Write $\OPT$ for the maximum number of pairwise
+compatible live jobs, with value zero for an empty collection.
+
+\subsection{Model and result}
+
+Let $n\ge1$ be a fixed capacity, $m\le n$ the initial number of jobs
+and $T$ the number of edits. Put
+\[
+ d=1+\lfloor\log_2 n\rfloor,\qquad L=d+1=1+\ceil{\log_2(n+1)}.
+\]
+The initial list receives handles $0,\ldots,m-1$ in order. Insertion
+below capacity supplies two endpoints and returns a free handle in
+$[0,n)$. Deletion names a live handle, which may later be reused.
+Each operation sees only the current state and request. The client
+may choose the next request after seeing the reply.
+
+\begin{theorem}\label{main}
+There is a deterministic online algorithm that reports $\OPT$ at
+initialization and after every legal edit. For every finite sequence
+the preprocessing and total times are respectively $O((m+1)L)$ and
+$O((m+1)L+TL^3)$. The peak space is $O(n)$ words. A separate read
+of the answer costs $O(1)$ worst-case time.
+\end{theorem}
+
+We use a comparison machine with constant-size records and indexed
+arrays. Endpoints belong to any decidable strict total order.
+A key, or a stable reference to it, occupies one word. Comparison and
+copying take constant time. One word also suffices for a pointer or an
+$O(L)$-bit index or counter. We allow word arithmetic, including
+shifts, multiplication and halving, indexed reads, append at a cursor,
+following a reference, and allocating or releasing a record, all in
+constant time. Addresses may be reserved without initializing unused
+locations. Section~\ref{machine} gives the precise operational units and
+the numerical bounds proved in Lean. The guarantees include temporary
+data, all answers and release of the last state. A client retaining
+old outputs pays for its own copies.
+
+\subsection{Previous bounds}
+
+The compatibility forest of Gavryushkin, Khoussainov, Kokho and
+Liu~\cite{gkkl} represents greedy choices. Their query asks whether a
+given interval belongs to the greedy solution. Their general update
+bound depends on the maximum overlap $\Delta$. Gawrychowski and
+Pokorski~\cite{gp} gave a sublinear amortized bound for exact cardinality
+without an overlap restriction. The comparison below distinguishes
+the query types. The times are amortized except for the last read.
+
+\begin{center}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Method & Update & Query & Output\\
+\midrule
+Gavryushkin et al.\ (2014) & $O(\Delta L^2)$ & $O(L)$ & Membership\\
+Gawrychowski--Pokorski (2022) & $\wt(N^{1/3})$ & $\wt(N^{1/3})$ & Cardinality\\
+Theorem~\ref{main} & $O(L^3)$ & $O(1)$ & Cardinality\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Here $\wt$ suppresses logarithmic factors. Theorem~3 of the full
+version of~\cite{gp} uses $N$ operations. For a matched comparison,
+start empty, take $T\ge1$ edits with a query after each and set
+$n=T$, $N=2T$. Even on their distinct-endpoint subcase, the bound here
+is $O(T(1+\log T)^3)$ in total. We compare upper bounds and make no
+optimality claim. Approximate interval packing~\cite{hnw} allows error.
+The weighted and multiple-machine problems in~\cite{gp} have different
+objectives or feasibility constraints.
+
+\head{The cube-root balance.}
+In the forest, the parent of a job is the job of least finish starting
+at or after its finish, or a sentinel. Path lengths give greedy counts.
+Within a part one can retain the inclusion-minimal intervals, whose
+starts and finishes occur in the same order. Under deletions, a surviving
+minimal job stays minimal. A removed one can expose a run of new minimal
+jobs, each exposed at most once. Its old children are consecutive.
+Their new parents occur in order among the exposed jobs and the next
+old neighbor or sentinel. Ordered child lists and dynamic trees permit
+a whole consecutive group to change parent together.
+
+For parts of size $B$, the method of~\cite{gp} separates this decremental
+index from a buffer of $b$ recent insertions. It tabulates exits through
+buffered jobs, renews a part after $b$ insertions and follows exits across
+parts to answer a query. Ignoring logarithms and rounding, these costs
+are $b$, $B/b$ and $N/B$, respectively. Equating them gives
+$B=N^{2/3}$ and $b=N^{1/3}$.
+
+\head{Proof outline.}
+We partition by finish and keep an entire greedy transition for each
+prefix of a logarithmic number of batches. New insertions produce a
+new prefix. Only deletions can change a surviving prefix. One deleted
+job singles out a terminal value in each affected block, and the
+number of new cuts needed to repair its transition telescopes.
+A second argument is needed for space. Many versions can share one
+map, yet splitting it repeatedly can allocate more than linear space.
+We bound the copies by pairing the number of changes in one version
+with the number of distinct terminals in another. Sections~2--4 prove
+these two estimates. Sections~5--7 apply them to the actual operations,
+including collection, and relate them to the formal execution.
+
+\section{Transitions and versions}
+
+Order the live jobs by the token $(r_i,k_i)$, where $k_i$ is the
+handle. For a consecutive block, let $P$ be its live jobs in this order.
+Given input $x$, scan $P$, accepting a job if $\ell_i\ge x$ and
+setting $x\gets r_i$ on acceptance. Write $\scan_P(x)=(c_P(x),F_P(x))$
+for the number accepted and the final input. On accepting nothing
+it returns $(0,x)$. For concatenation,
+\[
+ \scan_{UV}(x)=
+ \big(c_U(x)+c_V(F_U(x)),\, F_V(F_U(x))\big).
+\]
+
+\begin{lemma}\label{band}
+The scan is optimal subject to starting at or after $x$. Restrict
+inputs to $x\le B$, where every job of $P$ finishes at or after $B$.
+There are at most two counts, in nonincreasing order. Within each
+constant-count interval the terminal $F_P$ is nondecreasing.
+\end{lemma}
+\begin{proof}
+Any feasible set can be listed by increasing finish since jobs have
+positive length. The first greedy finish is at most the first finish
+of any such list. Inductively, after $j$ choices the greedy finish
+is no later than the $j$th finish of any feasible list of length at
+least $j$. All jobs skipped before the last chosen one are then
+infeasible. This gives optimality, including ties. Increasing the
+initial threshold from $a$ to $b\le B$ removes at most the first
+choice of the old list, since its finish was at least $B$. Feasibility
+can only decrease. For equal positive counts apply the finish
+comparison to the list from $b$ at threshold $a$. For zero use the
+identity.
+\end{proof}
+
+\head{Spatial decomposition.}
+At the beginning of an epoch build a binary search tree with one
+separator per initial token. Insert a separator on every insertion
+and keep it through deletion. Equal separators are allowed. Route
+a live token left when strictly smaller than a separator, right
+otherwise. Each job reaches an external gap. Its token occurs among
+the separators, so the last lower bound encountered on the path is
+that token. Distinct live tokens therefore occupy distinct gaps.
+This argument still applies when a handle and its old finish recur.
+
+The root has input bound $\botm$, smaller than every endpoint. The
+left child inherits the bound and the right child's bound is the
+separator finish $C$. Every separator in a region is at least its
+lower fence, so $B\le C$ at an internal node of bound $B$. Left jobs
+finish at most at $C$ and a left terminal is an admissible right
+input. The bound of an unchanged subtree stays fixed.
+
+For reasoning fix all endpoint values in a finite epoch and order the
+symbols $\botm$ and $t^-,t,t^+$ for each such value $t$, ordered first
+by value and then as displayed. Real endpoints are centers. The input
+domain of a node consists of all symbols up to its bound. This finite
+order gives a meaning to adjacency even for dense keys. The algorithm
+uses known comparisons only. Section~\ref{search} verifies how the
+boundaries are obtained.
+
+\head{Temporal decomposition.}
+After every $n$ edits start a new epoch from the live jobs. Its
+baseline batch consists of all those jobs. Thereafter count
+\emph{every} edit, including deletions. Each edit creates a singleton
+time interval with one inserted job or an empty batch. Merge adjacent
+equal widths at the recent end as in a binary counter. Retain just
+the final merged batch, consisting of the union of live members.
+Surviving widths are distinct powers of two, decreasing from oldest
+to newest. For each batch keep a frame for the prefix ending with
+that batch. The baseline has its own frame. While a frame survives,
+its prefix changes only by deletions. A width-$s$ frame contains at
+most $s$ new jobs at birth and sees at most $s$ further edits through
+its retirement. The baseline has rank $d+1$, hence width $2^{d+1}$, larger than the
+number of edits before the next reset. It never enters a carry.
+
+\head{The two maps.}
+Fix a frame and a spatial node. The prefix $P$ there comprises its
+own batch $X$ and the preceding prefix $D$ in event order. The
+baseline has empty $D$. Store a shared complete map
+\[
+  \tagged_P(x)=
+   \begin{cases}\scan_P(x)&c_P(x)\ge2,\\ *&c_P(x)<2.\end{cases}
+\]
+A star is a suffix tag. On that suffix the first feasible job gives
+the exact one-job answer, or its absence gives $(0,x)$. A node is
+\emph{high} for $P$ if $c_P(\botm)\ge2$. High nodes are upward closed
+by inclusion. A low node and all its descendants can use implicit
+all-star maps.
+
+For the proof give the node a list $A$ of anchors. Initially include
+the local batch finishes. Append the finish of each subsequent deletion
+in the prefix at this node. Define
+$\key_P(A)=\{F_P(e):e\in A\}$ using the unrestricted scan for these
+auxiliary inputs. A parent includes both child lists with multiplicity. All anchors
+are finishes from the region and are at least its lower fence. Rebuilding
+a spatial region may discard its historical anchors and retain just
+the live batch finishes. This respects inclusion in unchanged ancestors.
+The lists are never needed at run time.
+
+A sparse map is blank or painted at each input. A paint must equal
+the exact pair, have count at least two, and have terminal in
+$\key_P(A)$. A blank at count at least two certifies that the scan
+uses no job of $X$. At lower counts it carries no obligation. Require
+paint status to be constant on each fiber of an explicit pair, namely
+the interval of inputs having that pair. We call this saturation.
+
+\begin{lemma}\label{inherit}
+Overlaying the paints on $\tagged_D$ gives $\tagged_P$. Extending
+a paint across its entire fiber preserves the conditions.
+\end{lemma}
+\begin{proof}
+A blank high-count execution is unchanged on removing $X$. At a
+low count $D$ can only have a lower or equal optimum, so both tags
+are stars. The terminal condition for a paint is the same throughout
+its fiber. Lemma~\ref{band} makes each fiber consecutive.
+\end{proof}
+
+If the local batch is empty during construction, reuse the base with
+a blank mask. Otherwise create a private pair of maps at high nodes.
+Low nodes still need indices for their jobs. During a deletion even a
+node without local batch members may acquire a new pair of maps. That
+case will receive load from the deletion itself.
+
+\section{Repair by directed splits}
+
+\begin{lemma}\label{dirty}
+Delete $i$ from $P=UiV$, giving $Q=UV$. Put $y=F_V(r_i)$. Every
+execution with old terminal different from $y$ keeps its entire list
+and pair. If the new list of anchors $A'$ contains $A$ and $r_i$,
+then $\key_P(A)\subseteq\key_Q(A')$.
+\end{lemma}
+\begin{proof}
+If the execution skipped $i$, nothing changes. Otherwise it entered
+$V$ at $r_i$. For an old anchor in the second case the terminal
+$y$ is recovered by starting $Q$ at $r_i$, since every start in
+$U$ is strictly smaller than $r_i$. In the first case use the same
+anchor.
+\end{proof}
+
+The dirty terminal $y$ can be propagated up the deletion path.
+Start at $r_i$. Coming from the right preserves it. Coming from the
+left applies the unaffected right transition, since the value is at
+most the separating finish. This calculation works also at absent
+pages. An old private page retains both its old roots until its repair
+is complete.
+
+\head{Witness test.}
+For a child with constant count on $[a,b]$ ask for either absence of
+batch use throughout the span, or a witness $z$ with
+\[
+ c_P(a)>0,\qquad z\in\key_P(A),\qquad F_P(a)\le z\le F_P(b).
+\]
+At count zero return absence. At count at least two take any paint
+intersecting the span, returning absence if none exists. At count one
+look for any active batch finish in the closed terminal span. If an
+execution uses the batch, its sole job supplies such a finish. Conversely,
+no start in the block can be at least $F_P(a)$, since this would allow
+two jobs from $a$. Thus every such finish $z$ has $F_P(z)=z$ and is
+a valid witness. In particular a hit need not be achieved by any
+execution in the span.
+
+Let the new children be $U,V$. Suppose the left count is constant
+on $[a,b]$ and the total count is constant there too. Put
+$d=F_U(a),e=F_U(b)$. We have $d\le e$ and the right count is constant
+on $[d,e]$ by monotonicity and equality at its endpoints. Apply both
+tests. If they both report absence, no parent execution uses a batch
+job. A left hit $z$ gives parent witness $F_V(z)$ by composition on
+the left anchor. A right hit gives the same witness at the parent,
+since its anchor is at least the separating finish and skips all left
+jobs. Both values are between the parent endpoint terminals by
+Lemma~\ref{band}. We may prefer the left hit.
+
+\head{Finding a split.}
+Use the lexicographic order of $(-c,F)$. A differing count gives a
+jump immediately before the first input attaining the smaller count
+on a bracket. For a nondecreasing terminal $F$ with
+$F(a)\le z\le F(b)$ and $F(a)<F(b)$, split just before the first
+input with $F\ge z$ if $F(a)<z$, and with $F>z$ otherwise. This
+gives a strict adjacent rise whose closed span contains $z$. In
+a composition, after fixing the left count, invert the appropriate
+threshold in the right child and take the first left terminal reaching
+that input. The right threshold is bracketed by $d,e$, the left
+threshold by $a,b$. This works even when the left map skips the
+right threshold. For a total count jump subtract the left count
+from the target count before the right search.
+
+\head{Fresh rule.}
+On an input interval first split on a left count difference and then
+on a total count difference. If both counts are fixed and the total
+is below two, clear to the new base. Otherwise perform the two child
+tests. On absence clear. On a hit with equal endpoint terminals,
+paint the common pair. The common terminal must equal the witness.
+On a hit with distinct terminals split at the rise found above.
+
+\head{Deletion rule.}
+If the first old pair is tagged, clear the interval. If only the last
+is tagged, split before the first tag. Otherwise split on any old
+count difference. For a fixed explicit old count, keep the old
+restriction if $y$ lies outside the closed terminal span. When it is
+inside and the terminals differ, split at a rise across $y$. In the
+remaining case the entire old pair is constant on the interval.
+Use the fresh rule there. After \emph{any} split, start each recursive
+call with the deletion rule in a revision, and with the fresh rule
+in a construction.
+
+\begin{lemma}\label{repair}
+The rules terminate and produce a valid pair of maps after
+saturation. They use only child queries, old explicit maps, batch
+searches, and the updated base.
+\end{lemma}
+\begin{proof}
+Every split produces two strictly shorter nonempty intervals. All
+fresh clears are justified by absence or the star rule. A fresh
+paint has the required witness. Old tags stay tagged by optimality.
+On a kept interval Lemma~\ref{dirty} preserves avoidance and paint
+validity. Such an interval retains its full map as well as its mask.
+Assemble all instructions, restricting the two old maps on a keep,
+using the new complete base and blank mask on a clear, and setting
+both constants on a paint. Lemma~\ref{inherit} and saturation finish
+the proof. At a gap every input is tagged and no recursion is needed.
+\end{proof}
+
+\head{Example.}
+Consider the following consecutive block with lower fence $2$.
+The jobs in finish order are $[0,3)$, $[2,4)$, $[3,5)$, $[4,6)$
+and $[5,7)$. Delete $[4,6)$ first and then $[3,5)$. The table lists
+the transitions at three inputs, with each entry giving the count
+and terminal.
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Input & Original & Delete $[4,6)$ & Also delete $[3,5)$\\
+\midrule
+$0$ & $(3,7)$ & $(3,7)$ & $(2,7)$\\
+$1$ & $(2,6)$ & $(2,7)$ & $(2,7)$\\
+$2$ & $(2,6)$ & $(2,7)$ & $(2,7)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the first deletion $y=6$, so one can keep the old value at $0$.
+In the second, $y=7$ even though the deleted job ends at $5$. All
+three old answers now have this terminal. Only the first changes.
+The deletion test deliberately allows false positives.
+
+\subsection{A potential counting adjacent changes}
+
+At a fixed node and frame let $\Phi$ count the adjacent pairs
+$x,x'$ of the input order for which
+\[
+ c(x)=c(x')\ge2,\qquad F(x)<F(x'),\qquad
+ [F(x),F(x')]\cap\key_P(A)\ne\varnothing .
+\]
+Write $t$ for the number of distinct terminals at a high node, and
+zero at a low node. For a deletion let $g$ be the number of new
+counted adjacencies absent before the deletion.
+
+\begin{lemma}\label{cuts}
+At a fixed domain,
+\[
+ \Phi\le4\min(|A|,t),\qquad
+ g+\Phi_{\rm old}\le\Phi_{\rm new}+4 .
+\]
+A fresh page takes at most $5+2\Phi$ rule visits. A deletion takes at
+most $15+2g$, hence at most
+$23+2\Phi_{\rm new}-2\Phi_{\rm old}$ visits.
+\end{lemma}
+\begin{proof}
+Each witness straddles at most two strict rises per count band, one
+on either side if equality occurs. There are at most two bands. The
+same argument using the smaller endpoint terminal of each rise gives
+the bound by $4t$. A lost adjacency must have an old endpoint with
+terminal $y$, by Lemma~\ref{dirty}. There are at most four of these.
+When the page becomes low every previously explicit execution must
+have taken the deleted job, so all had the same terminal and the
+old potential was zero.
+
+Fresh splits use at most one left and one total count jump, and
+otherwise a counted adjacency. In a revision add one old count jump
+and at most four old rises across $y$. A fresh witness split in
+a revision occurs where the old pair was constant and so consumes a
+new adjacency. A dividing adjacency is interior to neither child and
+can be consumed only once. A binary recursion with $h$ splits has
+$h+1$ instructions and $2h+1$ visits.
+\end{proof}
+
+For a local lifetime beginning with $k$ batch members and experiencing
+$q$ prefix deletions, telescope to obtain
+\begin{equation}\label{life}
+ \Phi_{\rm initial}+\sum g\le\Phi_{\rm last}+4q\le4k+8q .
+\end{equation}
+If the page is dropped upon becoming low, extend the lifetime with
+a final zero potential. This does not require a last repair.
+
+\section{Packing and transient space}
+
+\head{Balancing the domains.}
+Write $s$ for the number of separators in a subtree. Require each
+child to have at most $3s/4$ separators. Median construction achieves
+this condition, and Section~6 describes insertion. During an epoch
+there are at most $2n$ separators and the height is $O(L)$.
+Give the root integer volume $\max(1,4s)$. At a node of volume $m_v$
+with child sizes $i,j$, give the left child
+$\max(1,4i,\ceil{m_v/4})$ and give the right child the remainder.
+Both volumes are between a quarter and three quarters of $m_v$ and
+dominate $\max(1,4i)$ and $\max(1,4j)$ respectively. Indeed
+$4i,4j\le3s$, $i+j=s-1$ and $m_v\ge4s$. Thus each gap has unit
+volume or more. When analysing a subtree alone one can restart this
+assignment at its root.
+
+\head{Loads and terminals.}
+For one frame and one pass choose additive loads $a_v$ dominating
+the sizes of the anchor lists. At birth each batch member contributes
+one along its path. A deletion from the prefix contributes at most
+one along its path, including when the deleted job belongs to the
+batch. A replacement below a node can reset the replaced lists to
+the live batch finishes. The new sum of the child list sizes never
+exceeds the parent's allowance. Any slack can be sent down either
+child, giving equality in the load sum. In a spatial replacement
+we allow a further unit along the replacement path to pay for copying
+ancestors, even with an empty batch. Thus a width-$s$ frame needs
+total load $O(s)$ through its last repair. The lists and loads are
+used only in the proof.
+
+At a high node every admissible input selects a job by
+Lemma~\ref{band}. Hence $1\le t_v\le m_v$, as every distinct
+terminal is a finish of some job. For either high child $w$,
+$t_v\le t_w$. Every parent scan enters $w$ at an admissible input
+and its remaining suffix applies a fixed function to the terminal
+there. This argument would fail for the identity part of an
+untruncated low transition.
+\begin{lemma}[Packing]\label{pack}
+Suppose each child has between one quarter and three quarters of the
+parent volume. For any fixed prefix and \emph{any} nonnegative
+additive load of total $a$ on a tree of volume $m$,
+\[
+ \sum_{v\ \mathrm{high}}\sqrt{a_v t_v}\le64\sqrt{am}.
+\]
+\end{lemma}
+\begin{proof}
+Stop at the first low nodes, setting $u_v=4m_v$ there and $u_v=t_v$
+at high nodes. The index $u$ cannot decrease on descent, by balance
+at low exits and the preceding terminal argument otherwise. Define
+$E_v=2\sqrt{a_vm_v}-\sqrt{a_vu_v}$. It vanishes at the exits.
+At a high node with children $1,2$ the difference is
+\begin{align*}
+ E-E_1-E_2
+ &=2\big(\sqrt{am}-\sqrt{a_1m_1}-\sqrt{a_2m_2}\big)\\
+ &\quad+\big(\sqrt{a_1u_1}+\sqrt{a_2u_2}-\sqrt{au}\big).
+\end{align*}
+Both parentheses are nonnegative by Cauchy--Schwarz and monotonicity.
+If $a=0$ there is nothing to pay. If a child has at most $a/256$
+load, the sum subtracted in the first parenthesis is at most
+$(1/16+\sqrt{3/4})\sqrt{am}$. This pays $\sqrt{au}/32$. Otherwise
+one load is at least $a/2$ and the other is at least $a/256$, so
+\[
+ (\sqrt{a_1}+\sqrt{a_2})^2\ge (1+2/\sqrt{512})a
+ \ge (1+1/32)^2a .
+\]
+The second parenthesis then suffices. Sum over the tree and use
+$E_{\rm root}\le 2\sqrt{am}$.
+\end{proof}
+
+In particular $\sum t_v=O(m)$ on a tree of volume $m$, by setting
+$a_v=m_v$. The sum of the packing bounds for all frames is $O(n)$.
+Indeed the root volume is $O(n)$ and the sum of $\sqrt{s}$ over the
+geometrically spaced widths, including the baseline, is $O(\sqrt n)$.
+The same load may be paired with terminal counts from another prefix,
+even when its high nodes are different.
+\head{Run counts.}
+A complete truncated map has at most $2t_v+1$ runs. Each witness
+terminal permits at most two painted pairs. Saturation therefore
+bounds the painted runs by $2\min(a_v,t_v)$ and the total sparse runs
+by $4\min(a_v,t_v)+1$. Lemma~\ref{cuts} bounds the number $k_v$ of
+instructions at a private high page by $8+4\min(a_v,t_v)$, using the
+\emph{new} state since $g\le\Phi_{\rm new}$. Thus the total number of
+private records, sparse runs and instructions in a pass with one
+repair per page is linear. A separate bound is needed for sharing
+the complete maps.
+
+\begin{lemma}[Bulk application]\label{bulk}
+Given $k\ge1$ consecutive instructions and a constant number of
+source AVL trees with $r$ runs altogether, application with coalescing
+and saturation takes $O(k+\sqrt{kr})$ time and new words, including
+temporary copies. It also takes $O(kL)$ in this setting.
+\end{lemma}
+\begin{proof}
+Divide the instructions by number at their median boundary. Split
+every source there, recurse on both sides, and join. One instruction
+uses pointers to clipped sources or constants. A kept interval is
+already saturated internally, and so is a clear or paint. At a join
+only a single fiber can cross the boundary. If the two explicit
+boundary pairs agree and just one is marked, extend the paint across
+the other part of the common fiber. The full maps locate its two ends.
+Merge equal neighboring runs in both maps.
+
+Use path copying for AVL split and join~\cite{join}. Joining by
+descending the taller spine to the height of the shorter tree and
+rebalancing costs one plus the height difference. Splitting along one
+path uses such joins on each side. Their height differences telescope
+up to a constant per level, since the accumulated result has at least
+the height of the last attached subtree and at most the original
+height plus one. Splitting a run creates at most two pieces. With
+$k'$ instructions and $r'$ input runs an output has $O(k'+r')$
+runs. A source boundary is restricted to one part unless it is an
+instruction boundary, and each saturation join adds at most a constant
+number. Thus the fixed number of searches, splits and joins at
+this recursion node costs $O(\log(2+k'+r'))$ time and words.
+
+At depth $i$ the total source size is at most $r+O(2^i)$ since each
+split divides at most one run per tree. The instruction sizes sum to
+at most $k$. By $\log(2+z)=O(\sqrt{1+z})$ and Cauchy--Schwarz, that
+level costs $O(\sqrt{2^i(r+k)})$ for $i\le\ceil{\log_2 k}$. Summing
+the geometric series gives the first estimate. The $O(k)$ nodes
+each cost $O(L)$, giving the second.
+\end{proof}
+
+The three sources are the two old maps and the updated complete base.
+For construction use empty old maps. The source count is
+$O(1+t_v^{\rm old}+t_v^{\rm base})$. Sum Lemma~\ref{bulk} over the
+pass. The linear terms sum to $O(n)$. In the square roots use
+$k_v=O(a_v)$ and apply Lemma~\ref{pack} to the same loads in each of
+the two source prefixes. The constant under the radical contributes
+$O(k_v)$. Thus a deletion allocates $O(n)$ words before any releases.
+A spatial rebuild uses only new bases inside the new tree, and a carry
+constructs just its final frame. An epoch reset constructs one fresh
+baseline. Each edit has a bounded number of such passes. Even
+unbalanced repair recursion needs only a linear worklist, which can
+be reused page by page.
+
+One more application pays for the spatial indices, including those
+at low nodes. Use the proof of Lemma~\ref{pack} with $u_v=1$ at
+every internal node and $4m_v$ at the gaps. It bounds the sum of
+$\sqrt{a_v}$ over internal nodes. Every copied internal node has
+load at least one. A call returning immediately, including a gap
+or an empty batch, costs one additional unit and has a visited parent
+unless it is the root. A root per frame adds only $O(L)$. These
+estimates count new allocations per pass. Section~6 bounds the
+accumulation of old versions.
+
+\section{Indices and implementation}\label{search}
+
+\head{Handles.}
+Keep a stack of free handles below a high-water mark, initially $m$
+with an empty stack. On deletion push the handle. On insertion pop if
+possible, otherwise issue the high-water mark and increment it. The
+live and free handles partition the integers below the mark. If the
+stack is empty and insertion is legal, the mark is less than $n$.
+A sparse binary trie of depth $d$ stores the job at a live handle.
+A lookup or assignment uses $O(L)$ steps. Retain empty positions
+until the end of the epoch if needed. Even the complete trie has
+fewer than $2^{d+1}\le4n$ nodes. Only accessed paths are initialized.
+
+\head{Spatial indices.}
+Each frame has five roots over the same spatial partition. The first
+two give the complete map at each node and the maximum start of
+the prefix in that region. The last three give the mask, maximum
+finish among batch members, and a tree of the members themselves
+with subtree counts. Use a bottom marker for an empty maximum and
+store a nonempty maximum $u$ as the strict upper marker $u^+$.
+An absent branch has default empty entries. Where the batch is empty,
+the frame can borrow the first two roots from its base and set the
+other three to empty. Roots of unchanged subtrees can also be copied
+individually. The complete map is directly available in each frame,
+so a query does not recurse through older versions.
+
+To find the first feasible job, descend left if the input is below
+the left start marker and right otherwise, testing the final gap.
+A failed search returns no job. The same procedure on batch finish
+markers finds the first batch finish at least a given threshold.
+Comparing it to the upper end of a span implements the one-job witness
+test. Two successive feasible-job searches starting at bottom detect
+a high region. Positive length prevents the first job from being
+returned again. For a threshold $z$, the largest start among jobs
+finishing strictly before $z$ is a prefix maximum. At a fence $C<z$,
+include the left summary and recurse right. Otherwise recurse left.
+A gap needs just one comparison. Equality at $C$ is safe since the
+entire right subtree then finishes at or after $z$. Each procedure
+takes $O(L)$ time.
+
+\head{Inversion.}
+Use coalesced runs in AVL trees, with a dividing input at each
+internal node and summaries for the extreme values and a sample
+paint if present. One path suffices for a point or an ordered
+lower bound. To find an intersecting paint, descend to the first
+divider inside the bracket and search the suffix of the left side
+and prefix of the right side. A fully covered subtree supplies its
+sample in constant time. Only two boundary paths are needed.
+The inverse query with target $(k,z)$ finds the first input with
+count less than $k$ or count $k$ and terminal at least $z$.
+
+For the complete inverse treat the star as larger than every explicit
+pair. At target count at least two this suffices. For count one,
+restrict to the star suffix and pass the largest start of any job
+whose finish is less than the target time $z$. For a strict search
+use finishes at most $z$. Indeed, exactly those jobs could make
+the first feasible finish fail the threshold. At target count zero
+pass the maximum start of all jobs and also reach $z$, or pass $z$
+for a strict search. An empty maximum gives no restriction. Take
+the maximum with the first tagged input. All searches are bracketed.
+Old-state searches need only explicit pairs and the first star.
+
+A strict terminal test uses a real witness. Passing a real start or
+finish $t$ gives $t^+$. A weak threshold in a lifted search may
+already be a plus position. An identity portion then uses that same
+position. A zero count comparison at the bottom can use the first
+input directly. Thus a dividing right endpoint of the left interval
+and the next initial point have form $(t^-,t)$ or $(t,t^+)$.
+Input caps are centers or bottom. Inductively every split and every
+old run boundary is available from current or retained keys.
+One may reason on the final finite symbol order of the epoch since
+none of the searches has to enumerate its intervening symbols.
+
+\head{Building a frame.}
+Partition the batch list at the current separator, recurse on the
+two parts with the corresponding base roots, and assemble the five
+new entries. Empty parts borrow the base immediately. A nonempty
+gap contains just one job. At internal nodes build the locators and
+owner entry even at low count. The high test alone decides whether
+to invoke the page rule. This distinction lets an operation higher
+in the tree ask about a one-job span deep inside a low region.
+The partitions cost linear time in the local list length. They
+can release the input before descending, holding only disjoint
+remaining lists and the active split. The sum of these lengths is
+at most a constant times the batch size. Membership follows a token
+path. To list a batch, traverse its owner tree, pruning zero counts.
+Each visited nonempty node lies on a member path, so traversal and
+concatenation by copying a child list take $O(1+bL)$ time for $b$
+members. At most a constant number of lists for any current merge
+and disjoint pending sublists are needed.
+
+\section{Updates, total work and collection}
+
+After each edit the trie and disjoint batches describe the same live
+jobs. For every frame and region, the two maps obey the page invariant
+of Section~2 and the three indices describe their specified sets.
+The newest root at bottom gives the cached optimum. Initialization
+labels the input, sorts the tokens by mergesort, builds a median tree
+and the trie, and applies the frame construction to the initial list
+with empty base.
+
+\head{Insertion.}
+Insert the new token into the separator tree, even if an equal
+separator survives. If balance would fail, reconstruct the highest
+violating subtree by median splits of its ordered tokens including
+the insertion. Otherwise the replaced region is a single gap.
+Keep the incoming fence and use the unchanged surroundings.
+Before introducing the new job in a frame, reconstruct this region
+in each old frame, oldest first. Enumerate only the local members
+of that frame and build on the already transported older prefix.
+On the path back up, reconnect siblings, recompute the summaries
+and keep the old maps. At each such ancestor the lists of live jobs
+and the input domain have not changed. New child anchors are included
+in the old parent list. Ancestor paints remain valid even if some
+child paints disappear.
+
+\head{Deletion.}
+Read the old job from the trie, clear its slot and keep all separators.
+Find the owner by following the token path in successive frames,
+starting with the newest. Repair the owner and unwind towards the
+newest, so the updated base at each repair is available. In each
+affected frame the destination gap becomes empty. Ascend from the
+gap, reusing the other sibling, passing the dirty terminal as in
+Lemma~\ref{dirty}, rebuilding both locators and the owner count, and
+applying the deletion rule at each still high node. Add the deleted
+finish to the proof list at each node on that path. The old complete
+and sparse roots are readable until this repair ends. A newly low
+node skips the rule. Its old potential was zero by Lemma~\ref{cuts}.
+
+\head{Carry and reply.}
+Start a carry with the new job on insertion and with an empty list on
+deletion. Consume frames of equal rank from the newest end, gathering
+their surviving members. Construct only the final new frame against
+the remaining prefix. The counter identity and the partition by owner
+are preserved. At age $n$ enumerate the live owners and reinitialize
+the spatial tree, trie and frames, keeping all live handles. At earlier
+ages a storage collection may intervene as described below.
+Lemmas~\ref{inherit} and~\ref{repair}, applied bottom up and oldest
+first, prove the invariant by induction on these operations. Finish by
+evaluating the newest complete root at bottom, including a first-job
+search if tagged. Lemma~\ref{band} gives the exact answer in $O(L)$
+time, included in the edit. Reading the cache later is constant time.
+
+\subsection{Time over arbitrary sequences}
+
+A repair visit costs $O(L)$ by Section~\ref{search}. Lemma~\ref{bulk}
+allows $O(L)$ per instruction for assembly. A page construction or
+repair incurs a constant number of further searches and record operations
+per visited spatial node. Tests at gaps and skipped subtrees are
+included by charging at most two children to their parent.
+
+\head{Temporal batches.}
+For a nonbaseline frame of width $s$, the sum of local member counts
+at birth is $O(sL)$, since each member is on one spatial path.
+Throughout the lifetime, including the edit that consumes the frame,
+deletions affect $O(sL)$ nodes. Apply \eqref{life} to the local
+lifetimes. A node initially borrowing the base may use $k=0$, since
+its paint is blank and its initial anchor list is empty. If a region
+is reconstructed, charge its new initial member counts separately to
+the reconstruction. Subsequent deletions still pay only for their
+current paths. Thus the cost charged to the frame is $O(sL^2)$.
+Listing the members, routing them and finding the owner on deletion fit
+this estimate. For each rank, the edit intervals of all frames born
+at that rank are disjoint. Even an unfinished lifetime is paid by
+the edits already incorporated at birth. Summing over the $O(L)$
+ranks costs $O(TL^3)$.
+
+\head{Spatial changes.}
+Let $s$ count separators of a replaced region after insertion.
+It contains at most $s+1$ live jobs across all owners. The sum of
+member path lengths in reconstructions is $O(sL)$. Thus the new
+initial charges, including the allowance for later changes, and
+the enumeration and reconstruction work cost $O(sL^2)$ altogether.
+Even $O(L)$ ancestor work in each of $O(L)$ frames fits, since
+the ancestor maps are kept. A tree built by medians has at most
+$s_0/2$ separators on either side when its size is $s_0$. For the
+first violation after $h$ insertions below this node,
+\[
+  s_0/2+h>3(s_0+h)/4,\qquad s=s_0+h<2h .
+\]
+Pay by one credit at each ancestor per insertion. No credit at a
+replaced node is used again. The same count pays for one new
+separator in the case of no violation. Thus $\sum s=O(TL)$ and
+spatial changes cost $O(TL^3)$. Deletions never decrease separator
+counts within an epoch.
+
+\head{The baseline.}
+For an epoch starting with $m_0$ jobs and running for $t$ edits,
+apply the first inequality of \eqref{life} to its original baseline
+nodes. The initial constant costs occur at $O(m_0+1)$ nodes, and
+deletion path lengths sum to $O(tL)$. The last potentials of nodes
+still present sum to $O(m_0+t)$ by the unit-load case of
+Lemma~\ref{pack}. For nodes retired in a spatial replacement their
+last potentials sum to $O(s)$ on the old region by the same argument
+on the balanced tree before insertion. These charges fit the
+replacement bound. Nodes first created inside replacements use the
+ordinary initial member charge. The baseline thus costs
+$O((m_0+1)L+tL^2)$ plus spatial charges. At $t=0$ this also proves
+the preprocessing bound, including comparison sorting and index
+construction. Every later opening follows $n$ edits and starts with
+at most $n$ live jobs. Their total opening sizes including the
+constant terms are $O(T)$.
+All the operations used in this estimate, including building the
+trie one path at a time, initialize only the records touched.
+In particular the initial work remains $O((m+1)L)$ even when $n$
+is much larger than $m$.
+
+\subsection{Space during rebuilding}
+
+Store the persistent directories, run trees, locators, owner trees
+and frame stack in an append-only arena. Every link refers to an
+earlier record in that arena. Keep the separator tree and handle trie
+outside it. The arena counts obsolete records until its next renewal.
+The input, pending commands, median plan, path and active call stack
+are separate. A command list can be emitted right first by prepending
+entries. Once its length is known, recursively consume the first half
+and then the second, using the start of the second part as divider.
+This builds the median plan in linear time without random access to
+the list.
+
+\head{Measuring growth.}
+Maintain a counter for the last fresh construction and a second counter
+$\delta$ for later additions, initially zero. They count structural
+work that can create records. In particular, count one per visited
+constructor, including a skipped branch, add the charges of recursive
+calls and include the cost of applying each group of commands.
+If the plan has $p$ construction ticks and assembly takes $j$ ticks,
+a repair charges $1+2p+j$ for growth. A plan leaf costs one tick and
+a fork one plus the two child costs. Assembly counts a leaf once and
+a fork once plus both child costs and the costs of clipping and fusing
+the sources. During collection the charge is $1+e+p+j$ with $e$ the
+cost of enumerating the sparse runs. The tests for choosing commands
+are included in time. They do not write arena records. These counters
+are computed on return from the subcalls. A fixed number of actual
+appends per structural unit suffices, since an elementary constructor
+writes a bounded number of heads. The growth increment is at most
+twice the corresponding work.
+
+The packing and application estimates in Section~4 give $O(n)$
+growth per pass, even if no intermediate version is reclaimed. An
+insertion may transport all frames, or a deletion may revise all of
+them, followed by a single carry construction. A fresh baseline also
+fits one pass. Choose a linear bound $H$ for a pass and $D=1+H$.
+The checked choice is $H=14\cdot10^{12}n$. For clarity, the integer
+packing proof uses $W(z)=\lfloor256\sqrt z\rfloor$ and bounds a spatial
+traversal of load $a$ and volume $M$ by
+$1+410000000\,W(4aM)$ structural units. A rank-$r$ frame with
+younger total width $b$ has at most its current membership plus $2b$
+anchors at the root. Each deletion adds at most one and removes
+at most one member, and joining younger frames preserves their total
+width. Hence $4\cdot 2^r$ suffices even for one extra unit through
+the last edit. The resulting frame allowances $Q_r$ in
+\file{LiveQuota.lean} satisfy $4Q_r\le3Q_{r+1}$ and sum to at most
+$H$.
+
+\head{Evacuation.}
+If the age has reached $n$, give the epoch reset priority. Otherwise
+if the updated $\delta$ is at least $D$, rebuild the frames from oldest
+to newest into an empty arena. For a local empty batch borrow the
+freshly rebuilt older roots. Otherwise descend on the members and
+recreate the indices. At a high node read the sparse runs in order,
+translating a blank to a clear and a paint to the same constant.
+Assemble on the new base without any keep operation.
+Lemma~\ref{inherit} proves exactness. Empty batches can discard
+even a nonempty mask, since avoidance is then automatic. Proof
+anchors and their potential can be left unchanged. Every installed
+reference belongs to the new arena.
+
+The number of commands per copied high page is bounded by its sparse
+run count. Lemmas~\ref{pack} and~\ref{bulk}, using the new base as
+the sole nontrivial source, pay for the copy and all temporary nodes
+in $O(n)$ work. The checked copy work fits $D$ and is paid from the
+discharged counter. Before the edit the fresh charge is at most $D$
+and $\delta<D$. The edit adds at most $2H$, so at most $4D$ are
+needed even before renewal. The new arena adds at most $D$. Both
+banks therefore fit simultaneously. Record every release against
+the acquisition of the same unit of storage. Even dropping a whole
+bank costs at most the amount previously acquired. Each ordinary
+evacuation needs another $D$ of growth before it can recur. The epoch
+rule charges its own renewal to $n$ elapsed edits. These arguments
+also cover a renewal at the last edit of a sequence.
+
+\head{Other storage.}
+The sparse trie and spatial tree use $O(n)$ nodes. Spatial insertion
+can keep the entire old path and replaced subtree until the new tree
+is complete. A reset can keep the intermediate tree and trie as well.
+Assignments reuse the trie path, reserving the parent while updating
+a child. Sorting, partitioning and enumeration use $O(n)$ temporary
+cells by releasing consumed lists and retaining disjoint pending
+parts. The recursion for one repair has at most linearly many nodes
+even when its splits are unbalanced. It uses one reusable search path
+and can finish before the next repair. Suspended spatial and frame
+traversals need at most $O(L^2)=O(n)$ path cells. This completes the
+asymptotic proof of Theorem~\ref{main}.
+
+\section{The checked comparison machine}\label{machine}
+
+\subsection{Operational units}
+
+The executable state consists of the two handle-stack fields, an
+arena, roots for separators, slots and frames, the age, two growth
+counters and the cached answer. A call to the core starts with a
+request and an empty continuation stack. One step of \file{Engine.next}
+dispatches a request, puts a continuation on the stack, or delivers
+a result to a continuation or to the caller. The program has 73 request
+cases, 131 continuation cases and 32 result types. Searching, sorting,
+partitioning, emitting commands, applying a plan and evacuating all
+iterate by transitions of this machine. There are no callback parameters.
+A call has a clock of $256\cdot10^{18}n^4$ for termination. The proof
+shows that legal inputs reach the return state within this clock.
+Only executed steps are charged.
+
+One case is a fixed block of the primitives of Section~1. In the
+denotational description a reference carries the object it denotes.
+An array access is indexed and appending a singleton writes at the
+cursor. Other lists use linked heads. Lengths, numbers of vertices,
+trie and plan sizes, and the saved stack size are available as cached
+fields. A new node combines the sizes of its immediate children.
+The stack size changes on push and pop. Endpoints occupy separate
+key words. The bound for numerical words is $117+4d$ bits. The
+capacity parameter includes $d$, which can also be computed once
+by halving in $O(L)$ time. The sequence length need never fit in a word.
+
+\head{Measuring space.}
+A lossless record encoding budgets four words per field for tags,
+values or references, cached lengths and links, plus sixteen control
+words per record. The layouts fit 4096 words per record. All pointed-to
+objects are charged separately. Let $i$ be the input length of the
+core call (one for an edit), $b$ the combined bank lengths immediately
+before release, $h$ the high point of active scratch, $p$ the incoming
+host size (separators and slots), and $f$ the number of host records
+created. The reported core peak in words is
+\[
+                4096(32+i+b+h+p+f).
+\]
+The public interface adds $4096(9+3m)$ at opening and $4096(8+g)$
+at an edit with $g$ previously free handles on the stack.
+Fixed address ranges for the two banks, host, scratch, input,
+handles, output and locals each allow $32\cdot10^{18}n$ records.
+The ranges have disjoint injective addresses. They can be reserved
+once for the whole sequence.
+
+To see why the charges suffice, follow one execution including its
+halt. Either the bank cursors are unchanged, or the live bank grows by
+at most five records, or the old bank freezes and the new one starts
+empty. Every older view is a prefix of an available bank. Spatial nodes
+are listed in reverse allocation order. New children are already backed
+when a parent is made. Trie updates retain siblings and the reserved
+parent while descending. A lookup cursor is backed by its owner, and
+the duplicate during evacuation can use the same trie. In one step
+the slot pool has an unchanged part up to permutation, and all new slot
+heads and spatial nodes together number at most one. Net growth is
+covered by the host acquisitions. This gives one host history for
+the whole call.
+
+Owned buffers are included in the scratch count. Each borrowed path
+is empty or a suffix of an owned path lower on the stack. The machine
+reserves four additional scratch records per step plus any input leases
+at setup and build. At the instant before release the scratch count is
+at most the larger of the adjacent occupancies plus four. This follows
+by checking the input and output fields of each case, including the
+leases in the output at the two exceptional steps. The sum of scratch
+acquisitions in $t$ steps is at most $1+7t$, since the input walks pay
+for those copies. All are released by halt. These checks account for
+the overlaps within the displayed peak, including the old and new
+versions at a reset. The theorem checks these storage relations for
+the actual encoded fields at every time, with the same bank and host
+histories throughout a call.
+
+\head{Time and disposal.}
+Charge a unit per core step and per acquired or released pooled record.
+The cache read takes two steps with one active record. The public
+labeling pass takes $2m+3$ steps including return, and each public edit
+uses two additional steps with at most one free-stack transfer.
+For the entire execution write $S$ for steps including these public
+operations and reads, $A$ for acquisitions, $R$ for releases up to
+delivery, and $U$ for the records still owned at the end. The proof
+gives
+\[
+                 A=R+U,\qquad S+A+R+U=S+2A .
+\]
+Indeed the initial pools are empty. Every scratch reservation is
+returned, bank writes account for the final live bank and discarded
+cells, and incoming plus new host records equal outgoing plus cleared
+paths and retired records. The same equality holds for pushes and
+pops of the free stack. Adding the call identities cancels all
+intermediate occupancies. A bank can be released by resetting its
+cursor, and a discarded tree can be traversed once using links in
+its discarded records. The charge allows a unit for every released
+record, including all $U$.
+
+\subsection{Statement and correspondence}\label{lean}
+
+The main declaration is \file{Interval.Live.Engine.Census.scheduler}
+in \file{Interval/CensusTheorem.lean}. For every ordered domain,
+positive $n$, initial list of length $m\le n$ and admissible list of
+$T$ requests it proves the preceding invariants and the following
+bounds. With $C=32\cdot4096\cdot10^{18}$, let $W$ and $P$ be the sum of
+the work fields and the maximum of the peak fields in the public
+replies, respectively. Then
+\begin{align*}
+ W+U &= S+2A \le CL(m+1)+CL^3T+(2m+3)+4T,\\
+ P &\le 8Cn .
+\end{align*}
+The same space bound covers the eight reserved ranges. The constants
+are loose and do not predict practical memory use.
+
+\head{Quantifiers.}
+Positive length is part of the input type. The initial handles and
+endpoints are checked in list order. The predicate \file{Online.Admissible}
+tests spare capacity or liveness using the deterministic handle policy.
+The conclusion \file{Online.Checks} applies the returned handle to
+the reference multiset. It requires a feasible subcollection attaining
+the answer and domination of every feasible subcollection, as well as
+agreement with the two-step read, at every prefix including the empty
+prefix. Positive length makes a repeated occurrence incompatible with
+itself. Equal jobs with different handles are separate objects. The
+proof applies to every finite prefix of an adaptive sequence. The
+worker never receives the future input, the reference multiset or
+the proof lists.
+
+\head{From the mathematical estimates to the loop.}
+The formal proof uses integer square-root estimates in Section~4
+and accounts for potential by a balance rather than by grouping
+completed lifetimes. Here are details of the translation.
+Let $c$ denote the sum of cut counts, $s$ the separator count, $a$
+the age and $J$ the sum over separators with child sizes $i,j$ of
+$2\max(0,|i-j|-1)$. The balance $M$ satisfies
+\begin{align*}
+ M+c={}&2048(s+1)+512La+16384LJ\\
+ &+\sum_{r\ \mathrm{present}}(d+1-r)(1024L+2)2^r .
+\end{align*}
+The first term pays for the baseline by packing. For other frames the
+cut count is at most four times the total load over the levels. The
+younger widths sum to less than the frame width, giving room in the
+age and rank terms. The sign of $c$ matters. A gain in cuts permits
+extra work and reduces the remaining balance.
+
+In \file{LiveRevise.lean}, the path induction at height $h$ bounds
+the work plus $B$ times the old cut count by $B$ times the new count
+plus $16B(h+1)$, where $B=60000L$. A carry reduces the remaining
+rank allowance on each merged unit of width. Moving $k$ old separators
+gives $J_{\rm new}+k\le J_{\rm old}+2h$ in the accounting
+for moved separators. Median subtrees have zero skew and an unchanged
+ancestor increases its skew by at most two. These are the local
+payments used in \file{LiveEdit.lean}. Before collection, the edit
+work plus $BM_{\rm new}$ is at most $B(M_{\rm old}+302000L^2)$.
+Across epochs the proof uses $3BM+\delta+15000Ba$. The factor three
+covers work and the growth increment of at most twice the work.
+The age term pays for the next reset including its new credit.
+The resulting structural bounds are $6400B(m+1)$ for opening and
+$B(3\cdot302000L^2+15001)$ per edit, including evaluation at the root.
+
+For the addressed worker, \file{PhysMeasure.lean} bounds measured
+traversal work plus outgoing liability by incoming liability plus
+22 times structural work. Each recursive operation is implemented by
+a finite sequence of dispatches around its recursive calls.
+Induction on these traversals in the \file{Step} modules bounds the
+number of core transitions by 256 times traversal time and the stack
+by 128 times traversal scratch. The simulation includes the actual
+halt and the absence of a timeout. The instrumented loop erases to
+that same driver. The \file{Device} modules charge the additional
+acquisitions and releases and prove the stream estimate with constant
+$C$ for explicit slots. The public handle rule and a final disposal
+of its remaining stack give the displayed public estimate.
+\file{Format.scheduler} joins the answers, encodings, operand widths
+and charge equations. \file{Census.scheduler} adds the simultaneous
+storage histories of Section~\ref{machine}. Thus the charge is for
+the worker returning the stated answers.
+
+\clearpage
+\subsection{Scope and reproducibility}
+
+\head{Scope.}
+The theorem is about this explicit machine with typed references and
+the primitive costs stated above. The interpretation of one fixed
+dispatch as a bounded number of word operations is a model convention.
+There is no compiler or native allocator verification. In particular
+the Lean representation of arrays by lists does not give the indexed
+cost in the Lean interpreter. The result fixes capacity, allows internal
+epoch changes and concerns the cardinality alone. It gives no
+polylogarithmic bound on an individual edit. It does not include
+resizing, window queries, a schedule listing, weights or multiple
+machines.
+
+\head{Reading the proof.}
+The following files are in \file{lean/Interval/}. The first three
+groups concern the mathematical data structure. The remaining groups
+connect its transitions to the machine and its public interface.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Files (without the \file{.lean} suffix) & Main obligation\\
+\midrule
+\file{LiveQuery}, \file{LiveRevise} & Thresholds and exact repair\\
+\file{LiveGeometry}, \file{LiveEdit} & Mass of repairs and cost per edit\\
+\file{LiveEpoch} & Credit through renewal\\
+\file{PhysMeasure}, \file{StepProgram} & Traversal charges and dispatch\\
+\file{DeviceVerified}, \file{OnlineWorker} & Execution and the handle interface\\
+\file{FormatTheorem}, \file{CensusCall} & Encoding and simultaneous storage\\
+\file{CensusTheorem} & Combined theorem\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\head{Reproducibility.}
+Use Lean 4.24.0 with its bundled standard library. From the accompanying
+project directory run \file{(cd lean && bash verify.sh --fresh)}.
+The proof is checked against a separate contract in \file{Challenge.lean}
+using the shared machine vocabulary. The axiom reports allow only
+\file{propext}, \file{Classical.choice} and \file{Quot.sound}.
+The optional \file{bash verify/replay.sh} runs independent predecessor
+dynamic programming and exhaustive small-instance tests. It also
+checks storage and release counts on short runs. Separate stress
+tests change a growth counter to exercise evacuation. Those injected
+states lie outside the legal-input comparison. No test output is
+a premise of a proof.
+
+\begin{thebibliography}{9}
+\bibitem{join}
+G.~E. Blelloch, D.~Ferizovic and Y.~Sun.
+\href{https://www.cs.cmu.edu/~guyb/papers/BFS16.pdf}{Just join for
+parallel ordered sets}. SPAA, 2016.
+\bibitem{gkkl}
+A.~Gavryushkin, B.~Khoussainov, M.~Kokho and J.~Liu.
+\href{https://arxiv.org/abs/1412.8005}{Dynamic algorithms for interval
+scheduling on a single machine}. arXiv:1412.8005, December 2014.
+\bibitem{gp}
+P.~Gawrychowski and K.~Pokorski.
+\href{https://arxiv.org/abs/2203.14310v2}{Sublinear dynamic interval
+scheduling (on one or multiple machines)}.
+\href{https://doi.org/10.4230/LIPIcs.ICALP.2022.67}{ICALP 2022, article 67}.
+Full version, 3 October 2022, Section 2 and Appendix A.
+\bibitem{hnw}
+M.~Henzinger, S.~Neumann and A.~Wiese.
+\href{https://doi.org/10.4230/LIPIcs.SoCG.2020.51}{Dynamic approximate
+maximum independent set of intervals, hypercubes and hyperrectangles}.
+SoCG 2020, article 51.
+\end{thebibliography}
+\end{document}

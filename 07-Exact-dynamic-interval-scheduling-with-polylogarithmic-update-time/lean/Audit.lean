@@ -1,0 +1,183 @@
+module
+
+public import Solution
+public import Interval.CensusTheorem
+public import Interval.FormatTheorem
+public import Interval.DirectMachine
+
+@[expose] public section
+
+open Interval Interval.Live
+
+#print Domain
+#print Job
+#print Compatible
+#print Independent
+#print MaximumPacking
+#print Valid
+#print Legal
+#print OrderedKeys.LegalStream
+#print Compact.Target4
+#print answerChecks
+#print Engine.Online.Span
+#print Engine.Online.Request
+#print Engine.Online.ticket
+#print Engine.Online.Allowed
+#print Engine.Online.Admissible
+#print Engine.Online.Response
+#print Engine.Online.update
+#print Engine.Online.Server
+#print Engine.Online.start
+#print Engine.Online.edit
+#print Engine.Online.read
+#print Engine.Online.disposal
+#print Engine.Online.usage
+#print Engine.Online.Snapshot
+#print Engine.Online.Checks
+#print Engine.Online.Driven
+#print Engine.Online.budget
+#print Engine.Layout.budget
+#print Engine.Layout.words
+#print Engine.Layout.blocks
+#print Engine.Layout.Fixed
+#print Engine.Layout.Run
+#print Engine.Layout.Paid
+#print Engine.Layout.Pools
+#print Engine.Layout.During
+#print Engine.Registers.bits
+#print Engine.Registers.At
+#print Engine.Registers.Arithmetic
+#print Engine.Device.limit
+#print Engine.limit
+#print Live.K
+#print Engine.Device.Current
+#print Engine.Device.Verified
+#print Engine.Device.Ledger
+#print Engine.Device.run
+#print Engine.Device.score
+#print Engine.Device.execute
+#print Engine.Device.inspect
+#print Engine.Device.usage
+#print Engine.next
+#print Engine.scratch
+#print Engine.program
+
+#check Engine.Online.scheduler
+#check Engine.Online.issued
+#check Engine.Online.legal
+#check Engine.Online.follow
+#check Engine.Layout.scheduler
+#check Engine.Layout.fixed
+#check Engine.Layout.balanced
+#check Engine.Layout.fits_call
+#check Engine.Registers.deterministic
+#check Engine.Registers.grow
+#check Engine.Registers.safe
+#check Engine.Registers.Counter.bounded
+#check Engine.Registers.all_banks
+#check Engine.Device.deterministic
+#check Engine.Device.theorem4
+#check Engine.Device.erasure
+#check Engine.Device.price
+#check Engine.Device.inside
+#check Engine.Scratch.complete
+#check Engine.Scratch.overlap
+#check Engine.Host.precise
+#check Engine.Host.cap
+#check Engine.Storage.actual
+#check Engine.deterministic
+#check Engine.query_eq
+#check Phys.deterministic
+#check Live.scheduler_target
+#check Direct.scheduler_cubic
+
+#print Engine.Format.labeling
+#print Engine.Format.update
+#print Engine.Format.tally
+#print Engine.Format.totals
+#print Engine.Format.Report
+#print Engine.Format.Active
+#print Engine.Format.physical
+#print Engine.Format.Trace
+#print Engine.Format.Representation
+#print Engine.Format.Small
+#print Engine.Format.Fields
+#print Engine.Format.Codec
+#print Engine.Format.Field
+#print Engine.Format.backing
+#print Engine.Format.Fits
+#print Engine.Format.Rooms
+#print Engine.Format.Backed
+#print Engine.Format.Secured
+#print Engine.Format.used
+#print Engine.Layout.tally
+#print Engine.Device.profile
+#print Engine.Device.pilot
+#print Engine.Device.logStep
+#print Engine.Scratch.reserve
+#print Engine.Scratch.free
+#print Engine.Storage.Shift
+#print Engine.Registers.FieldCheck
+#print Engine.Registers.ceiling
+
+#check Engine.Format.scheduler
+#check Engine.Format.representation
+#check Engine.Format.balanced
+#check Engine.Format.widths
+#check Engine.Format.measured
+#check Engine.Format.physical_call
+#check Engine.Format.active
+#check Engine.Format.secure
+#check Engine.Format.rooms
+#check Engine.Format.room
+#check Engine.Format.Codec.lossless
+#check Engine.Format.used_ok
+#check Engine.Format.frame_bill
+#check Engine.Format.request_bill
+#check Engine.Format.result_bill
+#check Engine.Format.spatial_count
+#check Engine.Format.trie_count
+#check Engine.Format.branch_bill
+#check Domain.half_open
+
+#print Engine.Census.History
+#print Engine.Census.Call
+#print Engine.Census.Present
+#print Engine.Census.Served
+#print Engine.Census.Resident
+#print Engine.Census.Covered
+#print Engine.Census.encoding
+#print Engine.Census.atStep
+#print Engine.Census.pool
+#print Engine.Census.cells
+#print Engine.Census.rows
+#print Engine.Census.spatial
+#print Engine.Census.Role
+#print Engine.Census.Sound
+#print Engine.Census.Wired
+#print Engine.Census.Backed
+#print Engine.Census.Trail
+#print Engine.Census.Extension
+#print Engine.Census.Move
+#print Engine.Census.Rewrite
+#print Engine.Census.Series
+
+#check Engine.Census.scheduler
+#check Engine.Census.history
+#check Engine.Census.call
+#check Engine.Census.present
+#check Engine.Census.chain
+#check Engine.Census.trail
+#check Engine.Census.step
+#check Engine.Census.dispatch_move
+#check Engine.Census.resume_move
+#check Engine.Census.charged
+#check Engine.Census.represented
+#check Engine.Census.req_visible
+#check Engine.Census.frame_visible
+#check Engine.Census.ret_visible
+#check Engine.Census.footprint
+#check Engine.Census.serve
+#check Engine.Census.resident
+
+#check Scheduling.checked

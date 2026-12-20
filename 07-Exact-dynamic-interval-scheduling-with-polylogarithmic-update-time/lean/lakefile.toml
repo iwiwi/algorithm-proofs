@@ -1,0 +1,14 @@
+name = "interval"
+version = "0.1.0"
+defaultTargets = ["Interval", "Solution"]
+moreLeanArgs = ["-Dexperimental.module=true"]
+
+[[lean_lib]]
+name = "Interval"
+weakLeanArgs = ["-j2", "-M4096"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
