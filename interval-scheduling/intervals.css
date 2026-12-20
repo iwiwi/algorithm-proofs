@@ -1,0 +1,83 @@
+body.intervals{width:min(91%,1600px);margin:auto;grid-template-rows:auto 1fr auto;min-height:704px;padding-top:clamp(6px,1.6vh,26px)}
+.intervals header{margin:0;padding:0 0 9px;border-bottom:1px solid var(--edge)}
+#undo{font-size:13px;padding-inline:12px;color:#c8d0dd}
+#undo svg{width:17px}
+button:disabled{opacity:.38;cursor:default}
+.intervals main{display:grid;grid-template-rows:auto 1fr;min-height:0}
+#headline,#score,.edit,.commit{display:flex;gap:12px;align-items:center}
+#headline{justify-content:space-between;padding:clamp(9px,1.7vh,23px) 0}
+#score{align-items:baseline;gap:9px;font-size:clamp(22px,2.05vw,39px);font-weight:510;letter-spacing:-.035em}
+#score strong{color:var(--signal);font-size:1.29em;font-weight:540}
+#scope{font-size:clamp(14px,1.25vw,22px);font-weight:400;color:#b1bdcc;letter-spacing:0;margin-left:7px}
+#read,#reset,#add,.commit button{border:1px solid #404957;padding-inline:17px;border-radius:25px;font-size:13px;min-height:38px}
+#read{color:var(--signal);border-color:#326259}
+#add{gap:0}
+#full{color:var(--mid);font-size:13px;padding-inline:10px}
+#add span{margin-left:3px}
+#add svg,#reset svg{width:17px;height:17px}
+#add svg{margin-right:7px}
+#undo:hover,#reset:hover,#full:hover,#read:hover,#add:hover,.dismiss:hover,.commit button:hover{background:#1b232e}
+#scene{position:relative;min-height:0}
+#board,#bars{position:absolute;width:100%;height:100%;inset:0}
+#bars{pointer-events:none}
+#board{overflow:visible}
+#board text{pointer-events:none}
+#board [data-node]{cursor:pointer}
+#bars button{position:absolute;pointer-events:auto;min-height:0;border-radius:4px}
+#bars button:hover{outline:1.5px solid white;outline-offset:1px}
+#handles button{position:absolute;top:0;width:44px;min-height:40px;transform:translateX(-50%);cursor:ew-resize;touch-action:none;z-index:1}
+#handles button:hover{background:#a1f9eb14}
+.intervals footer{margin:0;padding:12px 0 clamp(10px,2.2vh,36px);border-top:1px solid var(--edge)}
+.intervals .readout{gap:18px;justify-content:flex-start;margin-bottom:9px;min-height:26px}
+.intervals #detail{font-size:clamp(14px,1.1vw,18px);color:#c3ccda;text-align:left;text-wrap:pretty}
+.intervals #detail b{font:500 1em -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--signal)}
+#layerText .layerLabel{letter-spacing:.1em}
+.dismiss{position:absolute;top:12px;right:12px;width:42px;border-radius:50%}
+#guide b{color:var(--signal);font-weight:500}
+#editor{width:min(440px,94vw);padding:30px}
+#numbers{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#numbers input{width:100%;padding:10px;font-size:18px;margin:7px 0 12px;border-radius:6px;border:1px solid #404a58;background:#080b11}
+.commit{justify-content:flex-end;margin-top:18px}
+#apply{background:white;color:#11151d}
+#apply.delete{background:#ffb199}
+#hint{font-size:13px;line-height:1.5}
+#choose{position:relative;color:#b4bdca;font-size:13px;display:flex;align-items:center;min-height:40px;cursor:pointer}
+#choose select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#choose:focus-within{outline:2px solid var(--signal)}
+@media(max-width:1000px){.intervals header{grid-template-columns:auto 1fr auto}.edit{gap:6px}}
+@media(max-width:770px){
+ body.intervals{width:92%;min-height:715px;padding-top:6px}
+ .intervals header{padding-bottom:3px}
+ .intervals .actions{gap:2px}
+ #undo{padding:0;width:34px}
+ #undo span,#reset span,#add span{display:none}
+ .intervals .switch h1{font-size:clamp(14px,4vw,18px)}
+ #headline{padding:11px 0;gap:4px}
+ #score{display:grid;grid-template-columns:auto 1fr;font-size:19px;gap:0 6px}
+ #score strong{font-size:24px}
+ #scope{grid-column:1/-1;font-size:12px;margin:1px 0}
+ .edit{gap:7px}
+ #full,#add,#read{padding:0 9px;font-size:12px;min-height:34px}
+ #full{padding:0 2px}
+ #add svg{width:14px;margin-right:3px}
+ #reset{width:34px;padding:0;border:none}
+ #choose{font-size:12px}
+ .intervals #detail{font-size:12px;line-height:1.4}
+ .intervals .readout{gap:10px;margin:0;min-height:43px}
+ .intervals footer{padding:3px 0 10px}
+ .intervals #layerText .layerLabel{display:none}
+}
+@media(max-width:480px){
+ #choose{display:none}
+ #handles button{width:34px}
+ .intervals #transport{gap:4px}
+}
+@media(max-width:360px){.edit{gap:4px}#score{font-size:15px}#read,#add,#full{font-size:11px}#add svg{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:770px){
+ .intervals .readout{min-height:53px}
+ #layerText .total{margin:0}
+ .intervals #detail{font-size:12px;line-height:1.32}
+}
+#time{display:block}
+#seek:focus-within:not(:has(:focus-visible)){outline:none}

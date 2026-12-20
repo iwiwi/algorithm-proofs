@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Dynamic Interval Scheduling</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../header.css">
+<link rel="stylesheet" href="intervals.css">
+<script src="../switch.js" defer></script>
+<script src="transitions.js" defer></script>
+<script src="player.js" defer></script>
+</head>
+<body class="study intervals">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="step" viewBox="0 0 24 24"><path d="M18 5v14M5 6l8 6-8 6z" fill="currentColor"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5 19.7 12 7 19.5Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8.6 5.5v13m6.8-13v13" stroke-width="3.6" stroke-linecap="butt"/></symbol>
+<symbol id="restart" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.5 7M4 5v6h6"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+</svg>
+<header>
+<details class="switch"><summary aria-label="Dynamic Interval Scheduling, switch visualization"><h1>Dynamic Interval Scheduling</h1><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="1.6" d="M4 7l5 5 5-5"/></svg></summary><div><a href="../index.html">All studies <span>↗</span></a><a href="../comparison-sorting/index.html">Comparison Sort<span>01</span></a><a href="../sorting-networks/index.html">Sorting Networks<span>02 / 03</span></a><a href="../lower/index.html">Lower Bound<span>04</span></a><a href="../upper/index.html">Upper Bound<span>05</span></a><a href="../upper/tree.html">Unequal Depths<span>05</span></a><a href="../shell/index.html">Shellsort<span>06</span></a><a href="../interval-scheduling/index.html" aria-current="page">Interval Scheduling<span>07</span></a><a href="../dynamic-lis/index.html">Dynamic LIS<span>08</span></a><a href="../range-mode/index.html">Range Mode<span>09</span></a><a href="../range-mode/explore.html">Range Explorer<span>09</span></a></div></details>
+<div class="actions">
+<button id="undo" aria-label="Undo edit" title="Undo edit (Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3"/></svg><span>Undo</span></button>
+<button class="icon" id="info" title="How it works (?)" aria-label="How it works"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1" stroke-width="2"/></svg></button>
+</div>
+</header>
+<main>
+<div id="headline">
+<div id="score"><strong id="total"></strong><span>jobs fit</span><span id="scope"></span></div>
+<div class="edit"><label id="choose">Edit job ⌄<select id="jobs" aria-label="Edit a job"></select></label><button id="full">All time</button><button id="read">Trace query</button><button id="add"><svg><use href="#plus"/></svg>Insert<span> job</span></button></div>
+</div>
+<div id="scene">
+<svg id="board" role="img" aria-label="Jobs, selected intervals and their finish-ordered tree"></svg>
+<div id="handles"><button id="from" role="slider" aria-label="Start time"></button><button id="to" role="slider" aria-label="Deadline"></button></div>
+<div id="bars"></div>
+</div>
+</main>
+<footer>
+<div class="readout"><div id="layerText"><span class="layerLabel">STEP</span><b id="stepNo"></b><span class="total" id="steps"></span></div><div id="detail" aria-live="polite" aria-atomic="true"></div></div>
+<div id="transport">
+<div class="buttons">
+<button id="prev" title="Previous step (←)" aria-label="Previous step"><svg><use href="#step"/></svg></button>
+<button id="toggle" title="Play (Space)" aria-label="Play"><svg><use href="#play"/></svg></button>
+<button id="next" title="Next step (→)" aria-label="Next step"><svg><use href="#step"/></svg></button>
+</div>
+<label id="seek"><span id="track"><i></i></span><span id="ticks"></span><input id="time" type="range" min="0" step=".001" value="0" aria-label="Playback position"></label>
+<div class="controls">
+<button id="speed" title="Playback speed" aria-label="Playback speed, 1×">1×</button>
+<button id="reset" title="Reset example (R)" aria-label="Reset example"><svg><use href="#restart"/></svg><span>Reset</span></button>
+</div></div>
+</footer>
+<dialog id="guide" aria-labelledby="guideTitle">
+<button class="dismiss" aria-label="Close"><svg><use href="#cross"/></svg></button>
+<div class="kicker">DATA STRUCTURES</div>
+<h2 id="guideTitle">How many jobs fit on one machine?</h2>
+<p>Take the job that finishes first among those that still fit. Repeat from its finish time. This leaves the most room for later jobs. Two jobs can touch at their endpoints. Earlier insertions win finish ties.</p>
+<h3>Try it</h3>
+<p>Drag the two mint handles to change the time window. Click a job to remove or copy it. Use <b>Trace query</b> to see how the answer is read, and tap a tree node to follow its jobs. Undo restores the previous edit or window.</p>
+<h3>What the tree remembers</h3>
+<p>Jobs are grouped by finish time. Each branch answers “If free at <b>x</b>, how many jobs fit and when do they finish?” The left finish becomes the right input. Add the two counts to get the parent count. Each node shows its count for the input it receives.</p>
+<p>For all time, the root already holds the answer. In a narrower window, each arc reads one eligible block and moves the free time forward. The highlighted schedule is drawn separately.</p>
+<p>This miniature builds a balanced layout for each edit, recomputes integer tables along the changed path and shares untouched subtrees. The full algorithm also shares parts of tables across batches to achieve amortized O(log³ n) updates. Playback illustrates the dependencies.</p>
+<div class="keys"><span><kbd>Space</kbd> Play / pause</span><span><kbd>←</kbd> <kbd>→</kbd> Step</span><span><kbd>Z</kbd> Undo</span><span><kbd>R</kbd> Reset</span></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editTitle">
+<button class="dismiss" aria-label="Close"><svg><use href="#cross"/></svg></button>
+<div class="kicker" id="editMode"></div><h2 id="editTitle"></h2>
+<form id="form">
+<div id="numbers"><label>Start<input id="start" type="number" inputmode="numeric" min="0" max="15" step="1" required></label>
+<label>Finish<input id="finish" type="number" inputmode="numeric" min="1" max="16" step="1" required></label></div>
+<p id="hint"></p>
+<div class="commit"><button type="button" id="clone">Copy job</button><button type="submit" id="apply"></button></div>
+</form>
+</dialog>
+</body>
+</html>

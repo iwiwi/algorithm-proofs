@@ -43,3 +43,7 @@ body.study{padding-top:clamp(8px,2.35vh,36px);width:91.3%;-webkit-font-smoothing
 .study .actions #info{color:#c1c7d0}
 .study .actions label{cursor:pointer}
 @media(max-width:380px){.study.treePage header{column-gap:0}.treePage header .actions{gap:2px}}
+
+.switch div{max-width:calc(100vw - 24px);overscroll-behavior:contain}
+.switch a[href="../interval-scheduling/index.html"]{border-top:1px solid #2a2d34}
+@media(max-height:660px){.switch div{max-height:calc(100dvh - 94px)}.switch a{padding-block:10px}}

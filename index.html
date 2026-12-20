@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>Sorting in motion</title>
+<title>Algorithms in motion</title>
 <link rel="stylesheet" href="style.css">
 <style>
 body{display:block;user-select:auto;height:auto}
@@ -13,7 +13,7 @@ header a{color:var(--mid);font-size:13px}
 header a:hover{color:white}
 main{margin:0 var(--pad)}
 main a{border-top:1px solid var(--edge);display:grid;grid-template-columns:minmax(290px,32%) 1fr 38px;gap:1.5vw;align-items:center;padding:clamp(18px,3vh,48px) 0}
-main a:last-child{border-bottom:1px solid var(--edge)}
+main section:last-child a:last-child{border-bottom:1px solid var(--edge)}
 h2{font-size:clamp(20px,1.85vw,32px);letter-spacing:-.04em;font-weight:550;margin:16px 0 12px;line-height:1.45}
 .spec{border:none;padding:0;line-height:1.6;display:block}.spec i{display:inline-block}
 img{display:block;width:100%;height:auto;max-height:37vh;object-fit:contain;transition:filter .3s}
@@ -27,9 +27,16 @@ main a:hover img{filter:brightness(1.17)}
  h2{margin:8px 0;font-size:20px}
  .spec{display:block}
 }
+
+.jump{display:flex;align-items:center;gap:clamp(16px,3vw,40px)}
+.jump a{padding:12px 0}
+.jump a:hover,.jump a:focus-visible{color:#a1f9eb}
+#data-structures .kicker{color:#a1f9eb}
+@media(max-width:540px){header{flex-wrap:wrap;gap:5px;padding-bottom:5px}.jump{width:100%;justify-content:space-between}}
 </style></head>
-<body><header><h1>Sorting in motion</h1><a href="https://github.com/iwiwi/algorithm-proofs">GitHub ↗</a></header>
+<body><header><h1>Algorithms in motion</h1><div class="jump"><a href="#sorting">Sorting</a><a href="#data-structures">Data structures</a><a href="https://github.com/iwiwi/algorithm-proofs">GitHub ↗</a></div></header>
 <main>
+<section id="sorting" aria-label="Sorting">
 <a href="comparison-sorting/index.html">
 <div><div class="kicker">01 &nbsp; / &nbsp; ADAPTIVE</div>
 <h2>Comparison Sort</h2><div class="spec"><b>32</b> values <i></i> Sort 8 → add 7 three times → finish with 3</div></div>
@@ -42,4 +49,26 @@ main a:hover img{filter:brightness(1.17)}
 <img src="sorting-networks/cover.png" width="1440" height="586" alt="Values passing through a 49-input sorting network">
 <span class="go"><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
 </a>
-<a href="lower/index.html"><div><div class="kicker">04   /   NETWORK SIZE</div><h2>Lower bound</h2><div class="spec" style="display:block;line-height:1.6"><b>1.4 → 1.4225</b><br>White gates compare unequal bits, even when the bits stay put.</div></div><img src="lower/cover.png" alt="Lower bound"><span class="go">→</span></a><a href="upper/index.html"><div><div class="kicker">05   /   NETWORK SIZE</div><h2>Upper bound</h2><div class="spec" style="display:block;line-height:1.6"><b>6.927805 → 6.67</b><br>Different inputs can merge into one output. Tap a final dot to trace them back.</div></div><img src="upper/cover.png" alt="Upper bound"><span class="go">→</span></a><a href="shell/index.html"><div><div class="kicker">06   /   SHELLSORT</div><h2>Optimal gaps</h2><div class="spec" style="display:block;line-height:1.6"><b>48–74 keys</b><br>Watch one of four optimal sequences sort 64 keys.</div></div><img src="shell/cover.png" alt="Optimal gaps"><span class="go">→</span></a></main></body></html>
+<a href="lower/index.html"><div><div class="kicker">04   /   NETWORK SIZE</div><h2>Lower bound</h2><div class="spec" style="display:block;line-height:1.6"><b>1.4 → 1.4225</b><br>White gates compare unequal bits, even when the bits stay put.</div></div><img src="lower/cover.png" alt="Lower bound"><span class="go">→</span></a><a href="upper/index.html"><div><div class="kicker">05   /   NETWORK SIZE</div><h2>Upper bound</h2><div class="spec" style="display:block;line-height:1.6"><b>6.927805 → 6.67</b><br>Different inputs can merge into one output. Tap a final dot to trace them back.</div></div><img src="upper/cover.png" alt="Upper bound"><span class="go">→</span></a><a href="shell/index.html"><div><div class="kicker">06   /   SHELLSORT</div><h2>Optimal gaps</h2><div class="spec" style="display:block;line-height:1.6"><b>48–74 keys</b><br>Watch one of four optimal sequences sort 64 keys.</div></div><img src="shell/cover.png" alt="Optimal gaps"><span class="go">→</span></a>
+</section>
+<section id="data-structures" aria-label="Data structures">
+<a href="interval-scheduling/index.html">
+<div><div class="kicker">07 &nbsp; / &nbsp; DATA STRUCTURES</div>
+<h2>Dynamic Interval Scheduling</h2><div class="spec"><b>8 → 7</b> jobs <i></i> Delete one job and watch the entire schedule shift.</div></div>
+<img src="interval-scheduling/cover.png" alt="Two overlapping schedules and their finish-ordered tree">
+<span class="go"><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+</a>
+<a href="dynamic-lis/index.html">
+<div><div class="kicker">08 &nbsp; / &nbsp; DATA STRUCTURES</div>
+<h2>Dynamic LIS</h2><div class="spec"><b>7 → 8</b> keys <i></i> Insert one value and trace a new longest increasing subsequence.</div></div>
+<img src="dynamic-lis/cover.png" alt="Seven rising points connected across a sequence of twelve values">
+<span class="go"><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+</a>
+<a href="range-mode/index.html">
+<div><div class="kicker">09 &nbsp; / &nbsp; DATA STRUCTURES</div>
+<h2>Range Mode</h2><div class="spec"><b>16</b> keys <i></i> Track each rise in the highest frequency to find a mode of a range.</div></div>
+<img src="range-mode/cover.png" alt="A range query with occurrence jumps between copies of the same key">
+<span class="go"><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+</a>
+</section>
+</main></body></html>

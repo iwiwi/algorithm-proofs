@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Range Mode</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../header.css">
+<link rel="stylesheet" href="story.css">
+<script defer src="../switch.js"></script>
+<script defer src="model.js"></script>
+<script defer src="story.js"></script>
+</head>
+<body class="study story">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5 19.7 12 7 19.5Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8.6 5.5v13m6.8-13v13" stroke-width="3.6" stroke-linecap="butt"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M18 5v14M5 6l8 6-8 6z" fill="currentColor"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.5 7M4 5v6h6"/></symbol>
+</svg>
+
+<header><details class="switch"><summary aria-label="Range Mode, switch visualization"><h1>Range Mode</h1><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="1.6" d="M4 7l5 5 5-5"/></svg></summary><div><a href="../index.html">All studies <span>↗</span></a><a href="../comparison-sorting/index.html">Comparison Sort<span>01</span></a><a href="../sorting-networks/index.html">Sorting Networks<span>02 / 03</span></a><a href="../lower/index.html">Lower Bound<span>04</span></a><a href="../upper/index.html">Upper Bound<span>05</span></a><a href="../upper/tree.html">Unequal Depths<span>05</span></a><a href="../shell/index.html">Shellsort<span>06</span></a><a href="../interval-scheduling/index.html">Interval Scheduling<span>07</span></a><a href="../dynamic-lis/index.html">Dynamic LIS<span>08</span></a><a href="../range-mode/index.html" aria-current="page">Range Mode<span>09</span></a><a href="../range-mode/explore.html">Range Explorer<span>09</span></a></div></details>
+
+<nav aria-label="Chapters">
+<button data-ch="0"><i>01</i>Blocks</button>
+<button data-ch="1"><i>02</i>Unary</button>
+<button data-ch="2"><i>03</i>Positions</button>
+<button data-ch="3"><i>04</i>High counts</button>
+</nav>
+<div class="actions"><button id="help" title="Guide (?)" aria-label="Guide"><span>Guide</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1" stroke-width="2"/></svg></button></div>
+</header>
+<main>
+<section id="speech" aria-live="polite" aria-atomic="true"><h2></h2><p></p></section>
+<div id="scene">
+<section id="source" aria-label="Input array">
+<div id="rail">
+<span id="fixed">2</span><div id="interval"></div>
+<div id="handle"><span></span></div>
+<input id="end" type="range" min="4" max="16" step="2" value="10" aria-label="Right end, exclusive">
+</div>
+<div id="array" role="list"></div>
+</section>
+<svg id="stairs" aria-hidden="true"></svg>
+<svg id="lines" aria-hidden="true"></svg>
+<section id="target" aria-label="Stored row"></section>
+<section id="space" hidden aria-label="Table sizes">
+<div id="grids"></div>
+<div id="sizes" role="group" aria-label="Block size"><span>Block size</span><button data-size="16">16</button><button data-size="8">8</button><button data-size="4">4</button></div>
+</section>
+</div>
+</main>
+<footer>
+<div id="actions">
+<div id="phases" role="group" aria-label="Choose a phase"><button data-act="0">Build</button><button data-act="1">Query</button><button data-act="2">Space</button></div>
+<div id="outcome"></div>
+<div id="extra"></div>
+</div>
+<div id="transport">
+<div class="buttons">
+<button id="prev" title="Previous step (←)" aria-label="Previous step"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+<button id="toggle" title="Play (Space)" aria-label="Play"><svg aria-hidden="true"><use href="#play"/></svg></button>
+<button id="next" title="Next step (→)" aria-label="Next step"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+</div>
+<label id="seek"><div id="track"><i></i></div><div id="ticks"></div><input id="time" type="range" min="0" step="1" value="0" aria-label="Seek by step"></label><output id="page" aria-hidden="true"></output>
+<div class="controls">
+<button id="speed" title="Playback speed">1×</button>
+<button id="reset" aria-label="Restart" title="Restart (R)"><svg aria-hidden="true"><use href="#undo"/></svg></button>
+</div>
+</div>
+
+</footer>
+<dialog id="guide" aria-labelledby="guide-title">
+<button id="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+
+<article>
+<h2 id="guide-title">Range Mode</h2>
+<p>Which key occurs most in a range? The answer can be any key tied for first. A number on a tile’s bar counts copies of that key since index 2, or since 4 when the two edge blocks are trimmed. The white steps trace the highest count so far.</p>
+<p>Drag the right cut or tap a block. The range [2, 10) includes index 2 and stops just before 10. We keep the start fixed and both ends aligned so you can compare the same lookup across chapters. Changing the cut leaves the stored row intact.</p>
+<h3>01　Blocks</h3>
+<p>Split the array into blocks of B keys. For each start, store a mode and its count at every end cut. Smaller blocks leave less work at the edges of arbitrary queries, but create more pairs of cuts.</p>
+<h3>02　Unary · Chan et al., STACS ’12</h3>
+<p>Write a 1 for every increase in the peak and a 0 for every end cut. Count the ones up to the chosen zero. The last 1 identifies a block containing a mode. Check its keys on the chosen interval.</p>
+<p>With s = n/B blocks, handle keys occurring more than s times separately. At most s ones and s zeros remain per row. All four keys here are light. This shows the encoding idea and decodes small groups directly.</p>
+<h3>03　Positions</h3>
+<p>Save the index where each new peak first appears. The last saved position below the end cut tells you the peak by its slot number, and the key by its array entry. Keep only 2B positions per row. A full row used up to its last slot proves a lower bound, even when the actual count is exactly 2B.</p>
+<h3>04　High counts</h3>
+<p>Use wider blocks. If trimming the ends lowers the peak, a winning key must occur in a removed edge. Otherwise the first inner cut to reach that peak has a winner in its preceding block. Score edge candidates on the full interval and middle candidates on the inner prefix ending at that first cut.</p>
+<p>This example uses one suitable layer with exact inner peaks and counts candidates directly. It illustrates the three searches. The full algorithm also selects layers and accelerates each search.</p>
+<h3>Reading the grids</h3>
+<p>The separate space experiment uses n = 512 and 16-bit words. One dot represents one word. It compares an allocated square of counts, the packed bit budget for light keys and the capped position rows. It omits keys stored with counts, metadata, occurrence lists and high-frequency structures. These are illustrative sizes, not runtime measurements.</p>
+<a href="explore.html">Explore unaligned ranges and fringe scans ↗</a>
+</article>
+<div class="keys"><span><kbd>Space</kbd> Play / pause</span><span><kbd>←</kbd> <kbd>→</kbd> Step</span><span><kbd>R</kbd> Reset</span><span><kbd>1</kbd> – <kbd>4</kbd> Chapter</span></div>
+</dialog>
+</body></html>
