@@ -1,0 +1,505 @@
+\documentclass[11pt]{article}
+\newcommand{\DoNotLoadEpstopdf}{}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,verbatim}
+\usepackage{microtype}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Shallower sorting networks for 35, 36, 45, and 49 inputs},pdfauthor={},
+  pdfcreator={},pdfproducer={},bookmarksnumbered=true}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\definecolor{ink}{rgb}{.07,.15,.22}
+\newcommand{\head}[1]{\par\medskip\noindent\textit{#1}\enspace}
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\oldlist}[2]{\href{https://github.com/bertdobbelaere/SorterHunter/blob/#1/sorting_networks_extended.html}{\texttt{#2}}}
+\title{Shallower sorting networks for 35, 36, 45, and 49 inputs}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We give 15-layer sorting networks on 35 and 36 wires, a 17-layer network
+on 45 wires and an 18-layer network on 49 wires. Each saves one layer
+relative to the corresponding entry of Dobbelaere's December 2026 table.
+The first three networks keep groups of wires independent through the
+first four or five layers. The fourth starts merging four columns while
+their sorters are still running. We give all the layers and a short
+program that checks every Boolean input symbolically. A second
+verification enumerates reachable states.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+How many rounds of disjoint comparisons suffice to sort a given number
+of keys? Number the wires $0,\ldots,n-1$. A comparator $(i,j)$ with
+$0\le i<j<n$ sends the smaller key to $i$ and the larger to $j$.
+A \emph{layer} is a matching of such pairs. Unused wires retain their keys.
+A network fixes the sequence of layers before seeing the input. Its
+\emph{depth} is the number of layers and its \emph{size} is the total
+number of comparators. Let $D(n)$ be the least depth needed to sort
+$n$ wires without a size limit.
+
+\begin{theorem}\label{thm:main}
+For each row of Table~\ref{tab:main}, the indicated list consists of
+legal layers of the stated depth and size. For every linearly ordered
+set $X$ and every input in $X^n$, the output is a nondecreasing
+permutation of the input. Consequently
+\[
+ D(35)\le 15,\qquad D(36)\le 15,\qquad D(45)\le 17,\qquad D(49)\le 18.
+\]
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\setlength{\tabcolsep}{8pt}
+\renewcommand{\arraystretch}{1.09}
+\begin{tabular}{@{}crrcrrcc@{}}
+\toprule
+&\multicolumn{2}{c}{December 2026~\cite{List26}}&&
+ \multicolumn{2}{c}{This paper}&&\\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}
+Wires & Depth & Size && Depth & Size & Extra gates & List \\
+\midrule
+35 & 16 & 220 && 15 & 234 & $+14$ & \ref{net:35} \\
+36 & 16 & 228 && 15 & 243 & $+15$ & \ref{net:36} \\
+45 & 18 & 324 && 17 & 343 & $+19$ & \ref{net:45} \\
+49 & 19 & 365 && 18 & 387 & $+22$ & \ref{net:49} \\
+\bottomrule
+\end{tabular}
+\caption{For each width we compare with the shallowest listed network.
+Sizes count comparators. The last column points to the appendices.}
+\label{tab:main}
+\end{table}
+
+Section~\ref{sec:check} proves the theorem by a uniform finite computation.
+Sections~\ref{sec:groups}--\ref{sec:merge} explain the constructions and
+give an independent check. Section~\ref{sec:history} describes their origins.
+Section~\ref{sec:replay} gives replay instructions. The bounds leave
+optimality open.
+
+\clearpage
+\section{A uniform check of the four networks}\label{sec:check}
+
+The proof uses only the printed layers and the program in
+Appendix~\ref{app:code}. The order on Boolean keys is $0<1$.
+
+\begin{lemma}[Zero--one principle, {\cite[\S5.3.4]{Knuth}}]\label{lem:01}
+A legal network sorts over every linear order if it sorts all Boolean inputs.
+\end{lemma}
+\begin{proof}
+Each comparator either preserves its pair or exchanges it. Thus every
+layer, and hence the whole network, preserves the input multiset, including
+multiplicities. Suppose an output has $u$ to the left of $v$ with $u>v$.
+The map $x\mapsto\mathbf 1[x>v]$ is monotone and so commutes with minimum
+and maximum. Applying it to the input gives a Boolean output with a one
+to the left of a zero, a contradiction.
+\end{proof}
+
+\head{Symbolic evaluation.}
+We use ordered binary decision diagrams~\cite{Bryant}. A wire carries a
+node identifier. Identifiers 0 and 1 denote the constant functions. A
+triple $(i,L,H)$ queries the input at rank $i$ in a fixed variable order
+and follows $L$ for zero and $H$ for one. Along a path, ranks strictly
+increase. The function \file{node} returns $L$ if $L=H$ and otherwise
+reuses or allocates an identifier for the triple. Hence equality of
+identifiers implies equality of functions. This direction alone suffices.
+
+Initially each wire queries its own input. We use wire order except at
+width 45, where the permutation in Appendix~\ref{app:code} groups the two
+parts of the prefix. The program checks the permutation. For a comparator,
+\file{compare} returns the conjunction and disjunction of its arguments.
+Indeed the constant and equal cases are immediate. Otherwise split on
+the smaller of the two root ranks. An argument with a larger rank stays
+unchanged on both branches. Each recursive call now has larger minimum
+rank, and joining the two results proves the claim by induction.
+Exchanging argument identifiers for caching is valid by commutativity.
+
+\head{Expected outputs.}
+Let $T_{i,k}$ indicate at least $k$ ones among the variables of ranks
+$i,\ldots,n-1$. We have $T_{i,0}=1$, $T_{n,k}=0$ for $k>0$, and
+\[
+ T_{i,k}=\operatorname{node}(i,T_{i+1,k},T_{i+1,k-1})
+ \qquad(0\le i<n,\ 1\le k\le n).
+\]
+In the code, \file{target} starts with $T_{n,k}$, including the entry at
+$k=0$. Each backwards iteration builds a fresh row from the previous
+one. A sorted word with $s$ ones has a one at position $j$ precisely when
+$s\ge n-j$. The program therefore compares wire $j$ to $T_{0,n-j}$.
+Reversing the final row and omitting its constant entry at $k=0$
+implements exactly this indexing.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Read a line as a layer and each token $i,j$ as one comparator. The program
+checks the range, orientation and disjointness of the pairs, counts lines
+and pairs, and evaluates each comparison. Disjointness makes this evaluation
+equivalent to parallel execution. All four runs accept. Counting the
+two constants and all nodes built while forming the targets, the numbers
+of distinct identifiers allocated are
+\[
+ B_{35}=832\,561,\qquad B_{36}=1\,205\,749,\qquad
+ B_{45}=1\,011\,254,\qquad B_{49}=287\,618.
+\]
+Acceptance requires equality of the whole vector of identifiers with
+the threshold vector. Hence the output is sorted on every Boolean input.
+Lemma~\ref{lem:01} gives the assertion for all linear orders.
+\end{proof}
+
+\clearpage
+\section{Independent groups on 35, 36 and 45 wires}\label{sec:groups}
+
+One way to extend a network by a wire is to enlarge a small group in
+its first few layers. Keeping the other groups intact lets us test
+candidate endings on a much smaller set of words. This also gives a
+second exhaustive verification, independent of decision diagrams.
+
+\head{Computing the image of a prefix.}
+This time a set bit at $i$ means that wire $i$ carries a \emph{zero}.
+A gate $(i,j)$ toggles both bits if bit $i$ is clear and bit $j$ is set.
+In all other cases it leaves the mask alone. Start with the two masks
+$0,2^i$ for each singleton $\{i\}$.
+
+\begin{lemma}\label{lem:groups}
+After any prefix, the reachable masks form the Cartesian product of the
+reachable sets on the connected components of the graph of all comparisons
+so far.
+\end{lemma}
+\begin{proof}
+A component uses only its own inputs. Any choices of inputs realizing
+specified local outputs can therefore be combined. To advance one layer,
+join the old components linked by its edges. Within each new component
+take all unions of one mask from each constituent, apply the layer and
+discard duplicates. The independence just proved gives exactly the
+reachable set at the next step.
+\end{proof}
+
+\head{The two 16-wire blocks.}
+For 35 and 36 wires, layers 1--4 act on each of $2,\ldots,17$ and
+$18,\ldots,33$ along the four coordinates of a binary address, from the
+low bit up. Within a block identify a wire by the subset of coordinates
+where its zero-based local index has a one. For each coordinate compare
+addresses differing only in that coordinate. A gate puts the OR of the two mask bits on the zero side and
+their AND on the one side. Each coordinate thus makes the set of marked
+addresses downward closed in that direction. Later coordinates preserve
+this property by monotonicity of OR and AND. Conversely every down-set
+is fixed. Let $\mathcal B_k$ denote all down-sets on the $k$-cube.
+The half with last bit one must be contained in the half with last bit
+zero, giving the recurrence
+\[
+ \mathcal B_0=\{\varnothing,\{\varnothing\}\},\qquad
+ \mathcal B_{k+1}\simeq\{(A,B)\in\mathcal B_k^2:B\subseteq A\}.
+\]
+The counts are $2,3,6,20,168$. The first three layers also sort
+$\{0,1,34\}$ or $\{0,1,34,35\}$, contributing four or five choices.
+
+\head{The 45-wire split.}
+After five layers one component is
+$\{0,5,7,8,11,12,14,15,21,23,24,34,36\}$. Its 72 masks combine with
+7,581 masks on the other 32 wires. In layer 6 the gates $(0,1)$ and
+$(36,44)$ connect the two parts. Table~\ref{tab:groups} gives results of
+the computation in Lemma~\ref{lem:groups}. In each case the last set
+is checked for equality with $\{2^r-1:0\le r\le n\}$, the sorted masks.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}ccrrr@{}}
+\toprule
+Wires & Cut after layer & Masks at the cut & One layer later & Final masks \\
+\midrule
+35 & 4 & $4\cdot168^2=112\,896$ & 30\,656 & 36\\
+36 & 4 & $5\cdot168^2=141\,120$ & 38\,898 & 37\\
+45 & 5 & $72\cdot7\,581=545\,832$ & 94\,260 & 46\\
+\bottomrule
+\end{tabular}
+\caption{The largest product expanded for a single component in each run
+occurs when processing the layer immediately after the indicated cut.}
+\label{tab:groups}
+\end{table}
+
+In fact the final count alone would suffice. Every sorted word is fixed
+by every comparator, so all $n+1$ sorted words are in the image. A final
+count of $n+1$ leaves no room for any other word. Lemma~\ref{lem:01}
+gives the three claims for arbitrary keys.
+
+\clearpage
+\section{Four columns on 49 wires}\label{sec:columns}
+
+For 49 wires the construction relies on when particular outputs of a
+smaller sorter become available. Write wire $4r+i$ as position $(r,i)$.
+There are twelve complete rows of four and a final row containing only
+wire 48 in column 0. First sort rows, then sort columns, then merge the
+columns. The phases overlap in the actual network.
+
+\head{Rows and columns.}
+On each complete row use the three local layers
+\[
+ \{(0,2),(1,3)\},\qquad \{(0,1),(2,3)\},\qquad \{(1,2)\}.
+\]
+The first two determine the minimum and maximum. The third orders the
+middle pair. Thus columns 0 and 3 can start in layer 3. The other two
+start in layer 4. Each short column uses the 40-comparator, eight-layer
+sorter on 12 wires in~\cite{List26}. Column 0 uses a 50-comparator,
+nine-layer sorter. Its last wire is free after its sixth layer and its
+last five wires are free after its eighth. The first merge gate $(3,48)$
+can already run in layer 9, two layers before the last column gates. In particular the comparison
+uses the minimum of column 3 and the maximum of column 0. Both values
+have reached their final positions within their columns by layer 8.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=17pt,y=-16pt,inner sep=1pt,font=\small]
+\foreach \t in {1,...,18} {
+  \node[font=\footnotesize] at (\t,0) {\t};
+  \draw[black!20,line width=.25pt] (\t,.55)--(\t,5.45);
+}
+\foreach \a/\b/\c/\name in {1/3/1/Rows,3/11/2/Column 0,
+  4/11/3/{Columns 1 and 2},3/10/4/Column 3,9/18/5/Merge} {
+  \node[anchor=east] at (0,\c) {\name};
+  \draw[ink,line width=2.4pt,line cap=round] (\a,\c)--(\b,\c);
+  \foreach \t in {\a,...,\b} {\fill[white] (\t,\c) circle (.68pt);}
+}
+\end{tikzpicture}
+\caption{Occupied layers by phase. A column sorter can release individual
+wires while other wires in that column still have comparisons to perform.}
+\label{fig:timeline}
+\end{figure}
+
+\head{Reading the phases from the list.}
+In Appendix~\ref{net:49} mark pairs in the same row in layers 1--3
+as row gates, pairs congruent modulo 4 as column gates and the rest as
+merge gates. The second checker finds 60 row gates, 170 column gates and 157 merge
+gates.
+On every wire it checks that the phases occur in this order. Consequently
+sorting the gates stably by phase exchanges only disjoint gates and
+preserves the network function. For each individual row and column the
+checker evaluates every local Boolean input and checks the set of
+sorted outputs. The largest local test has $2^{13}$ inputs.
+To form the input set for the merge, it allows each full row any prefix
+of zero to four zeros, and the last row either key. It sums the resulting
+column counts and replaces each column by its sorted word.
+
+\begin{lemma}\label{lem:heights}
+Just before the merge in phase order the possible words correspond
+bijectively to the $2\,275$ tuples of integer zero counts satisfying
+\[
+ 13\ge h_0\ge h_1\ge h_2\ge h_3\ge0,\qquad h_1\le12.
+\]
+\end{lemma}
+\begin{proof}
+Sorted rows give the inequalities and sorted columns make the counts
+determine the word. Conversely fill the first $h_i$ positions in column
+$i$ with zeros and the rest with ones. Every row and column is already
+sorted. For $h_0\le12$ there are $\binom{16}{4}$ weakly decreasing tuples,
+and for $h_0=13$ another $\binom{15}{3}$, by combinations with repetition.
+\end{proof}
+
+\clearpage
+\section{Merging by shifted comparisons}\label{sec:merge}
+
+A step $(i,j,q)$ with $i<j$ and $q\ge0$ compares $(r+q,i)$ to $(r,j)$
+for every $r$ for which both positions exist. Each comparator sends the
+smaller key to the smaller \emph{wire number}. Thus for positive shifts
+the smaller key goes to column $j$, and at shift zero it goes to $i$.
+
+\begin{lemma}\label{lem:shift}
+A step preserves sorted Boolean columns and exchanges keys at row $r$
+precisely if
+\[
+ \begin{cases}
+ h_j\le r<h_i-q,&q>0,\\
+ h_i\le r<h_j,&q=0.
+ \end{cases}
+\]
+For a nonempty interval the new heights are $(h_j+q,h_i-q)$ in columns
+$i,j$. For an empty interval both heights stay fixed.
+\end{lemma}
+\begin{proof}
+For $q>0$ an exchange requires a zero in column $i$ and a one in column
+$j$. These are exactly the first stated rows. They transfer a suffix of
+the zero run in $i$ to the end of the zero run in $j$. For $q=0$ the
+roles reverse. The intervals lie in the array because the left column is
+at least as long as the right and exceeds its length by at most one.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}rrrr@{\hspace{2.5em}}rrrr@{}}
+\toprule
+Step & $(i,j,q)$ & Gates & Tuples & Step & $(i,j,q)$ & Gates & Tuples \\
+\cmidrule(r){1-4}\cmidrule(l){5-8}
+1 & $(0,3,12)$ & 1 & 2\,197 & 10 & $(1,2,2)$ & 10 & 377 \\
+2 & $(2,3,0)$  & 1 & 2\,185 & 11 & $(2,3,0)$ & 11 & 302 \\
+3 & $(1,2,0)$  & 1 & 2\,184 & 12 & $(0,1,0)$ & 10 & 197 \\
+4 & $(0,3,8)$  & 5 & 1\,799 & 13 & $(2,3,1)$ & 11 & 161 \\
+5 & $(0,2,4)$  & 9 & 1\,459 & 14 & $(0,1,1)$ & 12 & 114 \\
+6 & $(1,3,4)$  & 8 & 1\,078 & 15 & $(0,2,1)$ & 12 & 102 \\
+7 & $(0,3,2)$  & 11 & 924 & 16 & $(1,3,1)$ & 11 & 73 \\
+8 & $(0,3,0)$  & 9 & 701 & 17 & $(0,3,1)$ & 12 & 61 \\
+9 & $(1,2,0)$  & 12 & 512 & 18 & $(1,2,0)$ & 11 & 50 \\
+\bottomrule
+\end{tabular}
+\caption{Logical merge steps in numerical order. We count gates that
+exchange keys for some current tuple and distinct tuples after each step.}
+\label{tab:shifts}
+\end{table}
+
+\head{From steps to layers.}
+Starting from Lemma~\ref{lem:heights}, apply Lemma~\ref{lem:shift} to every
+tuple at each step of Table~\ref{tab:shifts}, keeping the union of its
+exchange intervals. Gates outside this union never exchange reachable
+keys on Boolean inputs, so deleting them preserves every step by induction.
+The checker tests each final tuple against
+$h_i=\lfloor(z+3-i)/4\rfloor$, where $z=\sum_i h_i$.
+These are exactly the column counts in a word with its first $z$ keys zero.
+
+Visit the steps backwards. For each retained gate take the latest layer
+at most 18 strictly before every already scheduled use of either endpoint.
+Gates of one step are disjoint, so this preserves the order on each wire.
+The checker matches all 157 gates to the printed layers and applies
+the merge to the $2\,275$ words. After layers 9 through 18 it finds
+\[
+ 2\,197,\ 2\,185,\ 1\,799,\ 1\,078,\ 672,\ 377,\ 197,\ 114,\ 73,\ 50
+\]
+distinct words, respectively. The final set equals the 50 sorted masks.
+Together with Lemma~\ref{lem:01}, this gives a second proof for 49 wires.
+
+
+\clearpage
+\section{Construction choices and prior work}\label{sec:history}
+
+Depth records often come from modifying a prefix and searching for a
+completion. Ehlers and M\"uller~\cite{EM} gave a depth-10 network on 17
+wires in 2015. Wang~\cite{Wang} combined prefixes on 16 and 12 wires and
+completed a depth-13 network on 28 wires in 2025. Our constructions also
+exploit small independent groups. The 49-wire case instead reduces the
+extra input to a question about the spread of four counts.
+
+\head{A dated comparison.}
+Dobbelaere's list of February 15, 2022~\cite{List22} gives depths
+$16,16,18,19$ in the order of Table~\ref{tab:main}. At these depths the
+sizes were $226,233,328,379$. The December 12, 2026
+revision~\cite{List26} gives the same depths at lower sizes. It credits
+Justin Lyson with the 45-wire entry and Abdullah Baig with the 49-wire
+entry. The latter removes one comparator from a 19-layer network of
+Brian Pursley~\cite{Baig}. Each construction here trades extra gates
+for one fewer layer relative to the December table.
+The constructions give upper bounds on depth and size.
+
+\head{Extending a small group.}
+The 34-wire network of size 213 in~\cite{List23} uses five cube
+directions on 32 wires and a separate pair. To reach 35 wires we enlarged
+the pair to a sorted triple and sought a path for the extra key through
+the later layers. An initial search kept the first six layers fixed.
+Allowing changes from layer 5 onward made it possible to leave the
+five-dimensional cube structure early. For example, in Appendix~\ref{net:35}
+the two block maxima on wires 17 and 33 meet wires 0 and 1 separately in
+layer 5. We used simulated annealing on the remaining matchings, testing
+the words at the cut in Table~\ref{tab:groups}.
+
+For 36 wires we reflected a 35-wire solution, reversing the wire order
+and reorienting the comparisons. This preserves sorting by duality of
+the key order. We enlarged the sorted triple to four and used the
+additional minimum as the starting point for the next search.
+
+For 45 wires the starting point was the 311-comparator network on
+44 wires in~\cite{List23}. Its two groups of 32 and 12 wires meet
+in layer 6. We replaced the smaller group by a 13-wire prefix, leaving
+two endpoints available for the connecting gates. With six layers fixed
+we optimized the last eleven on a sample, retaining counterexamples from
+rechecks on the full set of 94,260 words. We then removed redundant
+comparisons. The proof starts anew from each final list.
+
+\head{Why the first three shifts suffice on the extra row.}
+For 49 wires the initial spread $h_0-h_3$ exceeds 12 only when
+$h_0=13$ and $h_3=0$. Precisely then step 1 transfers a zero to column 3.
+Steps 2 and 3 move it as far left as needed to reach the first column
+among 1 through 3 that was empty initially. For instance the three
+comparisons send
+\[
+ (13,0,0,0)\ \longrightarrow\ (12,0,0,1)\
+ \longrightarrow\ (12,0,1,0)\ \longrightarrow\ (12,1,0,0).
+\]
+If the spread was already at most 12, none of the three steps makes an
+exchange. In either case the resulting tuple is weakly decreasing and has
+spread at most 12.
+
+Subtracting $a=\min_i h_i$ from all four heights now puts them in
+$[0,12]$. In Lemma~\ref{lem:shift} the exchange test depends only on
+$h_i-h_j$ and $q$, and the two updated heights decrease by the same $a$.
+The target formula also commutes with this translation, since the number
+of zeros decreases by $4a$. Thus the remaining steps face the same
+numerical problem as on a full rectangle with twelve rows. Early
+availability of wire 48 lets us fit this correction into the schedule
+in Figure~\ref{fig:timeline}.
+
+
+\clearpage
+\section{Reproducibility and scope}\label{sec:replay}
+
+\head{From the paper.}
+Save Appendix~\ref{app:code} as \file{verify/bdd.py} and the lists in
+Appendices~\ref{net:35}--\ref{net:49} as \file{35-15.net},
+\file{36-15.net}, \file{45-17.net} and \file{49-18.net} under \file{data/}.
+Copy the middle column, joining continuations so each numbered layer
+occupies one line with a space between pairs. Diagrams read left to
+right, with wire 0 at the top. Only dots are endpoints.
+
+\head{From the accompanying files.}
+Run \file{./verify.sh} in the project directory. It checks the SHA-256
+manifest and compares the output of both programs with
+\file{verify/expected.txt}. The individual commands are
+\begin{verbatim}
+    python3 -I -B verify/bdd.py
+    python3 -I -B verify/images.py
+\end{verbatim}
+The second program reads the same data with a separate parser. It
+implements the component and column checks of
+Sections~\ref{sec:groups}--\ref{sec:merge}. Both use only the Python standard
+library. The four illustrated lists come from the same data files.
+
+\head{Cost and trust.}
+Let $B$ be the total number of allocated nodes in one decision diagram
+run and $m$ the number of gates. At a gate each nontrivial pair of
+nodes is expanded at most once by memoization. The program clears the
+pair cache between gates. It uses $O(m B^2+n^2)$ table operations and
+$O(B^2+n)$ working entries in addition to the input. This counts
+dictionary operations, without assuming a worst-case constant time for
+hashing. The node count can grow exponentially with $n$.
+
+In three runs on x86-64 Linux with CPython 3.12.3, median wall time
+and maximum peak resident memory for all four lists were 9.21 seconds
+and 499.1 MiB for decision diagrams, 1.61 seconds and 23.4 MiB for
+reachable sets. The proofs rely on the checkers, interpreter and
+execution environment. The search programs are unnecessary for replay.
+
+\input{references.tex}
+
+\clearpage
+\appendix
+\section{Exhaustive checker in Python}\label{app:code}
+\begingroup
+\makeatletter
+\let\origprocessline\verbatim@processline
+\def\verbatim@processline{%
+  \edef\currentline{\the\verbatim@line}%
+  \ifx\currentline\@empty\vskip 2.1pt\else\origprocessline\fi}
+\makeatother
+\setlength{\topsep}{0pt}
+\setlength{\partopsep}{0pt}
+\setlength{\parskip}{0pt}
+\fontsize{9.1pt}{9.1pt}\selectfont
+\verbatiminput{bdd.py}
+\endgroup
+\input{networks.tex}
+\end{document}
