@@ -1,0 +1,11 @@
+name = "dynamic_lis"
+version = "0.1.0"
+defaultTargets = ["DynamicLIS"]
+
+[[lean_lib]]
+name = "DynamicLIS"
+
+[[lean_exe]]
+name = "RamDriver"
+root = "RamDriver"
+moreLinkArgs = ["-Wl,--threads=2"]

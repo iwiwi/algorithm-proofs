@@ -1,0 +1,939 @@
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Fully dynamic longest increasing subsequences with near-square-root update time},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\lgx}{\log_2}
+
+\newcommand{\LIS}{\operatorname{LIS}}
+\newcommand{\arx}[1]{\mbox{\href{https://arxiv.org/abs/#1}{arXiv:#1}}}
+\title{Fully dynamic longest increasing subsequences\\with near-square-root update time}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For a sequence of capacity $n$, each insertion, deletion or substitution
+at an arbitrary rank returns the exact length of a longest strictly
+increasing subsequence in deterministic worst-case time
+$O(\sqrt n\log^2 n)$ for $n\ge 2$. Preprocessing and peak
+storage take $O((n+1)\log^2(n+2))$ steps and words, respectively.
+Adding one incoming pile top to a block produces at most one extra
+outgoing top. We find that key by searching for a rank disagreement.
+Normalizing groups of interval scores lets us repair the search
+structure along a single path. A proof in Lean covers a fixed comparison
+RAM program, including the construction and replacement of the blocks.
+\end{abstract}
+
+\section{Introduction}
+A single insertion can change the best increasing subsequence ending
+at each of many later positions. Inserting a new minimum before an increasing word shifts the top at every old pile index
+yet adds just one key to the set of tops. We ask how much information must
+actually pass through each intervening block to maintain the length
+of the best subsequence in the entire sequence.
+
+Let $n\ge 0$ be a supplied capacity. Initially we are given any word
+of length at most $n$ over a linearly ordered set. At length $s$, an
+insertion at rank $i$ places a key after exactly $i$ keys, where
+$0\le i\le s<n$. A deletion or substitution removes or replaces the
+key at rank $0\le i<s$. A subsequence uses positions in increasing
+order. Its keys must increase strictly. In particular, two copies of a
+key cannot both contribute. The empty word has answer zero.
+
+\begin{theorem}\label{thm:main}
+One deterministic comparison RAM program maintains the exact length
+with the following worst-case bounds. Put $N=n+1$, $L=1+\lfloor\lgx N\rfloor$
+and $b=\max(1,\lceil\sqrt n\rceil)$.
+\[
+\begin{array}{ll}
+ \text{Initialize and report} & O(NL^2)\ \text{steps}\\
+ \text{Insert, delete or substitute and report} & O(bL^2)\ \text{steps}\\
+ \text{Read the current length} & O(1)\ \text{steps}\\
+ \text{Peak storage} & O(NL^2)\ \text{words}
+\end{array}
+\]
+The bounds hold for arbitrary legal histories, even when subsequent
+requests depend on the returned states and elapsed times.
+\end{theorem}
+
+Each key occupies one atomic field and supports copying and comparison
+in constant time. Numerical words have $O(\log(n+2))$ bits. We use
+random access, integer addition, subtraction, multiplication, halving,
+comparisons and branches. The reported object is a length. The machine
+does not output a witnessing subsequence.
+
+\subsection{Earlier bounds}
+Table~\ref{tab:history} compares update guarantees for the global
+problem. For this comparison, use the maximum sequence length allowed
+over a history. Our bounds continue to use that supplied capacity
+after deletions, even if the current length becomes much smaller.
+
+\begin{table}[ht]
+\centering\small
+\caption{Worst-case updates for exact length. Here $r$ is the LIS length.
+The first row uses a logarithm bounded below by a constant.}\label{tab:history}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Work & Time & Guarantee\\
+\midrule
+Chen, Chu and Pinsker (2013)~\cite{CCP} &
+ $O(r\log(2+n/r))$ & Output-sensitive, $r>0$\\
+Kociumaka and Seddighin (2021)~\cite{KS} &
+ $O(n^{2/3}\log^4 n)$ & Randomized\\
+Theorem~\ref{thm:main} & $O(bL^2)$ & Deterministic\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Chen, Chu and Pinsker give an insertion bound in terms of $r$ and
+describe the extension to deletions. Their separate subsequence query
+takes $O(r+\log n)$ time. Their update estimate can be linear when
+$r$ is a constant fraction of $n$. Kociumaka and Seddighin obtain a
+sublinear bound independent of $r$. Theorem~7 of the March 2021
+version of~\cite{KS} gives correctness probability at least $1-n^{-10}$
+at each step in their setting. Their block conversion gives a worst-case
+bound. With direct sequence access their analysis gives
+$O(n^{2/3}\log^3 n)$, with another logarithm for maintaining access
+under rank edits. Our bound improves the exponent in both comparisons.
+We use no independence assumption on the updates.
+
+Gawrychowski and Janczewski~\cite{GJ} obtain polylogarithmic update
+time for fixed relative approximation error. Their conditional lower
+bounds~\cite{GJlower} address weighted LIS under APSP and arbitrary
+subarray queries under OMv. Here every selected item contributes one,
+and we ask only about the whole word. The order on the keys is total.
+The theorem makes no assertion about chains in higher-dimensional
+partial orders.
+
+\head{Static ranges.}
+Monge matrices provide efficient representations of many interval
+scores~\cite{GGK}. In October 2026 Korogi~\cite{Korogi} gave a
+static positive-weight range index with $O(n\log^2 n)$ preprocessing
+and $O(\log n)$ value queries. Its method of merging ordered groups
+of endpoints motivates the construction in Section~\ref{sec:static}.
+In November 2026 di Gravina and Di Gregorio~\cite{DD} gave deterministic
+algorithms for batches of range queries. Their composition of frontiers
+is closely related to the maximization below. Their independent edit
+queries start from a fixed sequence. In the online problem every edit
+changes the input to the next one. We build our local index from the
+raw word and account for each subsequent repair.
+
+\subsection{Proof idea}
+Cut the sequence into about $\sqrt n$ consecutive blocks. At a cut
+store the tops of the piles in patience sorting~\cite{AD}. A block
+acts as a function on incoming sets of tops. We will apply this function
+to two nearby arguments, with the old result already stored.
+
+A useful distinction is between inserting a letter \emph{in} a block
+and adding one top to its \emph{input}. In the latter case the output
+can only gain one top, though it may gain a different key. For example,
+take the word $(4,2,5)$ and the two inputs in Table~\ref{tab:example}.
+The extra $3$ becomes a $4$. Searching ranks at the old input keys
+alone could miss the first disagreement.
+
+\begin{table}[ht]
+\centering\small
+\caption{An extra top through three steps. Each step replaces the least
+top at least the new letter, appending if there is none.}\label{tab:example}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Input & After $4$ & After $2$ & After $5$\\
+\midrule
+$\{1,6\}$ & $\{1,4\}$ & $\{1,2\}$ & $\{1,2,5\}$\\
+$\{1,3,6\}$ & $\{1,3,4\}$ & $\{1,2,4\}$ & $\{1,2,4,5\}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Section~\ref{sec:rank} gives the rank formula. Sections~\ref{sec:jump}--\ref{sec:repair}
+give an $O(L^2)$ repair for unchanged blocks. Section~\ref{sec:edit}
+reduces an edit to local rebuilding and such repairs.
+Sections~\ref{sec:schedule}--\ref{sec:check} cover scheduling, costs
+and verification.
+
+\section{The frontier at a cut}\label{sec:rank}
+For a finite set $T$ define $R_T(y)=|\{z\in T:z\le y\}|$ and
+$A_T(y)=|\{z\in T:z<y\}|$. A step on $x$ removes the least element
+at least $x$ if one exists, then inserts $x$. In particular a repeated
+top leaves the set unchanged. Write $P(T,W)$ for the set after scanning
+$W$ from left to right starting at $T$, and $P(W)=P(\varnothing,W)$.
+We call the set at a cut the \emph{frontier}.
+
+\begin{lemma}\label{lem:cap}
+For any downward closed set $I$, the number of tops of $P(T,W)$ in $I$
+is the optimum length restricted to $I$ in the increasing listing of
+$T$ followed by $W$.
+\end{lemma}
+\begin{proof}
+The assertion holds initially. A letter outside $I$ leaves both
+quantities unchanged. For a letter $x\in I$ and current tops $S$, the
+new count is
+\[
+ \max\{|S\cap I|, A_S(x)+1\}.
+\]
+Indeed a top in $I$ is erased exactly when the old count exceeds
+$A_S(x)$. The same recurrence holds for the optimum, by skipping $x$
+or appending it to a best chain strictly below $x$. Induction for all
+downward closed sets at once proves the claim.
+\end{proof}
+
+\begin{lemma}\label{lem:extra}
+For $S\subseteq T$ we have $P(S,W)\subseteq P(T,W)$, and
+$|P(T,W)|-|P(S,W)|\le |T|-|S|$.
+\end{lemma}
+\begin{proof}
+Any old element of the smaller set removed by a step in the larger
+set is also the successor removed in the smaller set. Both insert the
+same element. Growth of the larger set requires absence of a successor,
+so the smaller then grows as well. Iterate the two conclusions.
+\end{proof}
+
+\begin{lemma}\label{lem:filter}
+For an upper segment $H$ write $W|H$ for the filtered word.
+Then $P(W)\cap H\subseteq P(W|H)$. The inclusion persists if we
+prefix the filtered word by an arbitrary word.
+\end{lemma}
+\begin{proof}
+A step outside $H$ can only remove high tops. A step inside $H$ acts
+on the high tops independently of the others, so Lemma~\ref{lem:extra}
+preserves the inclusion. The prefix gives a starting set containing
+the empty set, and the same lemma applies again.
+\end{proof}
+
+Let $k_0<\cdots<k_{m-1}$ be the distinct keys of a block $W$.
+Write
+\[
+ L_i(y)=R_{P(W|[k_i,\infty))}(y),\qquad a_i=A_T(k_i).
+\]
+We use intervals as notation for cuts in the key order. The row
+indexed by $i$ is eligible at caps $y\ge k_i$.
+
+\begin{proposition}\label{prop:transfer}
+For every incoming frontier $T$,
+\begin{equation}\label{eq:rank}
+ R_{P(T,W)}(y)=\max\bigl(\{R_T(y)\}\cup
+                 \{a_i+L_i(y): k_i\le y\}\bigr).
+\end{equation}
+Moreover, for $i<j$ and $k_j\le y\le z$,
+\begin{equation}\label{eq:cross}
+ L_i(z)-L_i(y)\le L_j(z)-L_j(y).
+\end{equation}
+\end{proposition}
+\begin{proof}
+Use Lemma~\ref{lem:cap} with cap $y$. A chain that skips $W$ gives
+the first term. Otherwise let its first block key be $k_i$. At most
+$a_i$ earlier elements can precede it, and the block part has length
+at most $L_i(y)$. Conversely, the $a_i$ initial elements below $k_i$
+can precede any optimal chain in $W$ restricted to $[k_i,y]$, even if
+that chain begins above $k_i$. For~\eqref{eq:cross} filter row $i$
+further to obtain row $j$. Every top of row $i$ in $(y,z]$ survives
+by Lemma~\ref{lem:filter}.
+\end{proof}
+
+For two groups of rows with all left indices below all right indices,
+compare their maximum eligible scores, giving an empty maximum value
+zero. The right group wins strictly on a suffix of caps, possibly empty.
+Indeed a winning right row continues to beat every left row
+by~\eqref{eq:cross}, since every left row was already eligible.
+The offsets $a_i$ cancel from the differences between caps.
+The separate term $R_T(y)$ in~\eqref{eq:rank} can change between
+successive block keys and will be evaluated directly.
+
+
+\section{Merging profiles in one descent}\label{sec:jump}
+A profile on the alphabet is a nonnegative nondecreasing integer
+function, zero below the first key and constant between consecutive
+keys, taking its new value at the key itself. It is constant above
+the last key. With no keys we have just the zero profile.
+Store its successive increments, or \emph{jumps}, at the leaves of a
+binary tree on the keys. Bisect each list of at least two keys after
+$\lfloor m'/2\rfloor$ of its $m'$ elements. Each internal node records
+the sum of its descendants' jumps, called its mass. All profiles of a
+block use the same subdivisions. We can read a prefix sum or add a
+jump by visiting a single path, copying the path in the latter case.
+Unchanged subtrees are shared.
+
+\begin{lemma}\label{lem:merge}
+Suppose $B>A$ on a suffix of columns and nowhere else. Given aligned
+jump trees for $A,B$, the tree for $\max(A,B)$ takes $O(1+\log(m+1))$
+steps and fresh nodes to construct.
+\end{lemma}
+\begin{proof}
+At the beginning of a visited interval, $A$ still leads or ties
+immediately before the interval. Let $g$ be its lead, initially zero.
+Let $u,v$ be the two masses in the interval. We want jumps whose
+prefix sums, when added to $g$, give the maximum of $g$ plus the first
+local prefix sum and the second local prefix sum.
+
+If $v\le g+u$, then $B$ fails to win at the last column of this
+interval. Hence it fails throughout and we return the first subtree.
+At a winning leaf the required jump is $v-g$. Otherwise let $u_0,v_0$
+be the masses in the left children.
+\begin{itemize}
+\item If $v_0>g+u_0$, recurse in the left children with lead $g$
+and take the right child of $B$. The lead has changed hands by the
+midpoint, so all subsequent jumps are those of $B$.
+\item If $v_0\le g+u_0$, use the left child of $A$ and recurse in the
+right children with lead $g+u_0-v_0$. This is precisely the lead
+before that child.
+\end{itemize}
+In either case link the two returned parts, adding their masses.
+Induction proves the prefix identity. Only one child needs a recursive
+call, and only constant work is done at each level.
+\end{proof}
+
+The adjustment at the winning leaf matters for scores with arbitrary
+offsets. For instance, if the two profiles have values $(2,3,4)$
+and $(0,2,7)$, the last jump of their maximum is $4$, whereas the
+last jump of the second profile is $5$. The lead of one immediately
+before the switch accounts for the difference.
+
+\section{Compiling a block}\label{sec:static}
+We first compute the static profiles $L_i$ from $W$. Storing all their
+values separately could require a quadratic table. Instead we construct
+jump trees for possible starting positions and recover the rows by
+queries on those trees.
+
+For a prescribed first position of value $x$ followed by a suffix $V$,
+allow the empty choice as well as chains beginning at that position.
+The resulting capped score is the rank function of
+\begin{equation}\label{eq:start}
+                \{x\}\cup P(V|(x,\infty)).
+\end{equation}
+For $y<x$ the value is zero. For $y\ge x$ the start contributes one
+and its best continuation is given by Lemma~\ref{lem:cap}.
+An earlier occurrence of the same value can use every continuation
+available to a later occurrence.
+
+\begin{lemma}\label{lem:starts}
+For starts of values $x<z$, the score of the latter strictly exceeds
+the former on a suffix of caps, possibly empty.
+\end{lemma}
+\begin{proof}
+Below $z$ the latter cannot win. If $x$ occurs first, prepend that
+position to any chain from the designated $z$ position. Otherwise
+the relevant suffix is $z\,D\,x\,V$. From cap $z$ onwards the two
+starts both contribute one. For the continuations, filter
+$V|(x,\infty)$ further to values above $z$, then prefix the part of
+$D\,x$ above $z$. By Lemma~\ref{lem:filter} every old top above $z$
+survives. Thus the continuation from $z$ gains at least as much as
+that from $x$ between any two caps in the common domain.
+\end{proof}
+
+\begin{proposition}\label{prop:static}
+All $L_i$ of a length-$d$ block can be obtained in $O((d+1)L^2)$
+steps and fresh words, given the comparison dictionaries of
+Section~\ref{sec:dict}.
+\end{proposition}
+\begin{proof}
+Form the distinct alphabet by ordered insertion. Create the bisected
+tree on that alphabet and a zero jump tree. There are $O(d+1)$ nodes
+in either. In a second tree on the same keys, a leaf holds the
+profile~\eqref{eq:start} for the leftmost start with that key in the
+processed suffix, or zero if absent. Each internal node stores the
+maximum of its children's profiles.
+
+For ordered groups of starts, strict victory of the higher group is
+a suffix by Lemma~\ref{lem:starts}. Pick a winning high start and
+compare it to each low start. Absent starts have score zero and
+cannot spoil the property. Thus Lemma~\ref{lem:merge} applies. To
+gather a suffix of leaves, descend towards its first leaf and combine
+with whole right siblings where needed. The pieces remain in key
+order, so the same lemma applies to every merge.
+
+Initially all starts are absent. Scan the word from right to left.
+For a new position $x$, gather the starts strictly above $x$.
+Their maximum is the best continuation in~\eqref{eq:start}, since
+every chain with first value above $x$ remains above $x$. Add a unit
+jump at $x$, replace that leaf and rebuild its ancestors. Earlier
+occurrences dominate later ones as observed above. This proves the
+invariant after every step. Finally, gather the starts at least $k_i$
+for each $i$. Their maximum gives exactly $L_i$.
+
+Each gather or replacement uses $O(L)$ merges, each taking $O(L)$
+steps. The initial bisections use $O(L^2)$ steps per node by rank
+selection and splitting. There are $d$ scan steps and $m\le d$ final
+queries. All new nodes, including temporary versions, fit the same
+bound in words.
+\end{proof}
+
+\section{Repair after an input change}\label{sec:repair}
+The quantities $a_i$ in~\eqref{eq:rank} now come from a particular
+incoming frontier. They may all change at once. To avoid a scan, use
+a tree on the row indices and store the following profile for every
+nonempty node interval $[l,r)$:
+\begin{equation}\label{eq:normal}
+ E_{l,r}(y)=
+ \max\bigl(\{0\}\cup\{a_j-a_l+L_j(y):l\le j<r,\ k_j\le y\}\bigr).
+\end{equation}
+The subtraction uses the first row of the group, even when that row
+is not the maximizer. Each profile is nondecreasing, with jumps only
+at keys of the block alphabet.
+
+\begin{lemma}\label{lem:assemble}
+After the static construction, the normalized tree can be built in
+$O((m+1)L)$ additional steps given the rows. It supports an output
+rank query at any key in $O(L)$ steps.
+\end{lemma}
+\begin{proof}
+At leaf $l$ store $L_l$. At a split $p$ increase the right profile's
+jump at $k_p$ by $a_p-a_l\ge 0$, using two strict rank queries on the
+input. This adds the required offset exactly where the right group
+has an eligible row. Below $k_p$ the right group cannot win. Above
+or at $k_p$ the comparison is that of the two groups of original
+scores with a common baseline removed. Proposition~\ref{prop:transfer}
+and Lemma~\ref{lem:merge} give~\eqref{eq:normal} in one further path.
+There are at most $m-1$ internal nodes for $m>0$.
+
+If the minimum key is eligible, add $a_0$ to the root prefix sum
+at $y$ and take the maximum with $R_T(y)$. Otherwise use $R_T(y)$
+alone. This is~\eqref{eq:rank}, including for the empty alphabet.
+The two rank queries and one prefix sum each take $O(L)$ steps.
+\end{proof}
+
+\begin{lemma}\label{lem:repair}
+If the incoming set gains or loses a single key $x$, the normalized
+tree can be repaired in $O(L^2)$ steps and fresh words.
+\end{lemma}
+\begin{proof}
+Exactly the $a_j$ for which $x<k_j$ change, by the same signed unit.
+All differences in~\eqref{eq:normal} are unchanged on any group wholly
+on one side of that cut. At a split $p$ recurse left if $x<k_p$ and
+right otherwise. The unvisited child has a uniform shift, so its
+normalized tree stays valid. Recompute each visited ancestor from
+its two children and the new frontier by Lemma~\ref{lem:assemble}.
+The leaf needs no change. There is at most one recomputation of cost
+$O(L)$ per level, including when the cut lies outside the alphabet.
+\end{proof}
+
+\begin{proposition}\label{prop:pass}
+Given a block with its old input and output, and a new input equal
+to the old input up to adding or removing one top, we can update both
+the normalized tree and the stored output in $O(L^2)$ worst-case
+steps and fresh words.
+\end{proposition}
+\begin{proof}
+For the inputs, disagreement of closed ranks is either absent or
+exactly the upper segment starting at their one extra key. Search
+the two sets for the least key at which their ranks differ, taking
+the smaller of the two successful answers if both searches succeed.
+If neither succeeds the inputs coincide. Otherwise apply
+Lemma~\ref{lem:repair} with the recovered key.
+
+Write $O$ for the old output and $T'$ for the new input. Test
+\[
+                     R_O(y)\ne R_{P(T',W)}(y)
+\]
+using Lemma~\ref{lem:assemble}. By Lemma~\ref{lem:extra} the outputs
+are comparable with excess at most one. The predicate is therefore
+again an upper segment or empty. Search $O$, $T'$ and the block
+alphabet, ignoring unsuccessful searches. The extra top must be in
+their union, since any new output top is either an input top or a
+block key. The first true key in the union is thus the extra itself.
+Toggle its membership in $O$. If there is no such key, keep $O$.
+
+Each search uses $O(L)$ probes of cost $O(L)$ and a final selection
+of cost $O(L^2)$. There are only constantly many searches and one
+dictionary change, giving the bound.
+\end{proof}
+
+In Table~\ref{tab:example} the offsets for the alphabet $2,4,5$
+change from $(1,1,1)$ to $(1,2,2)$. The group on $4,5$ keeps its
+normalized profile. The old and new output ranks agree below $4$ and
+differ from $4$ onwards. The alphabet search finds $4$ although
+neither incoming set contains it.
+
+
+\section{Editing a chain of blocks}\label{sec:edit}
+\subsection{The ordered dictionaries}\label{sec:dict}
+We give the details of the tree operations to make the cost of a
+probe explicit. A dictionary is an immutable binary tree with one
+key per leaf, read in increasing order. A node records its weight
+(number of leaves), length and last key. The two nonempty children
+of each fork have weights within a factor of three. An empty tree
+is represented separately.
+
+\begin{lemma}\label{lem:dict}
+For dictionaries of polynomial size in $N$, joining two ordered
+pieces takes $O(L)$ steps. Splitting by rank, selecting by rank and
+changing one key each take $O(L^2)$ steps. Counting a prefix with
+a monotone membership test of cost $t$ takes $O((t+1)L)$ steps.
+The same bounds apply to fresh words.
+\end{lemma}
+\begin{proof}
+A child has weight at most three quarters of the parent weight.
+Consequently $1+\lfloor\lgx s^3\rfloor$ decreases at each descent
+from weight $s>1$, since $(3/4)^3<1/2$.
+
+For a join with an empty tree, return the other tree. Link directly
+if the ratio permits. Otherwise recursively join the inner child of
+the heavy input with the small input, then rebalance with the outer
+child. If the two original heavy-side children weigh $p,q$, with
+$q$ inner, and the small input weighs $s$, we have $3s<p+q$,
+$q\le3p$ and $p\le3q$. Thus
+\[
+            3(q+s)\le13p,\qquad 3p\le13(q+s).
+\]
+If a rotation is needed, let $a=y+x$ be the heavier weight after
+recursion, with $y$ outer and $x$ inner, and let $c$ be its sibling's
+weight. We have $3c<a\le13c/3$. Reflect the following constructions
+as needed to preserve the order.
+\begin{itemize}
+\item For $x<2y$, group $x$ with $c$, then link to $y$.
+Here $x\ge a/4>3c/4$, $x<2a/3\le26c/9$, $y>a/3>c$
+and $y\le3x$. Both forks have ratio at most three.
+\item For $x\ge2y$, split $x$ at its root. Both pieces, $y$ and $c$
+are in $[x/4,3x/4]$. Indeed $2y\le x\le3y$ and
+$2c<x\le13c/4$. Pair consecutive pieces, then link the two results.
+Each pair has ratio at most three, as do the sums.
+\end{itemize}
+Updating the summaries takes constant work per changed fork. The sum
+of the two input depth bounds drops in the recursive call. A split
+descends one path and makes at most one join per level. Selection
+and a splice use a constant number of splits and joins.
+
+For a prefix count, test the last key in the left child. If it passes,
+include that child's size and descend right. Otherwise descend left.
+At a leaf test its key. This proves the last estimate.
+\end{proof}
+
+Closed and strict ranks have constant-cost membership tests, using
+the order in opposite directions. To find the first rank disagreement,
+count the prefix of agreements and select the next key if present.
+The proof of Proposition~\ref{prop:pass} uses monotonicity only on
+the pairs of frontiers there specified.
+
+\subsection{Two comparable changes}
+Each slot stores a word $W_j$ with its length, alphabet dictionary,
+profile axis, normalized tree and output dictionary. The words of
+the $q$ slots concatenate to the live word. Put $T_0=\varnothing$
+and require
+\[
+                  T_j=P(T_{j-1},W_j)\qquad(1\le j\le q).
+\]
+Each normalized tree must use its actual incoming $T_{j-1}$. Empty
+slots pass the frontier unchanged. Cache $|T_q|$, which is exact by
+Lemma~\ref{lem:cap}. Building a length-$d$ slot from any incoming
+root costs $O((d+1)L^2)$ by the static construction and a forward
+scan to obtain the output. Each letter in the scan needs two ranks
+and a splice, replacing the successor or appending the new top.
+
+\begin{lemma}\label{lem:edit}
+One rank edit to a chain with $q\ge1$ slots of maximum length $m'$
+preserves the number of slots and increases each length by at most
+one. It restores the frontier invariant and returns the new optimum
+in $O((q+m'+1)L^2)$ steps and fresh words.
+\end{lemma}
+\begin{proof}
+Locate the slot by subtracting lengths. For insertion stop at the
+first slot whose length is at least the remaining rank. For deletion
+the inequality is strict. Thus a boundary insertion goes to the
+left, and a deletion skips empty slots.
+
+For a single insertion or deletion the two versions of the changed
+slot have words $UV$ and $UxV$. Let $T$ be their common input,
+$D=P(T,U)$ and $C_0$ the result of removing the least member of
+$D$ at least $x$, if present. Just before the suffix $V$ the sets
+are $D$ and $C_0\cup\{x\}$. Both contain $C_0$, with excess at most
+one, even when an equal key was displaced. By Lemma~\ref{lem:extra}
+both outputs contain
+\[
+                             M_0=P(C_0,V)
+\]
+with excess at most one.
+
+Compute $M_0$ by local replay and rebuild the edited block. First
+change the input of the remaining chain from the old output to
+$M_0$, then change it from $M_0$ to the new output. In each pass
+use Proposition~\ref{prop:pass} in sequence. At the next slot the
+old and new inputs again satisfy the one-extra condition by
+Lemma~\ref{lem:extra}. Induction restores the invariant for the
+entire remaining chain. The intermediate frontier need not arise
+from an actual rank edit.
+
+A substitution performs a deletion followed by an insertion at
+the same rank before any rebuilding step. They can affect different
+slots, but only the insertion can increase a slot length. The
+intermediate word is shorter. Reading the last output size takes at
+most a scan of the headers, already within the bound.
+\end{proof}
+
+\section{Two generations}\label{sec:schedule}
+A permanently fixed partition would permit repeated insertions in one
+slot. Instead we maintain a second chain in a disjoint allocation
+region. It represents a growing prefix of the \emph{current} word.
+This allows us to retire a whole generation of persistent nodes in
+constant time without finding the last user of each node.
+
+At age $0\le i<b$, the live chain represents the entire word $w$,
+and the second chain, called the shadow, represents a prefix $p$.
+Both satisfy the frontier invariant from the empty input. We require
+\begin{equation}\label{eq:age}
+\begin{array}{lcc}
+ &\text{slots}&\text{maximum length}\\
+ \text{live}&b&3b+i\\
+ \text{shadow}&i&2b+i
+\end{array}
+\qquad w=pv,\qquad |v|\le(b-i)b .
+\end{equation}
+The live header holds the answer, the parameter $b$, the age and
+the slot root. At initialization build $b$ consecutive chunks of at
+most $b$ letters, padding with empty slots. Since $n\le b^2$, this
+gives~\eqref{eq:age} with $i=0$ and an empty shadow.
+
+\begin{lemma}\label{lem:round}
+One request preserves~\eqref{eq:age} at the next age modulo $b$,
+uses $O(bL^2)$ steps and fresh words, and leaves the live answer exact.
+\end{lemma}
+\begin{proof}
+First scan the shadow headers and apply the edit there exactly when
+its rank is strictly less than $|p|$. An insertion at the endpoint
+belongs to the uncopied suffix. If the rank is inside, the suffix
+is unchanged. Otherwise the old prefix remains valid and the suffix
+grows by at most one. This covers all three kinds of edit, and the
+empty shadow never receives an edit. Let $k$ be the updated prefix
+length.
+
+Apply the edit to the live chain. Update its header and take up to
+$2b$ letters starting at rank $k$ in the edited word. Transfer the
+letters in order to a reversed list in the shadow region, one letter
+per step. Reverse that list and append a newly built slot to the
+shadow, even if the list is empty. Use the last shadow output as
+input to this slot. The remaining length is at most
+\[
+              \max(0,(b-i)b+1-2b)\le(b-i-1)b .
+\]
+Each old slot has grown by at most one by Lemma~\ref{lem:edit}.
+The new one has length at most $2b$. At the end of the $b$th round
+the shadow therefore covers the whole word in $b$ slots of length
+at most $3b$. Form its live header with a fresh answer and age zero.
+Exchange the roles of the regions and reset the retired region.
+Otherwise keep the updated live chain and the extended shadow.
+
+Only key atoms and scalar fields pass between regions. No retained
+tree points into the retired region. Extracting the letters skips
+whole slots by length, traverses at most one initial partial slot
+to reach $k$, then visits at most $2b$ letters plus the remaining
+headers. The scans, transfer and header operations cost $O(b)$.
+Lemma~\ref{lem:edit} and the one new slot give the claimed total,
+also when $b=1$.
+\end{proof}
+
+
+\section{A fixed program and its resources}\label{sec:ram}
+We describe the accounting in some detail because persistent trees
+can retain old versions even when the logical data are small.
+
+\subsection{Instructions and storage}
+A reference is a tagged integer, key or local address. A pair occupies
+two words, each a reference. Each bank consists of an indexed array of
+pairs, a root and a count of used pairs. Allocation writes the next
+pair and advances the count. Ordinary writes preserve the previous
+allocated prefix. Resetting a bank drops its root and sets its count
+to zero. The unused cells continue to occupy space.
+
+The machine has a fixed controller, a read-only array of instructions,
+a forward input tape and a stack. An instruction consists of a tag
+and at most three numerical addresses. The program table contains
+the images of a zero instruction, bootstrap and the three calls in
+Lemma~\ref{lem:round}. It is independent of both the capacity and the
+key type. A program counter selects a single instruction. The
+processor evaluates a primitive, sequences two computations, constructs
+a pair, branches, binds a recursive body or invokes it. Returning
+handles one stack frame. A primitive copies a reference, takes a
+projection, tests a tag, supplies zero or one, performs one of the
+integer operations of Section~1 or compares two key atoms by $<$.
+No primitive inspects a variable-length tree.
+
+The transition count charges one for a primitive, two in addition
+to the executed subcomputations for sequencing or branching, three
+for pair formation besides its two operands, and one each for binding
+and invoking a recursive body. These are instruction descents and
+stack returns. An input step reads at most one key. A controller step
+can do a bounded number of register operations and indexed accesses.
+For instance, preparing the live call writes four pairs. The packet
+carrying the new letters is a list, and every transfer of a letter
+is charged separately. The live header makes a length query one
+indexed pair read followed by a projection.
+
+The implementation first proves runs on logical pairs. An address
+represents a pair if it belongs to the allocated prefix and its
+fields represent the two components. A new allocation preserves
+all earlier representations in that bank. Induction on an instruction
+execution therefore gives the same return value and time on references,
+including the two evaluations sharing an input in pair formation.
+Next, replacing an abstract heap by an array with a count preserves
+reads and writes at these indices. Finally give each instruction
+node the address of its first occurrence in the fixed image. Fetching
+there gives its encoding, so an induction on transitions identifies
+numerical execution with the tree program, including the stack of
+saved addresses. Only the numerical program runs on the input.
+
+\subsection{Time and allocation bounds}
+Write $\ell(u)=1+\lfloor\lgx(u+1)\rfloor$, so $L=\ell(n)$.
+The controller tests successive integers from one until $b^2\ge n$.
+For $b>1$ we have $(b-1)^2<n$ and $b\le2(b-1)$, hence $b^2\le4N$,
+also true for $b=1$. Set
+\[
+             M=16(b+1)^2,\qquad D=\ell(M),\qquad S=NL^2.
+\]
+Then $M\le256N$ and $D\le10L$. In particular the logarithmic tree
+bounds used above apply throughout. The numerical proofs allow
+$3(b^2+2)\le M$ and $4b+1\le M$ for intermediate weights and slot sizes.
+They bound the jump sums and arithmetic results at each program call.
+
+To see the orders of growth directly, after loading the raw keys the
+bootstrap constructs $b$ slots at cost $O((b+1)L^2)$ each. A request
+changes at most two slots per chain by local rebuilding, performs at
+most four passes per chain of at most $b$ slots each, and builds one
+additional shadow slot. The other traversals in Lemma~\ref{lem:round}
+are linear in $b$. Thus initialization after provisioning takes
+$O(b^2L^2)$ steps and one request takes $O(bL^2)$ steps. The constants
+in the following accounting are the conservative ones used by the
+formal program.
+
+\begin{table}[ht]
+\centering\small
+\caption{Instruction budgets obtained by expanding the program calls.
+A block of length $d$ uses $d+1$ times the second entry.}\label{tab:cost}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Routine & Upper budget\\
+\midrule
+Change one dictionary key & $178+11004D+27108D^2$\\
+Build a block, per unit & $3307+29477D+136340D^2$\\
+One unchanged slot on one pass & $1207+25339D+210004D^2$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Let $P_0$ be the initialization budget starting at the search for $b$,
+and $U$ the request budget. Table~\ref{tab:cost} uses the instruction
+counts above. In the proof, the boot call is supplemented by
+$b^2+b+2$ steps for selection, loading and control. The three edit
+calls are supplemented by $2b+10$ for communication and control.
+Expanding the budgets gives
+\begin{align*}
+ P_0={}&126+(3500+29477D+136340D^2)b\\
+       &+(3394+29477D+136340D^2)b^2,\\
+ U={}&32860+309309D+1335492D^2\\
+     &+(68756+828400D+4240984D^2)b.
+\end{align*}
+Using $D,b\ge1$ gives $P_0\le338654D^2b^2$ and $U\le6815801D^2b$.
+Consequently
+\[
+ G=P_0+bU\le7154455D^2b^2\le3\,000\,000\,000S,
+ \qquad U\le700\,000\,000L^2 b .
+\]
+
+At age $i$, the live and shadow banks have used at most $G+iU$ and
+$iU$ pairs, respectively. To prove this, each processor step allocates
+at most one pair. For the controller also count the writes for call
+arguments and the transfer. The boot bound covers the input list,
+and the per-request bound covers at most $U$ additional pairs in
+\emph{each} bank. On promotion the new live bank has used at most
+$bU\le G$ pairs, and the other count resets. This proves the
+induction, including old roots and all temporary allocations. In
+particular the two counts between requests are bounded by $2G$ and
+$G$.
+
+\subsection{Peak space and cold start}
+Allow 48 controller words, six processor words, five per stack frame
+and two per used pair. Include the unconsumed input, which is exhausted
+before the first processor call. The active count increases by at most
+20 words on a transition. Indeed a processor step pushes at most one
+frame or allocates a pair, and a dispatch can add at most four pairs
+and launch the six-word processor. The other transitions satisfy the
+same bound. At the start of loading or an edit this count is at most
+$48+6G+n$. At any intervening time it is therefore at most
+\[
+                 48+6G+n+20G\le A=80\,000\,000\,000S .
+\]
+Provision each bank with $A$ \emph{pairs}. The slack makes the
+preceding active-count bound more than sufficient for every write.
+Formally the array simulation also allows a write that extends a
+shorter array. Starting with full arrays, the active bound after
+each batch of writes places the last write within the reserved range,
+so that branch is never used. A reset leaves the array length
+unchanged. All program reads of pointers address the active prefix.
+In a retired part the old address fields still fit the array bound.
+
+The numerical machine counts both array lengths in full together
+with the stack, tape, registers and code. Even counting the active
+pairs twice gives an upper bound of $5A+4R$ words, where $R$ is the
+constant number of ROM instructions. The input tape and stack use
+only sequential operations, implementable by moving cursors.
+
+The cold start begins with power one. Double until the power exceeds
+$n+1$, obtaining $L$ increments. Compute $A$ and write one zero pair
+in each of the two ranges at each successive index. These writes
+initialize the reserved arrays without copying their preceding
+prefixes. Including the two changes of phase, the setup lasts
+$(L+1)+(A+1)$ steps. The program then selects $b$, loads the keys
+into a reversed list, restores their order and invokes the block
+construction. This accounts for the entire initial reservation even
+on an empty input.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The initial packing and Lemma~\ref{lem:round} give the invariant and
+Lemma~\ref{lem:cap} gives the reported length. Put
+$C=500\,000\,000\,000+4R$. The initialization time and peak word
+count are each at most $CS$, and every request including its reply
+takes at most $CL^2b$ steps. Moreover
+\[
+                  CS\le C N^3 < 2^{\ell(C)+3L}.
+\]
+The processor uses integer magnitudes at most $M$. Setup uses powers
+at most $2N$, the square test at most $b^2$, and intermediate products
+at most $A$ when forming the reservation. These numbers, the counters
+and all addresses fit the displayed width with a constant number
+of additional sign and tag bits. All choices of future legal requests
+preserve the invariant. The program has no random choices, so every
+finite prefix of an adaptive history satisfies the same conclusions.
+\end{proof}
+
+\section{Formal verification and scope}\label{sec:check}
+The main declaration is
+\file{DynamicLIS.Square.RAM.exact_dynamic_lis} in
+\file{DynamicLIS/RamMain.lean}. It selects one valid numerical
+layout and one constant before quantifying over capacities. For each
+capacity the same $b$ works for every linearly ordered key type with
+decidable comparisons. The output specification requires an attained
+length and an upper bound on every strictly increasing sublist.
+
+\begin{table}[ht]
+\centering\small
+\caption{Selected files under \file{lean/DynamicLIS/}.}\label{tab:lean}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Files & Checked step\\
+\midrule
+\file{Spec}, \file{Optimal}, \file{Inclusion}, \file{Monge} & Objective and frontier identities\\
+\file{Splice}, \file{FastTree}, \file{Repath} & Merge, normalization and repair\\
+\file{MeasuredJoin}, \file{MeasuredSplit} & Coded dictionary operations\\
+\file{SquareMake}, \file{SquareForwardCell} & Build and pass programs\\
+\file{SquareRound}, \file{SquareReal} & Scheduling and retirement\\
+\file{SquarePolynomial}, \file{SquareBudget} & Instruction budgets\\
+\file{RamTrail}, \file{RamAccess}, \file{RamRetired} & Setup, access and stale words\\
+\file{RamNumeric}, \file{RamLower}, \file{RamMain} & Program counters and online theorem\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The predicate \file{Costed} requires a first completion to exist.
+Every such completion must be within budget, satisfy its postcondition
+and have an audited machine state at every prefix through completion.
+The state includes both banks, their unused parts and the stack.
+A read is certified by the address of the header and its actual first
+field. A policy of any finite depth can stop or submit a legal edit,
+then choose its continuation from the time and returned storage.
+It can also use the time and state of initialization. The client may
+observe the state but cannot change it except by legal requests.
+The client's own storage is outside the bound.
+
+\head{Reproduction.}
+In the directory \file{lean/}, run \file{bash verify.sh --fresh}
+with the pinned Lean toolchain. The project uses Lean core and Std.
+The check prints the main type and audits the axioms, then replays
+the main proof with the kernel. The allowed axioms are propositional
+extensionality, classical choice and soundness of quotients.
+The bounds count transitions and words of the specified RAM. They
+give no guarantee on wall time, compiler optimizations or garbage
+collection in the native Lean runtime.
+
+\head{Independent tests.}
+The optional executable tests compare the RAM with the quadratic
+dynamic program that scores a position by one plus the largest score
+at a strictly smaller earlier key, using zero for an empty maximum.
+They also reconstruct the two partitions from the raw stored words.
+On 320 histories with 10,996 edits, all 11,316 answers agreed, including
+3,827 promotions. A second run used fixed arrays sized from the peak
+observed in each history. It and the tree-code run reproduced the
+answers, used counts and step counts.
+
+The constants are too large for practical allocation. Even at
+capacity zero the formal program provisions 80 billion pairs per
+bank. The tests start at the search for $b$ with smaller zeroed
+arrays. The proof covers cold initialization separately and proves
+that equal initial heap views on admissible array backings give
+the same active execution views and timing. The measurements are
+independent checks. No test output or native evaluation is used
+as a proof premise.
+
+\begin{thebibliography}{9}
+\bibitem{AD}
+D. Aldous and P. Diaconis.
+\href{https://www.stat.berkeley.edu/~aldous/Papers/me86.pdf}{Longest
+increasing subsequences: From patience sorting to the Baik--Deift--Johansson theorem}.
+\emph{Bull. Amer. Math. Soc.} 36 (1999), 413--432.
+
+\bibitem{CCP}
+A. Chen, T. Chu and N. Pinsker.
+The dynamic longest increasing subsequence problem.
+\arx{1309.7724v4}, 15 December 2013.
+
+\bibitem{DD}
+F. di Gravina and F. D. Di Gregorio.
+Deterministic algorithms for range LIS and its relatives.
+\arx{2611.40031}, 29 November 2026.
+
+\bibitem{GGK}
+P. Gawrychowski, E. Gorbachev and T. Kociumaka.
+Core-sparse Monge matrix multiplication: Improved algorithm and applications.
+\arx{2408.04613v2}, 7 July 2025.
+
+\bibitem{GJ}
+P. Gawrychowski and W. Janczewski.
+Fully dynamic approximation of LIS in polylogarithmic time.
+\arx{2011.09761v2}, 3 December 2020.
+
+\bibitem{GJlower}
+P. Gawrychowski and W. Janczewski.
+Conditional lower bounds for variants of dynamic LIS.
+\arx{2102.11797}, 23 February 2021.
+
+\bibitem{KS}
+T. Kociumaka and S. Seddighin.
+Improved dynamic algorithms for longest increasing subsequence.
+\emph{STOC}, 2021. \arx{2011.10874v2}, 9 March 2021.
+
+\bibitem{Korogi}
+K. Korogi.
+Near-linear preprocessing for range weighted longest increasing
+subsequence queries. \arx{2610.20983}, 14 October 2026.
+\end{thebibliography}
+\end{document}
