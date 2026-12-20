@@ -1,0 +1,10 @@
+name = "coord"
+version = "1.0.0"
+defaultTargets = ["Coord"]
+moreLeanArgs = ["-M", "3400"]
+
+[[lean_lib]]
+name = "Coord"
+
+[[lean_lib]]
+name = "Challenge"

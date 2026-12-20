@@ -1,0 +1,98 @@
+version: v0.4
+
+project:
+  name: An improved lower bound on the size of sorting networks
+  description: >-
+    Every sorting network on n inputs, for n ≥ 1, uses at least
+    1.4225 n log₂ n − O(n) comparators, with no restriction on depth.
+    At every sufficiently large width, every such network has a binary
+    input on which at least 1.4225 n comparators see different bits.
+    The proof coordinates promises about the outputs of future gates,
+    uses a common product measure for the resulting run, and charges a
+    comparator only at the first bit that separates its two keys. A sorter
+    need only be correct on binary inputs. Either orientation is allowed.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS, math.CO]
+  msc2020: [68P10]
+
+sources:
+  - title: An improved lower bound on the size of sorting networks
+    type: paper
+    relationship: formalizes
+    location: >-
+      04-Improved-lower-bound-on-the-size-of-sorting-networks/paper/main.pdf in the same revision,
+      Theorem 1.1 (linear remainder) and the large-width consequence
+      of Theorem 1.2
+    contributors:
+      - name: "Takuya Akiba"
+        role: Problem proposer and project maintainer
+    note: >-
+      The proof and manuscript were developed in the same project.
+      The two statements use a fixed coefficient of 569/400.
+  - title: A 1.4 n log₂ n lower bound for sorting networks through deferred comparator outputs
+    type: paper
+    authors: [Anton Totomanov]
+    id: https://hexagonmath.org/2612.02378v2
+    relationship: adapts
+    note: >-
+      We adapt the deferred-output method, the spline and the change of
+      measure. Shared coordinates, response functions and further kinds
+      of promises give a higher coefficient.
+  - title: Lower bounds for sorting networks
+    type: paper
+    authors: [Nabil Kahalé, Tom Leighton, Yuan Ma, C. Greg Plaxton, Torsten Suel, Endre Szemerédi]
+    id: https://doi.org/10.1145/225058.225178
+    relationship: background
+    note: >-
+      The size argument uses the principle of separating keys by their
+      first unequal bit, implemented by pruning a binary run.
+
+related_formalizations:
+  - id: https://github.com/sortforge/sortforge/tree/bcede3c534afaa8d2ba72cc9ba6fb08fbc5594ea/proofs
+    relationship: adapts
+    note: >-
+      Portions of the MIT-licensed Lean development of Anton Totomanov
+      are included in source form. They supply the model, the pruning
+      method, spline machinery, estimates on finite product spaces and
+      parts of the reduction. The numerical certificates and construction
+      of coordinated runs are specific to the new argument. See THIRD_PARTY.md.
+
+status:
+  scope: >-
+    Comparator checks Coordinated.lower_bound and
+    Coordinated.many_disagreements. One constant works for all n, m with
+    2^m ≤ n and all qualifying networks. The list is fixed before all
+    inputs. Equal ports give a charged identity. No statement about
+    optimality or particular small widths is made.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4, Lake, Comparator, kernel replays and exact rational verification in Python
+      prompting_notes: >-
+        Improve the size lower bound and verify the single-run argument in Lean.
+
+fidelity:
+  divergences: >-
+    Taking m to be the floor of log₂ n changes the size bound by a
+    linear term. The Boolean model suffices for a lower bound over
+    arbitrary ordered keys. Fixed parameter choices and conservative
+    rounding give 1.4225 directly. The sharper asymptotic coefficient
+    1.42260 with a larger remainder is a paper result outside these
+    formal statements. The separate Python program is optional.
+
+review:
+  status: self-assessed
+  notes: >-
+    The statements, proof dependencies and kernel replays were checked
+    locally during development. Two intentional holes in the separate
+    Challenge are excluded from the proof counts.

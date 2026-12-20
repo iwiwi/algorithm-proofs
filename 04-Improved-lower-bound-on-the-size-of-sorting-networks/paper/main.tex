@@ -1,0 +1,1265 @@
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={An improved lower bound on the size of sorting networks},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\lgx}{\log_2}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\bits}{\{0,1\}}
+
+\title{An improved lower bound on the size of sorting networks}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\newcommand{\lo}{P^-}
+\newcommand{\hi}{P^+}
+\newcommand{\book}{\mathcal B}
+\newcommand{\cred}{\pi}
+\newcommand{\pool}{Y}
+\newcommand{\tri}{\{H,T,R\}}
+\newcommand{\eps}{\varepsilon}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every sorting network on $n$ inputs uses at least
+$1.4225\,n\lgx n-O(n)$ comparators. We construct a binary input on
+which at least $1.42260\,n-O(n/(\ln n)^{1/3})$ gates compare unlike bits.
+When an output is left undecided, we can look ahead to the gate that
+will constrain it. A graph of these future contacts allows several
+promises to use one random bit. A second coordination step limits the
+probability of a union of two guards. We give finite rules that work
+even if the other input at a gate already depends on those bits.
+An exact integer calculation verifies the local inequalities.
+A separate Lean proof gives the size bound with linear remainder.
+\end{abstract}
+
+\section{Introduction}
+
+In a sorting network each comparison must be scheduled before any
+values are known. How much does this cost? There are at least
+$\lgx(n!)$ comparisons by counting permutations. On the other hand,
+Ajtai, Koml\'os and Szemer\'edi~\cite{AKS} showed in 1983 that
+$O(n\lgx n)$ suffice. We study the constant in this gap.
+
+On wires $1,\ldots,n$ a gate $(i,j)$, $i<j$, sends the smaller value to
+$i$ and the larger to $j$. A network is a finite list of such gates.
+It sorts if every input from a totally ordered set gives nondecreasing
+outputs. Equivalently it suffices to sort binary inputs, since
+thresholding commutes with a gate and can separate the values in any
+inversion. Denote the minimum length of a sorter by $S(n)$, with no
+restriction on depth.
+
+\begin{theorem}\label{th:main}
+There is an absolute constant $C$ such that for every $n\ge1$,
+\[
+                 S(n)\ge \frac{569}{400}\,n\lgx n-Cn.
+\]
+More precisely, as $n\to\infty$,
+$S(n)\ge1.42260\,n\lgx n-O(n(\ln n)^{2/3})$.
+\end{theorem}
+
+Kahal\'e, Leighton, Ma, Plaxton, Suel and Szemer\'edi~\cite{KL}
+showed in 1995 how to use a single binary input with many comparisons
+of unlike bits. They obtained a constant strictly above one.
+In December 2026 Totomanov~\cite{Tot} obtained $1.4$ by deferring the
+choices of some comparator outputs. In that method a promised bit is
+only required to dominate an already specified bit, called its guard,
+or to satisfy the reflected constraint. One can choose it much later.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lower bound & Coefficient of $n\lgx n$ & Subtracted error\\
+\midrule
+Counting & 1 & $O(n)$\\
+Kahal\'e et al.\ (1995) & 1.12 & $o(n\lgx n)$\\
+Totomanov (2026) & 1.4 & $O(n)$\\
+Theorem~\ref{th:main} & 1.4225 & $O(n)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Consider two high outputs that will be compared with each other.
+If both guards equal one, the smaller output must be one. If either
+guard equals one, the larger must be one. It helps to make the guards
+overlap, but each guard is also constrained by the gate that created it.
+We decide in advance which promises will meet. Some of them can share
+one fair bit down a path. We cut long paths so that a change in the
+law of one bit has bounded cost. A further link between two paths
+provides a second saving. The new rules also allow a promise with an
+arbitrary guard to survive a second comparison. These changes avoid
+the particular restrictions behind the ceiling in \cite[Sec.~8]{Tot}.
+
+\subsection{Proof roadmap}
+
+For a binary word $x$ let $c(N,x)$ be the number of gates of $N$ whose
+two entering bits differ, in either order. Our main step is the following.
+
+\begin{theorem}\label{th:pass}
+Put $V=7113/5000=1.42260$. For every sorter $N$ on $n\ge2$ wires
+there exists a word $x\in\bits^n$ with
+\[
+                c(N,x)\ge Vn-O\bigl(n(\ln n)^{-1/3}\bigr).
+\]
+The implicit constant is uniform in $N$. This holds also for gates
+with either assignment of the minimum port and for fixed permutations
+between gates.
+\end{theorem}
+
+We first derive Theorem~\ref{th:main} from this statement. Sections
+\ref{sec:ledger}--\ref{sec:plan} describe how to account for a partial
+run and plan the shared bits. Section~\ref{sec:response} handles the
+resulting dependencies. Sections~\ref{sec:rules}--\ref{sec:number}
+give all local rules and the finite verification. Sections
+\ref{sec:conc}--\ref{sec:assemble} turn them into one input by a
+small change of the product measure. The accounting framework, the
+basic potential and the concentration method follow Totomanov.
+We include the arguments since the new rules use the same coordinate
+at several, possibly widely separated, gates.
+
+\begin{proof}[Proof of Theorem~\ref{th:main} given Theorem~\ref{th:pass}]
+Give every key $m=\lfloor\lgx n\rfloor$ bits. Fix them successively
+from most to least significant. After $j$ bits, distinct prefixes
+have fixed routing at each comparison between them. A gate between
+equal prefixes gives that prefix at both exits. Thus, even before any
+suffix is chosen, each wire at each stage has a known prefix.
+Contract the distinct-prefix gates along their fixed routes. For
+each prefix, the remaining gates on its keys form a sorting network
+in the generality of Theorem~\ref{th:pass}. Indeed the full output is
+sorted for every choice of suffixes, including those with just the
+next bit variable. Within each group choose that bit using the theorem.
+A disagreement charges a gate only at the first bit that separates
+its two keys. Once separated, the keys have different prefixes in
+all subsequent rounds.
+
+Let $v=569/400$. Since $V-v=1/10000$, a fixed $n_0$ suffices to
+guarantee $v$ disagreements per key in groups of size at least $n_0$.
+The others contain at most $n_0 2^j$ keys at stage $j$. Hence
+\[
+ |N|\ \ge\ v\bigl(mn-n_0(2^m-1)\bigr)
+       \ \ge\ vn\lgx n-v(1+n_0)n .
+\]
+For the other estimate put $r=m-j$. Groups smaller than $2^{r/2}$
+contain at most $n2^{-r/2}$ keys in all. On larger groups the sum
+of the errors is $O(nr^{-1/3})$. Sum over $1\le r\le m$.
+\end{proof}
+
+\section{A run with undecided outputs}\label{sec:ledger}
+
+The random choices are independent coordinates on finite ordered
+sets. Their specified distributions constitute the \emph{nominal law}.
+A threshold $T_b$ is one on an upper segment of nominal probability
+$b$. Thresholds on one coordinate are nested in the order of their
+subscripts. A fresh coordinate has not been used in any earlier bit
+function or reserved for any other purpose. We will need only a
+fixed finite set of thresholds.
+
+All settled bits and guards will be increasing functions of the
+coordinates, meaning nondecreasing in each. Under any product law
+two such bits with means $p,q$ have joint probability $r$ in
+\begin{equation}\label{eq:assoc}
+                       pq\le r\le\min(p,q).
+\end{equation}
+For one coordinate, twice the covariance is the expectation of the
+product of the two differences on independent copies. This is
+nonnegative. For several coordinates condition on the last one and
+apply induction to the conditional covariance and the one-coordinate
+result to the conditional means.
+
+Use a nonnegative concave polygon $h$ on $[0,1]$, symmetric about
+$1/2$, zero at the endpoints, with slopes of magnitude at most 64.
+In the range \eqref{eq:assoc} it satisfies
+\begin{equation}\label{eq:pool}
+ h(p)+h(q)\le p+q-2r+h(r)+h(p+q-r).
+\end{equation}
+Section~\ref{sec:number} specifies and verifies this polygon.
+A settled bit of probability $p$ has credit $h(p)$ and belongs to
+the \emph{pool}. Thus \eqref{eq:pool} pays for comparing any two
+settled bits, since the two output probabilities are $r,p+q-r$.
+
+\subsection{The invariant}
+
+A wire may instead be a fresh, untouched input $F$, one endpoint of
+an ordered pair $P=(l,u)$ with $l\le u$, or a promise. The pair
+endpoints are denoted by $\lo,\hi$. A high promise of degree $d$ has
+a bit $z$ still to be chosen subject to $z\ge J$, with $J$ its guard.
+It has an unbooked amount $U=dz$. The low version requires $z\le J$
+and has $U=d(1-z)$. Reflect any rule by complementing bits, reversing
+all coordinate orders, and interchanging minimum and maximum.
+Apply the rule in this presentation, then return to physical order.
+Increasing bits stay increasing. All biases and credits for low
+promises below are specified in the high presentation. A fresh input
+has $U=0$ and credit $V$. A pair has $U=u-l$ and total credit $2V$.
+Settled bits have $U=0$.
+
+At a gate consuming bits $a,b$ record
+\begin{equation}\label{eq:book}
+          \book=|a-b|+\sum_{\rm old} U-\sum_{\rm new} U .
+\end{equation}
+Include the partner of any pair touched by the gate, even though
+this partner is on a third or fourth wire. All unmentioned wires
+pass through unchanged. When a pair meets itself, just route it in
+order and record zero, discarding its nonnegative disagreement.
+
+\begin{lemma}[Simultaneous extension]\label{le:ext}
+Suppose each rule takes every legal joint assignment at the new
+boundary back to a legal assignment at the old boundary giving the
+prescribed new one. Suppose also that \eqref{eq:book} is independent
+of all choices still open, with the stated exception for pair routing.
+For each seed vector and every legal assignment at any boundary
+there is a single input realizing that assignment, with disagreement
+count so far at least the sum of the bookings plus the current sum
+of the $U$'s.
+\end{lemma}
+
+\begin{proof}
+The initial boundary is completely free. Given an assignment after
+one more gate, use the local extension, then the induction hypothesis
+on that entire old boundary. Adding the actual disagreement gives
+the assertion by \eqref{eq:book}. At a pair routing the sum of the
+$U$'s is unchanged. This proof allows the earlier input values to be
+nonmonotone functions of the seeds.
+\end{proof}
+
+Write $\cred$ for credit. Our numerical requirement for ordinary gates is
+\begin{equation}\label{eq:credit}
+            \E\book+\sum_{\rm new}\cred\ \ge\ \sum_{\rm old}\cred .
+\end{equation}
+For this local test the finitely many designated coordinates of the
+rule have their nominal laws. Other coordinates have arbitrary
+independent laws. The later change of measure will use one common
+law to add up the inequalities.
+
+\subsection{Prices of promises}\label{sec:prices}
+
+The five \emph{simple} types use the table below. Here $p$ is the
+nominal probability of the guard in its high presentation.
+The last three columns specify choices at settlement.
+\begin{center}
+\begin{tabular}{@{}ccrrrrr@{}}
+\toprule
+Type & $d$ & $p$ & $\cred$ & $t$ & $\alpha$ & $\beta$\\
+\midrule
+$H$ & 1 & .467 & 1.92271 & .750 & .256 & .475\\
+$T$ & 1 & .533 & 1.92255 & .767 & --- & ---\\
+$R$ & 1 & .533 & 1.89200 & .767 & .284 & .378\\
+$C$ & 2 & .533 & 2.58310 & .832 & .256 & .558\\
+$K$ & 3 & .750 & 3.33548 & .900 & .270 & .420\\
+\bottomrule
+\end{tabular}
+\end{center}
+All terminating decimals are exact. Write $g=.467$ and $s=.533=1-g$.
+A simple guard uses at most three designated bits. Three further
+types have variable credits.
+
+\head{Arbitrary guard $A$.}
+This has degree one. For guard probability $p$ use
+\[
+ G(p)=\tfrac12(1+V+h(p))+\sigma(p),\qquad
+               \sigma(1-p)=-\sigma(p).
+\]
+Interpolate linearly between the values of $10^5\sigma(i/40)$ for
+$i=0,\ldots,20$ in row order,
+\[
+\begin{array}{rrrrrrr}
+21151&19702&18560&17491&16451&15426&14406\\
+13387&12366&11341&10312&9276&8235&7190\\
+6136&5079&4016&2951&1883&813&0 .
+\end{array}
+\]
+
+\head{Conditional guard $X$.}
+This has degree one. It stores an earlier bit of probability $p$.
+The credit is $D(x)$ for $x=.45+.13p$. Interpolate $10^5D$ linearly
+at $.45,.46,\ldots,.58$ with successive values
+\[
+\begin{array}{rrrrrrr}
+190761&191359&191453&191422&191282&191044&190718\\
+190309&189825&189272&188652&187971&187231&186435 .
+\end{array}
+\]
+This definition uses the older bit even under a changed law.
+
+\head{Promoted guard $W$.}
+This has degree two. For guard probability $x$ use
+\begin{equation}\label{eq:priceW}
+ Q(x)=G\left(\frac{(x-s)_+}{g}\right)
+         +\max\{2V+1-\cred_H,\cred_H\}-h(s),
+\end{equation}
+where $a_+=\max(a,0)$. Under the local law $x\ge s$.
+All the variable credit functions are bounded and Lipschitz on their
+domains.
+
+\section{Planning the shared bits}\label{sec:plan}
+
+Make a pass through the list with just types, using the following
+rules and their reflections. Partners are included whenever
+a pair is consumed. Unless stated otherwise, all new wires are settled.
+In every rule retaining a promise at the gate, put a high promise at
+the maximum port and a low promise at the minimum port.
+Write $D_1$ for any one of $\tri$.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Contact & Unsettled wires after the gate\\
+\midrule
+$F,F$ & the ordered pair $P$\\
+$F$, pool & a low and a high $A$\\
+$\lo,F$ & low $C$ and high $R$ on the partner\\
+$\lo,\lo$ from distinct pairs & low $C$ and a high $H$ on each partner\\
+$\lo$, pool & provisional high on the partner\\
+$D_1,\hi$ & high $C$ and low $H$ on the partner\\
+$A,\hi$ & high $W$ and low $H$ on the partner\\
+$C,K$ or $W$ with $\hi$ & low $H$ on the partner\\
+$D_1,D_1$ & high $C$\\
+$A,D_1$ & high $W$\\
+$C,C$ & high $K$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here unqualified promises entering a contact are high. Route a pair
+meeting itself as before. Label a provisional promise $X$ if its
+first subsequent contact is with the pool, and $T$ otherwise, including
+if there is no contact. For planning purposes treat it as a $D_1$
+until that contact. This is consistent because both labels settle on
+a pool contact. Consequently $T$ never meets the pool and $X$ meets
+only the pool. The entire plan depends just on the given list.
+
+\subsection{Paths and cuts}
+
+Take one vertex for each occurrence of $H,T,R$ in either polarity,
+from creation to consumption or termination. Join
+\begin{enumerate}
+\item the two $H$'s born together,
+\item a $D_1$ consumed with $\hi$ to the $H$ then born, and
+\item two $D_1$'s consumed together with the same polarity.
+\end{enumerate}
+Include the reflected instances. Each occurrence has at most one
+edge from birth and one from consumption. The graph consists of paths,
+cycles and isolated vertices, allowing parallel edges. There are at
+most $n/2$ vertices. Each comes from the consumption of a pair, and
+there is at most one vertex per consumed pair.
+
+Contract the disjoint edges of the first kind. In each resulting path
+or cycle take consecutive pieces of at most
+$L=\lceil1+\ln n\rceil$ contracted vertices. Leave a small cycle whole.
+For a component of size $a>L$ at most $\lceil a/L\rceil\le2a/L$
+edges are cut. Expand the pieces. Each has at most $2L$ vertices and
+there are $O(n/L)$ cuts in all. Assign one independent fair bit to
+each piece. The shared bit is a \emph{physical} coordinate. In a high
+presentation it is the base $B$ of that piece, and in a reflected
+presentation the base is its complement. This avoids any sign
+condition around cycles.
+
+\newpage
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+ pt/.style={circle,draw,inner sep=2.2pt,minimum width=6.5mm},
+ edge/.style={line width=.55pt}]
+ \draw[rounded corners,fill=black!4,draw=black!45] (-.64,-.59) rectangle (3.66,.59);
+ \draw[rounded corners,fill=black!4,draw=black!45] (4.93,-.59) rectangle (9.24,.59);
+ \node[pt] (a) at (0,0) {$H$};
+ \node[pt] (b) at (1.5,0) {$H$};
+ \node[pt] (c) at (3,0) {$H$};
+ \node[pt] (d) at (5.6,0) {$H$};
+ \node[pt] (e) at (7.1,0) {$H$};
+ \node[pt] (f) at (8.6,0) {$R$};
+ \draw[edge,double,double distance=1.55pt] (a)--(b);
+ \draw[edge,-{Stealth}] (b)--(c);
+ \draw[edge,dashed] (c)--node[above]{cut}(d);
+ \draw[edge,double,double distance=1.55pt] (d)--(e);
+ \draw[edge] (e)--(f);
+ \node at (1.5,-.92) {base $B_1$};
+ \node at (7.1,-.92) {base $B_2$};
+\end{tikzpicture}
+\caption{The three kinds of edges. A double edge denotes common birth,
+an arrow denotes a transfer, and a plain edge denotes common
+consumption. The cut is at a common consumption. Polarities are omitted.}
+\label{fig:path}
+\end{figure}
+
+\head{Exceptional gates.}
+At a cut of the third kind, give both inputs value one and retain a
+marked $C$ forced to one. At a cut of the second kind, choose $u$ as
+specified below for a transfer without a normal $C$, keep $l\le u$
+as a low $H$, and set the old high to one, retaining a marked $C$
+forced to one. Marked promises have zero credit. At a $C,C$ contact
+with a mark use two ones and retain a marked $K$ forced to one.
+For a marked high against $\hi$, take the same transfer without a
+normal $C$, using one for the high. In all other marked contacts settle
+everything, using one for highs, zero for lows, an ordered constant
+pair for any pair, a constant on a fresh wire and the actual bit on
+a pool wire. Reflect these prescriptions as usual. These assignments
+are legal for every choice of the retained partner, give increasing
+settled bits and make the booking independent of that choice. Each
+cut costs at most three exceptions, since a mark can pass from $C$
+to $K$ only. Each loss in \eqref{eq:credit} is bounded by an absolute
+constant. No change to the type plan is needed.
+
+\subsection{A second link}
+
+The base of a normal $C$ born from $\lo,F$ is that of the accompanying
+$R$. For $\lo,\lo$ it is that of the two new $H$'s. In these cases
+$C$ is low, so its base in the reflected presentation is the complement
+of the one used for those highs. At either uncut contact producing
+a high $C$ from $D_1$ use the common piece of the edge.
+
+Give each normal $C$ a guard $J$ containing its base, of probability
+$s$ in its own high presentation. When two such promises of the same
+polarity will meet and have distinct pieces, set
+\begin{equation}\label{eq:links}
+ J_1=B_1\lor(B_2\land E),\qquad J_2=B_2\lor(B_1\land E),
+                \qquad \Pr(E=1)=.132 .
+\end{equation}
+Here $E$ is independent and used for this link. Each marginal is
+$.5+.132/4=s$, but the union is $B_1\lor B_2$, of probability $.75$.
+When the two pieces coincide, use a common $J=B\lor E'$ with
+$\Pr(E'=1)=.066$. In all other cases use $B\lor E'$ with a separate
+independent bit. Each $C$ can participate in only one link. Importantly,
+\eqref{eq:links} uses the two \emph{bases}, so the definition needs
+no recursion through other links.
+
+Complete the assignments as follows.
+\begin{itemize}
+\item In high presentation $H$ has a guard of probability $g$ contained
+in its base. At a common birth of two $H$'s take for both the physical
+upper bound of the low $C$, namely the complement of its reflected
+guard. At a transfer through $\hi$ producing a normal $C$, let $u$
+equal that $C$'s guard. In a transfer without a normal $C$, let
+$u=B\lor E'$ on the new piece in the orientation of the transfer,
+with a new independent bit of bias $.066$. The partner becomes a
+low $H$ with $l\le u$. Its own guard after reflection is $1-u$.
+\item A high $T$ or $R$ that will produce a normal high $C$ uses
+exactly that future guard. Otherwise it uses $B\lor E'$ with a new
+independent $.066$ bit. These guards have bias $s$ and contain the
+base. The assignments for $R$ are compatible with a simultaneous
+birth of a low $C$ because its physical bound is at most the base.
+\item When two normal $C$'s give $K$, its guard is their union
+augmented to probability $.75$. In \eqref{eq:links} no augmentation
+is needed. In the common-piece case take the OR with an independent
+bit of bias $(.75-s)/(1-s)$. Thus the guard of $K$ is an OR of at
+most three independent bits.
+\end{itemize}
+These are simultaneous assignments from the plan. Only the designated
+base and link bits, including the individual $E'$ bits, are available
+in advance. Every other randomization is fresh when first specified.
+
+\section{Conditioning on a guard}\label{sec:response}
+
+At the birth of a promise its assigned bit may already affect another
+wire. We need an increasing response to the other wire even under
+this dependence.
+
+\begin{lemma}\label{le:response}
+Let $J$ be one of the simple guards, or an AND or OR of a bounded
+number of independent nonconstant bits. Let $Y$ be any increasing bit.
+On $J=0$ there is an increasing function $a$ with $Y\le a\le1$ and
+\begin{equation}\label{eq:up}
+                  \E[a\mid J=0]=\E[Y\mid J=1].
+\end{equation}
+On $J=1$ there is an increasing $a$ with $0\le a\le Y$ and
+$\E[a\mid J=1]=\E[Y\mid J=0]$. Both identities hold with every
+outside coordinate fixed, using nominal laws on the designated bits.
+\end{lemma}
+
+\begin{proof}
+It suffices to prove the first assertion and its reflection. If the
+zero region is the least atom, take the conditional mean on the one
+region. If the one region is the greatest atom use the value of $Y$
+there. These rules increase also in the outside coordinates.
+
+For \eqref{eq:links} and its reflection the guards on three bits
+$(b,c,e)$ are $b\lor(c\land e)$ and $b\land(c\lor e)$, with the first
+two bits fair and the last of bias $.132$ and $.868$, respectively.
+Here is the finite certificate for this case. Index the eight settings
+lexicographically and write $\mu_i$ for their nominal masses. Write
+$L_0,L_1$ for the zero and one regions and $d=\mu(L_1)$.
+At fixed outside settings the truth table $y$ of $Y$ is one of the
+20 increasing Boolean tables. The file \file{cert/responses.txt}
+gives $f_y(i)$ in index order for $i\in L_0$, with each row prefixed
+by a tag and the eight bits of $y$. Tag 1 is the outer OR and tag 0
+the outer AND. The verifier enumerates all $2^8$ tables, checks
+coverage and verifies over the rationals
+\begin{align*}
+ y_i&\le f_y(i)\le1 &&(i\in L_0),\\
+ f_y(i)&\le f_y(j) &&(i\preceq j,\ i,j\in L_0),\\
+ f_y(i)&\le f_{y'}(i) &&(y\le y'\text{ pointwise}),\\
+ d\sum_{i\in L_0}\mu_i f_y(i)&=(1-d)\sum_{i\in L_1}\mu_i y_i .
+\end{align*}
+Here $\preceq$ denotes the coordinatewise order. The comparison of
+different tables proves monotonicity in all outside coordinates.
+Taking $a=f_y(i)$ proves \eqref{eq:up}. Complementing $Y$ and the
+guard in reversed orders and subtracting the response from one gives
+the other assertion.
+\end{proof}
+
+Put $p=\E Y$, $d=\E J$ and $r=\E[JY]$. For the downward response
+$Ya=a$ on $J=1$, so $\E[JYa]=d(p-r)/(1-d)$. For the upward response,
+$a=1$ on $J=0,Y=1$. Thus
+\begin{equation}\label{eq:resp}
+ \E[\ind_{\{J=Y=0\}}a]=(1-d)r/d-(p-r)=r/d-p .
+\end{equation}
+One frequent application will be the increasing bit
+\begin{equation}\label{eq:lift}
+ Z(J,Y)=
+ \begin{cases}
+  1 & J\lor Y=1,\\
+  T_{da} & J=Y=0
+ \end{cases}
+ \qquad\text{with}\qquad
+ \Pr(Z=1)=d+(1-d)p .
+\end{equation}
+Use a fresh threshold. The mean follows from \eqref{eq:resp},
+including when $Y$ depends on all designated bits of $J$. Evaluating
+$Y$ on other settings to obtain the response never changes its
+actual value in the run.
+
+For example, let $Y=J$. Using just the OR in \eqref{eq:lift} would
+give mean $d$ instead of $2d-d^2$. Here $a=1$ throughout the zero
+region, so the fresh threshold supplies exactly $d(1-d)$ additional
+mass. This example illustrates why the response uses a table of
+values at the other coordinate settings.
+
+\section{The gate rules}\label{sec:rules}
+
+We specify the extensions of Lemma~\ref{le:ext} and the quantities in
+\eqref{eq:credit}. In formulas for a gate, $w,v$ denote the probabilities
+of its smaller and larger outputs when settled. We use $t$ for the
+probability assigned to a high input in some rules. Settled partners
+are credited separately. A threshold used for several choices in
+one rule is on a common fresh coordinate unless otherwise specified.
+All reflections are implicit.
+
+\subsection{Fresh inputs and pairs}
+
+Two fresh inputs give a pair. They can later be set to $l,u$ in
+order, so the booking is zero. Against a pool bit $Y$ a fresh input
+gives two $A$ promises $l\le Y\le u$. For any such $l,u$, the old fresh
+bit $l+u-Y$ is legal and gives both desired outputs. The booking is
+$-1$ and $G(p)+G(1-p)=1+V+h(p)$ gives equality in \eqref{eq:credit}.
+
+\head{Pair low and fresh.}
+Set the fresh input equal to the assigned guard $J$ of the new $R$.
+For any later choices, $l$ is bounded above by the physical bound of
+the low $C$, hence by the base and then by $J$. The partner $u\ge J$
+is the new $R$. The outputs are $l,J$. The booking is
+\[
+                  J-l+(u-l)-2(1-l)-u=J-2 .
+\]
+
+\head{Two distinct pairs.}
+For two lows use the common physical bound $J$ of the new low $C$
+as the second low. This bound, of probability $g$, is also the guard
+of the two $H$ partners. The first low can be anything at most $J$.
+The settled maximum is $J$ and the booking is $-2$. For a low
+against a high take the two pairs to be
+$(T_{.25},T_{.625})$ and $(T_{.375},T_{.75})$, respectively.
+All four wires settle. The expected booking is $.375+.375+.5=1.25$.
+
+\head{Pair low and pool, leaving $T$.}
+Let $Y$ be the pool bit, $J$ the assigned guard on the upper partner,
+$p=\E Y$ and $r=\E[JY]$. We must choose $l\le J$. Use the downward
+response $a$ from Lemma~\ref{le:response} and take
+\[
+ l=0\ (J=0),\qquad l=T_{.525}\ (J=1,Y=0),\qquad
+ l=T_{.700+.300a}\ (J=Y=1).
+\]
+The minimum is increasing because it can be one only on $J=Y=1$.
+The maximum equals $Y\lor(J\land T_{.525})$. The booking is
+$u-l+|l-Y|-u=Y-2\min(l,Y)$, so
+\begin{equation}\label{eq:pT}
+ w=.700r+.300\,\frac{s(p-r)}{1-s},\qquad
+ v=p+.525(s-r),\qquad \E\book=p-2w .
+\end{equation}
+
+\head{Pair low and pool, leaving $X$.}
+Use a private fresh coordinate to take $l=T_{.267+.313Y}$ and
+$J=T_{.45+.13Y}$. Store $Y$ and this coordinate in the promise
+$u\ge J$. We have $l\le J$ pointwise and
+\[
+ w=.58p,\qquad v=p+.267(1-p),\qquad \E\book=p-2w .
+\]
+
+\subsection{Settling a promise against the pool}
+
+For a high promise of degree $d$ against a pool bit $B$ of probability
+$q$, with both outputs settled, conservation of the two bits gives
+\begin{equation}\label{eq:againstpool}
+                \E\book=(d+1)v+(d-1)w-dq .
+\end{equation}
+
+\head{Conditional promise.}
+At the next use of $X$, write $t=.45+.13Y$, $x=\E t$,
+$r=\E[JB]$. Average $JB$ over the private coordinate, other
+settings fixed, to obtain $b$. The earlier $Y$ is independent of
+this coordinate by freshness at creation. The pool bit $B$ can
+depend on it. Set $\delta=\E[tB]-xq$. By \eqref{eq:assoc} and
+Cauchy--Schwarz applied to two bits,
+$0\le\delta=.13\Cov(Y,B)\le.0325$.
+Where $J=0,B=1$, raising the private coordinate to any setting with
+$J=1$ keeps $B=1$, whence $b=t$. It follows that
+\[
+ \E[\ind_{\{J=B=0\}}b]
+   =\E[(1-t)b]-\E[t\ind_{\{J=0,B=1\}}]=r-xq-\delta .
+\]
+At $J=1$ take the promised bit to be one. At $J=0$ use $T_{.410}$
+if $B=1$ and $T_{.520b}$ otherwise. This is increasing since
+$b$ increases in the outside coordinates and $.520\cdot.58<.410$.
+Thus
+\begin{equation}\label{eq:x}
+ w=r+.410(q-r),\qquad v=x+q-r+.520(r-xq-\delta).
+\end{equation}
+
+\head{Simple promise.}
+Write $p=\E J$ and $r=\E[JB]$. Use one at $J=1$. On $J=0$ use
+$T_\beta$ if $B=1$ and $T_{\alpha a}$ otherwise, where $a$ is
+the upward response to $B$ for $J$. This is increasing since
+$\alpha\le\beta$. By \eqref{eq:resp},
+\begin{equation}\label{eq:simplepool}
+ w=r+\beta(q-r),\qquad v=p+q-r+\alpha(r/p-q).
+\end{equation}
+The missing table entry for $T$ is never needed.
+
+\head{Arbitrary or promoted promise.}
+With the same notation take the promised bit to be $J\lor T_\alpha$
+at $B=0$ and $J\lor T_\beta$ at $B=1$. For $A$ use
+$(\alpha,\beta)=(.27496,.41630)$, for $W$ use $(.03984,.12351)$.
+The outputs are increasing and
+\begin{equation}\label{eq:apool}
+ w=r+\beta(q-r),\qquad v=p+q-r+\alpha(1-p-q+r).
+\end{equation}
+
+\subsection{One high promise or two of opposite polarity}
+
+Use $J\lor T_a$ on the high side, of mean $t=p+a(1-p)$ for
+$p=\E J$. For simple promises use the table value of $t$, with
+$a=(t-p)/(1-p)$. For $A$ take $a=.57164$ and for $W$ take $a=.5$.
+All have $a\ge.5$. Only for a simple degree-one high against $F$
+replace $t$ by $.742$, still giving $a\ge.375$.
+
+\begin{itemize}
+\item Against $F$ use $T_{.375}$ for the fresh input. The high bit
+is at least this input and the mean booking is $(d+1)t-.375$.
+\item Against $\lo$ use the ordered pair $(T_{.25},T_{.625})$.
+The mean booking is $(d+1)t+.625-2(.25)$. Include the partner
+of bias $.625$ in the new pool.
+\item Against a low promise of degree $j$ with physical bound $J'$
+use $J'\land T_{1-a'}$, where $a',t'$ are its reflected high
+parameters. Since $1-a'\le a$ this bit is at most the assigned high.
+The mean booking is $(d+1)t+(j+1)t'-1$ and the two pool credits
+are $h(t),h(t')$.
+\end{itemize}
+
+\subsection{Transfers and promotions}
+
+We sometimes augment a bit of known mean $b$ to mean $v\ge b$ by
+taking its OR with an independent threshold of bias $(v-b)/(1-b)$.
+At $b=1$ leave the bit unchanged. Here known means for augmentation
+are always computed from simple guards alone under the nominal law.
+
+\head{High simple promise with $\hi$.}
+Give $u$ the bit $J$ specified at the transfer in
+Section~\ref{sec:plan}. The partner becomes a low $H$ with $l\le J$.
+For degree one the new high $C$ has guard $J$ dominating the old
+guard. Set the old high to the later choice $z\ge J$ of this $C$.
+The minimum is $J$ and the booking is
+\[
+            z-J+z+(J-l)-2z-(1-l)=-1.
+\]
+For $C$ or $K$ take the OR of the old guard and $J$, augmented
+to the table value $t$, as the old high. This is possible since
+the union has probability at most $p+s-ps\le t$ by
+\eqref{eq:assoc}. The gate settles both outputs, and
+$\E\book=(d+1)t-1$.
+
+\head{Creating $W$.}
+When $A$ with guard $Y$ meets $\hi$, choose $J=u$ as above and
+retain the partner as a low $H$. When $A$ meets a simple high
+of degree one, choose for that high a bit $J$ of probability $s$
+dominating its guard. For $H$ use its base OR a new $.066$ bit.
+For $T,R$ use the guard itself. In either case retain the maximum
+as a high $W$ above $Z(J,Y)$ from \eqref{eq:lift}, and settle
+the minimum at $J$. Any later choice $z\ge Z(J,Y)$ can serve as
+the input of $A$. The booking is $-1$ with a pair and
+$z-J+z+J-2z=0$ with a simple promise.
+If $p=\E Y$, the new guard has mean $x=s+gp$.
+Formula \eqref{eq:priceW} gives both
+\begin{align*}
+ Q(x)+h(s)+\cred_H-1&\ge G(p)+2V,\\
+ Q(x)+h(s)&\ge G(p)+\max\{\cred_H,\cred_T,\cred_R\}.
+\end{align*}
+
+\head{Settling $W$ with $\hi$ or a high of type $H,T,R,C$.}
+Take $J$ as in the preceding paragraph, retaining the low $H$
+if appropriate. For $C$ augment its guard to $.600$. It does not
+meet another $C$, so the resulting $J$ is an OR of independent
+bits. Use $Z(J,Y)$ for the input of $W$, where $Y$ is now its
+guard, of probability $x$. For $p=\E J$, the output probabilities
+are $p$ and $v=x+p(1-x)$. The mean booking is $3v-1$ with a pair
+and $3v+(j-1)p$ with a simple high of degree $j$.
+Only $x\in[s,1]$ is needed at this settlement. Pointwise dominance
+of the earlier $J$ at birth gives this lower bound whenever its
+designated coordinates have nominal laws.
+
+\subsection{Two simple highs}
+
+For degrees $d>j$ give the lower-degree input its guard of bias $q$.
+For the higher degree take the union of both guards, augmented to
+\[
+       v=\max(v_0,p+q-pq),\qquad
+       v_0=.832\ (d=2),\quad v_0=.898\ (d=3),
+\]
+where $p$ is the higher-degree guard bias. This suffices by
+\eqref{eq:assoc}. The mean booking is $(d+1)v+(j-1)q$.
+
+At equal degrees let $A_0,B_0$ be the AND and OR of the two guards.
+Ordered output bits $a\le b$ are realizable precisely when
+$A_0\le a$ and $B_0\le b$. Give the larger to a sole forced
+input, and otherwise either ordering works. This applies also when
+$b$ is any later completion above a guard dominating $B_0$.
+A retained maximum of degree $d+1$ gives booking
+$b-a+d(a+b)-(d+1)b=(d-1)a$.
+
+For $d=1$, outside a cut there is a common base. If at least one
+type is $H$, settle the smaller output at the base, which dominates
+$A_0$. Otherwise settle it at the new guard of $C$, used by both
+inputs. The maximum remains a $C$ above that guard, which dominates
+$B_0$ in either case. Thus $w=.5$ or $s$ respectively.
+
+For two $C$'s the smaller mean is $w=.627$ and the maximum remains
+$K$ with guard mean $v=.750$. For two $K$'s settle both with
+$w=\max(.742,r)$, $v=\max(.898,1.50-r)$, where
+$r=\E A_0$. The mean booking in this last case is $4v+2w$.
+
+To realize the specified marginals put $b_0=\E B_0$. In both cases
+$r\le w\le v$ and $b_0\le v$ by the guard design. For the larger
+bit or its guard use $B_0\lor D_0$, with $D_0$ the independent
+augmentation to $v$. If $w\le b_0$ take the smaller bit to be
+$A_0\lor(B_0\land T_{(w-r)/(b_0-r)})$, using $A_0$ at $b_0=r$.
+If $w>b_0$ use $B_0\lor(D_0\land T_{(w-b_0)/(v-b_0)})$.
+Here the fresh threshold for the smaller bit is independent of
+$D_0$. In the second case the probability added to $b_0$ is
+$(v-b_0)(w-b_0)/(v-b_0)=w-b_0$. In the first case it is the
+mass $r$ that is augmented to $w$. These bits are increasing and
+satisfy the required order and means.
+
+\subsection{Remaining high pairs}
+
+For the six remaining cases use the order of types in the table.
+The two guard bits have probabilities $p,q$ and joint probability $r$. Conditional on them
+choose ordered outputs on a single fresh coordinate.
+\[
+\begin{array}{@{}lcccc@{}}
+ \toprule
+ \text{Guards}&00&10&01&11\\ \midrule
+ \text{Outputs}&(T_b,T_a)&(T_l,1)&(T_m,1)&(1,1)\\
+ \bottomrule
+\end{array}
+\qquad
+\begin{array}{@{}lrrrr@{}}
+ \toprule
+  \text{Types}&a&b&l&m\\ \midrule
+ A,A&.47584&.17573&.41634&.41634\\
+ A,C&.430&.141&.639&.318\\
+ A,K&.080&.001&.368&.272\\
+ W,A&.096&.095&.284&.236\\
+ W,W&.093&0&.185&.185\\
+ W,K&.190&0&.702&0\\
+ \bottomrule
+\end{array}
+\]
+Since $b\le\min(a,l,m)$, the outputs increase with the guards and
+are ordered. Give the larger to the higher degree, except that a
+sole forced input takes it. At equal degrees either legal assignment
+works. Write $d,j$ for the first and second degrees. With
+$z=1-p-q+r$ the formulas are
+\begin{align}
+ w&=r+bz+l(p-r)+m(q-r),\qquad v=1-(1-a)z,\nonumber\\
+ \E\book&=(d+1)v+(d-1)w+(j-d)
+ \begin{cases}
+   w+(1-m)(q-r)& j<d,\\
+   v-(1-l)(p-r)& j\ge d .
+ \end{cases} \label{eq:joint}
+\end{align}
+Indeed for unequal degrees the last factor is exactly the probability
+of a one on the second input. None of the input assignments in this
+paragraph is required to be increasing. Only the outputs are used
+in the future. This exhausts the planned contacts.
+
+\section{Exact local inequalities}\label{sec:number}
+
+\begin{lemma}[Finite calculation]\label{le:check}
+The polygon specified below has all the properties required in
+Section~\ref{sec:ledger}. For every ordinary contact of
+Section~\ref{sec:rules}, inequality \eqref{eq:credit} holds under
+the local product law.
+\end{lemma}
+
+\begin{proof}
+We describe the certificate, the reduction of its tests to finite
+sets, and the exact computation. The accompanying \file{verify/check.py}
+implements these tests. All scales below are integers.
+
+\head{Polygon.}
+We adapt the construction of \cite{Tot,Forge}. Start the knot list
+with 0. For $k=16,15,\ldots,2$ append the points of
+$[2^{-k},2^{1-k})$ at spacing
+$2^{-k-\max(5,7-\lfloor(k-2)/4\rfloor)}$ starting at its left end.
+Append $1/2$ and reflect the earlier points in reverse order about
+$1/2$. This gives 1,987 points with denominator $D_0=2^{23}$.
+
+For reproducibility start at zero heights. At each of 110 steps
+use the previous polygon $f$ of integer heights to compute the
+new left half, including the center, by
+\[
+ \left\lfloor 2^{90}p(1-p)\right\rfloor+
+ \left\lfloor\frac{\lfloor f(p^2)\rfloor+
+                   \lfloor f(2p-p^2)\rfloor}{2}\right\rfloor .
+\]
+Reflect the result. Divide the final heights by $2^{90}$ and
+multiply by $100000/100001$. Generation requires no convergence
+claim. On these exact final data check endpoints, symmetry, decreasing
+slopes, the slope bound 64 and the lower slope bound $-2$ up to $.71$.
+
+For \eqref{eq:pool} at fixed $p,q$ the slack is concave in $r$.
+At $r=\min(p,q)$ the two prices cancel the starting prices.
+At $r=pq$ the slack on each knot rectangle is concave separately
+in $p$ and $q$, since the two output probabilities are separately
+affine and the subtracted prices are affine. Thus it suffices to
+test knot pairs. Exchange and simultaneous complementation allow
+$p\le q\le1-p$.
+
+\head{Individual slacks.}
+In each case subtract the old credits from the booking plus the
+new credits. For example the two-pair birth, contact of two $H$'s
+and contact of two $C$'s require, respectively,
+\[
+ \begin{aligned}
+ 2\cred_H+\cred_C+h(g)-2&\ge4V,\\
+ \cred_C+h(.5)&\ge2\cred_H,\\
+ \cred_K+h(.627)+.627&\ge2\cred_C.
+ \end{aligned}
+\]
+At creation of a new $W$,
+\eqref{eq:priceW} gives the inequalities directly.
+For all simple contacts with no variable marginal use the stated
+values, except that at a $K,K$ meeting one must also test the
+joint probability. Split its interval \eqref{eq:assoc} at $.742$
+and $1.50-.898$. On each piece $w,v$ are affine and the slack
+is concave.
+
+Use the union of the knots of $h$ and $\sigma$ as the price grid
+for $G$. For $Q$ on $[s,1]$ take its image under $p\mapsto s+gp$.
+For $D$ take the 14 displayed knots. The following reductions specify
+the remaining tests.
+\begin{enumerate}
+\item In one variable take all knots of subtracted prices. At creation
+of $X$ include $p=i/13$ for $0\le i\le13$ so that $D(.45+.13p)$
+is affine between successive test points. In \eqref{eq:pT},
+\eqref{eq:simplepool} and \eqref{eq:joint} with one fixed bias, use
+both endpoints of \eqref{eq:assoc} by concavity in $r$. Include the
+fixed bias for the bend in the minimum endpoint. On each interval
+the slack is concave. For two opposite promises, minimize the two
+terms $(d+1)t+h(t)-\cred$ separately and subtract one.
+\item For two variable biases in \eqref{eq:apool} or \eqref{eq:joint},
+again take $r=pq,\min(p,q)$. At the product endpoint use separate
+concavity on each price rectangle. At the minimum endpoint divide
+each rectangle by $p=q$. The slack is concave on each resulting
+polygon, so test all corners and all intersections of either axis
+grid with the diagonal in the common domain. This also covers
+different grids. Exploit symmetry for $A,A$ and $W,W$.
+\item For \eqref{eq:x} take $r=xq,\min(x,q)$ and independently
+$\delta=0,.0325$. At fixed $x,q$ this suffices by joint concavity
+in $r,\delta$. The enlarged region still gives arguments of $h$
+in $[0,1]$, since $r\le w\le q$ and
+$x-.520\cdot.0325\le v\le x+q-xq$.
+At $r=xq$ use separate concavity. At $r=\min(x,q)$ first fix $x$
+and go to $q$-grid endpoints or $q=x$. On a $q$-grid line use
+the same argument in $x$. On the diagonal $r=x=q$ we have $w=q$,
+so the two $h(q)$ terms cancel. The nonlinear contribution remaining is
+\[
+       h(v)+2v,\qquad v=x+.520(x-x^2-\delta).
+\]
+This is concave in $x$ because $v$ is concave,
+$v\le .58+.520\cdot.58\cdot.42<.71$, and $h(v)+2v$ is concave
+and nondecreasing there. Include intersections with both grids.
+\end{enumerate}
+
+\head{Arithmetic.}
+The height denominator in the polygon test is
+$Y_0=2^{90}D_0^2\cdot100001$. Every adjacent horizontal difference
+in $1/D_0$ units divides $D_0$. The extra factor $D_0^2$ in the
+numerators of the final heights makes the divisions in the test at
+products of knots exact. For the remaining checks take the horizontal
+and credit denominators
+\[
+ N_0=3(130000D_0)^2\,10^{13}\,467^2\,533^2,
+                   \qquad N_0Y_0\,10^7 .
+\]
+The program checks divisibility in the interpolation slopes,
+products and bias divisions. The response identities use rational
+fractions. The comparisons use no floating point. Some minimum
+slacks, rounded down in units of $10^{-9}$, are as follows.
+\begin{center}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\toprule
+Contact & Units & Contact & Units\\
+\midrule
+$\lo$, pool leaving $T$ & 105015 & $K$, pool & 54064\\
+$H$, pool & 45015 & $A,H$ leaving $W$ & 0\\
+$H,\hi$ & 115084 & $W,C$ & 837827\\
+$C,C$ & 47374 & $W$, pool & 734500\\
+\bottomrule
+\end{tabular}
+\end{center}
+Every test is nonnegative. The equality in the table is forced by
+\eqref{eq:priceW}. With $k$ polygon knots the tests take
+$O(k^2\log k)$ integer operations and $O(k)$ stored integers, at
+the displayed fixed precision. The count follows by binary search
+for the interval at each of $O(k^2)$ argument pairs. All these
+calculations are independent of $n$.
+\end{proof}
+
+\section{Concentration by changing the product law}\label{sec:conc}
+
+For completeness we give the concentration step of the deferred
+output method~\cite{Tot}. The number of coordinates need not be
+bounded in terms of $n$.
+
+\begin{lemma}\label{le:conc}
+Let $f$ take values in $[0,1]$ and be increasing on a finite product
+of finite ordered alphabets. Suppose every atom of every coordinate
+has mass at least $\gamma>0$. For sufficiently large $n$, there is
+a product law obtained by moving a common mass
+$0\le t\le\eps=(\ln n)^{-1/3}$ from first to last on each
+nonsingleton coordinate and pinning at most $\sqrt n$ coordinates
+to their last atoms, under which $\Var f=O_\gamma(\eps^2)$.
+\end{lemma}
+
+\begin{proof}
+Drop singleton coordinates. Take $\eps<\gamma/2$ and write $f_A$
+for the function with coordinates in $A$ fixed at their maxima.
+Use the shifted, unpinned law in
+\[
+             F(t)=\max_A\{\E_t f_A-|A|/\sqrt n\}.
+\]
+This is a nondecreasing maximum of finitely many polynomials with
+values of the maximum in $[0,1]$. It is piecewise polynomial, hence
+there is an interior differentiability point with $F'(t)\le1/\eps$.
+Choose an active $A$ there. Its polynomial has this derivative and
+$|A|\le\sqrt n$. Write $g=f_A$ on the remaining coordinates. Let
+$I_i$ be the expectation of its range in coordinate $i$, the difference
+between its values at the largest and smallest settings. Termwise
+differentiation of the product measure gives
+\[
+ \sum_i I_i=F'(t)\le\eps^{-1},\qquad
+              I_i\le2/(\gamma\sqrt n).
+\]
+Indeed pinning $i$ would increase the expectation by at least
+$\gamma I_i/2$ and by at most $1/\sqrt n$ by maximality.
+
+Write $E_i$ for averaging over one remaining coordinate,
+$D_i=1-E_i$ and $\mathcal T=\prod_i(E_i+\rho D_i)$, where
+$L_0=\sqrt{2/\gamma}$ and $\rho=1/(4L_0)$. We claim
+$\|\mathcal T u\|_4\le\|u\|_2$. In one coordinate write $u=a+b$,
+where $a$ is the mean, $\E b=0$ and $\E b^2=z^2$. The atom bound
+gives $|b|\le L_0z$. Expanding $\E(a+\rho b)^4$ and using
+$2|a|z^3\le a^2z^2+z^4$ gives the upper bound
+\[
+ a^4+(6\rho^2+2L_0\rho^3)a^2z^2+
+        (2L_0\rho^3+L_0^2\rho^4)z^4\le(a^2+z^2)^2.
+\]
+For the product, apply the estimate in one variable $x$ for each
+fixed setting of the others $y$. Then use
+$\|u\|_{L_y^4 L_x^2}\le\|u\|_{L_x^2 L_y^4}$, the triangle inequality
+in $L_y^2$ for the $x$-average of $|u|^2$, and induct on $y$.
+Self-adjointness and duality give
+$\|\mathcal T u\|_2\le\|u\|_{4/3}$.
+
+Expand $g=\prod_i(E_i+D_i)g$. The terms are orthogonal, as in a
+coordinate belonging to just one of two index sets one factor has
+mean zero and the other is constant. The constant term is $\E g$.
+On a term with $k$ occurrences of $D_i$, the operator $\mathcal T$
+acts by $\rho^k$. Also $\E|D_i g|^r\le I_i$ for $r\ge1$ since the
+absolute value is bounded by the range and by one. Thus for integer
+$d\ge1$ the degrees $1$ through $d$ and the degrees above $d$ give
+\begin{align*}
+ \Var g
+ &\le \rho^{-2d}\sum_i\|\mathcal T D_i g\|_2^2
+                  +d^{-1}\sum_i\|D_i g\|_2^2\\
+ &\le \rho^{-2d}\sum_i I_i^{3/2}+d^{-1}\sum_i I_i\\
+ &\le \bigl(\rho^{-2d}\sqrt{\max_i I_i}+d^{-1}\bigr)\eps^{-1}.
+\end{align*}
+The first line counts each degree-$k$ term $k$ times in the relevant
+sum. If no coordinate remains, the variance is zero. Otherwise use
+$d=\lfloor\ln n/(16\ln(1/\rho))\rfloor$. The two terms in parentheses
+are $O_\gamma(n^{-1/8})$ and $O_\gamma(1/\ln n)$, proving the claim.
+\end{proof}
+
+\section{One law and one input}\label{sec:assemble}
+
+\begin{proof}[Proof of Theorem~\ref{th:pass}]
+At termination choose every remaining promise at its guard, every
+remaining pair at $(0,1)$ and every untouched wire at zero. These
+terminal bits are increasing. For each seed vector $\omega$ choose
+a realizing input $x(\omega)$ by Lemma~\ref{le:ext}. In particular
+the terminal bits are sorted for \emph{every} $\omega$. Let $Z$
+be their sum.
+
+At most two terminal wires were unresolved. Indeed each high promise
+and each upper pair member has a path from an original input taking
+only maximum exits, and dually for lows. This holds by induction
+through the table in Section~\ref{sec:plan}. A fresh wire witnesses
+both paths when two $A$'s are born. A retained high inherits a high
+path and a retained partner keeps its own path. A maximum-only path
+must end at the last output, as witnessed by a single one at its
+source. A minimum-only path must end at the first output by a single
+zero. A fresh wire has both paths. This proves the count, also with
+arbitrary fixed permutations.
+
+\head{Choice of law.}
+The functions just constructed use finite alphabets from a fixed
+list independent of the sorter. For the base and link bits this is
+explicit. Augmentations using known means involve boundedly many
+designated bits with a finite list of biases and possible coincidences.
+The responses read a Boolean table on a bounded set of designated
+coordinates. Their values, and those of the private average in
+\eqref{eq:x}, belong to finite sets even if the evaluations use an
+unbounded history on other coordinates. The arbitrary marginal
+probabilities used for pricing are never requested as threshold
+parameters. Thus one can refine the thresholds on each fresh
+coordinate into a finite ordered alphabet, dropping zero-length
+intervals. This gives a fixed positive lower bound on atom masses.
+For a reflected rule the nominal threshold segments are taken in
+the reversed order.
+
+Apply Lemma~\ref{le:conc} to $Z/n$. Under the resulting common
+product law $\nu$,
+\[
+                   \Var_\nu Z=O(n^2(\ln n)^{-2/3}).
+\]
+All bit functions, including the evaluations on counterfactual
+coordinate settings with their \emph{nominal} weights, are unchanged.
+Use $\nu$ at every boundary to price the pool, $A$, the older bit
+stored in $X$, and the guard of $W$ using \eqref{eq:priceW}.
+Simple credits remain fixed.
+
+\head{Local comparisons of laws.}
+At one ordinary gate restore to nominal distribution each of its
+fresh randomizations and the designated coordinates of all simple
+or conditional promises consumed or created there. Include all
+other designated bits actually used, such as the auxiliary $J$ in
+a promotion. At the use of a $W$, include also the designated bits
+of the $J$ from its creation. This suffices by $Z(J,Y)\ge J$ in
+\eqref{eq:lift}. Take the union of these sets when both sides require
+restorations. Under this auxiliary law every calculation in
+Section~\ref{sec:rules} is valid. A private coordinate of $X$ is
+still independent of its older bit. A base can affect either wire,
+but the response identities hold at every outside setting. The
+auxiliary law may change the probabilities of other bits in the
+rule, which were arbitrary to begin with.
+
+The local test \eqref{eq:credit} uses the auxiliary marginals for
+both old and new credits. Couple this law to $\nu$ keeping all
+other coordinates identical. A restored unpinned coordinate can
+be coupled with mismatch probability at most $t$ by moving back
+the shifted mass. Use the bound one on a restored pin. On agreement
+of the coordinates the bookings and observed bits agree pointwise.
+Bookings are uniformly bounded and the variable prices are fixed
+Lipschitz functions of probabilities. Therefore the loss under
+$\nu$ is at most a constant times the sum of these mismatch bounds.
+
+\head{Counting the losses.}
+A pool comparison uses \eqref{eq:pool} under $\nu$ directly. Internal
+pair routing is also free of loss. There are $O(n)$ other events.
+At most $n$ touch a fresh wire and at most $n/2$ consume pairs,
+with boundedly many new promises at each event. Every other event
+of interest decreases the number of promises by at least one.
+
+Each restoration set has bounded size. A piece contains at most
+$2L$ occurrences of $H,T,R$, each with at most two endpoints.
+A bounded number of $C$'s per endpoint can use its base directly.
+Each can link to at most one other $C$ in \eqref{eq:links}, using
+only the bases, and each $C$ can pass those bits to at most one
+$K$. Conversely only boundedly many degree-one occurrences at the
+birth of each such $C$ use its guard. A $W$ can require a further
+restoration once, when it settles. Consequently a base is restored
+at $O(L)$ events. All other designated bits have bounded multiplicity.
+Indirect appearances through arbitrary older bits incur no restoration.
+With at most $\sqrt n$ pins, total loss including the exceptional
+contacts is $O(nt+L\sqrt n+n/L)$.
+
+\head{Terminal credits.}
+Sum \eqref{eq:credit} with these errors under $\nu$. Every internal
+credit cancels. The unbooked amounts at termination are nonnegative
+and the at most two unresolved wires cost $O(1)$ in terminal credit.
+By Lemma~\ref{le:ext}, writing $p_i$ for the output probabilities,
+\[
+ \E_\nu c(N,x(\omega))\ge Vn-O(nt+L\sqrt n+n/L+1)
+                                      -\sum_i h(p_i).
+\]
+Since $h(p)\le64\min(p,1-p)\le128p(1-p)$, two independent copies of
+the sorted output with weights $Z,Z'$ give
+\[
+ \sum_i h(p_i)\le64\sum_i2p_i(1-p_i)
+           =64\E_\nu|Z-Z'|\le64\sqrt{2\Var_\nu Z}.
+\]
+The equality uses the fact that two sorted words disagree on exactly
+the difference of their weights in absolute value. This proves the
+required mean estimate with $L=\lceil1+\ln n\rceil$. A single input
+attains at least that mean. Enlarging the absolute constant covers
+all smaller widths.
+\end{proof}
+
+\clearpage
+\section{Reproduction and scope}
+\subsection{The finite inequalities}
+
+From the project directory run
+\begin{center}
+\file{python3 -I -S verify/check.py}
+\end{center}
+with Python 3.9 or later. The program's only data file is
+\file{cert/responses.txt}. The final line should read
+\file{OK at V = 7113/5000}. The verifier checks the finite part of
+Lemma~\ref{le:response} and Lemma~\ref{le:check}. The argument from
+these inequalities to a single input and to every width is given
+above. The constants in the error terms are not intended to give
+useful bounds at small widths. No optimality statement is made.
+
+\subsection{The formal size bound}\label{sec:lean}
+
+The Lean 4.37.0 development in \file{lean/} proves the linear-remainder
+claim of Theorem~\ref{th:main} and the large-width consequence of
+Theorem~\ref{th:pass}. The statements in \file{Challenge.lean}
+are independent of the proof in \file{Coord/Bound.lean}. A list may
+use either orientation and may even include charged identities.
+For binary correctness the two proved statements are
+\begin{align*}
+ &\exists C\in\mathbb N\quad\forall n,m,\ N\text{ sorting }n
+ \quad 2^m\le n\ \Longrightarrow\ 569mn\le400|N|+Cn,\\
+ &\exists n_0\in\mathbb N\quad\forall n\ge n_0,\ N\text{ sorting }n
+ \quad\exists x\in\bits^n\quad 569n\le400c(N,x).
+\end{align*}
+Taking $m=\lfloor\lgx n\rfloor$ costs at most $569n/400$ additional
+error in the first bound. The second statement requires a single
+realized input, which can depend on $N$.
+
+Here are the main differences between the two proofs. To fit the
+fixed margin $V-569/400$, Lean uses groups of capacity $10^{11}$
+after contracting common births, a uniform alphabet of
+$467\cdot10^{20}$ atoms, and variable thresholds rounded down with
+an error of less than one atom. It uses a rational grid of tilts in
+the pinning argument. For the local numerical bounds the proof
+includes its own polygon and finite subdivisions in Lean source.
+Their interpolation proofs and comparisons are checked by the
+kernel. The Python verification is independent of this build.
+
+The proof of \file{Coordinated.funded} brings these steps together.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Modules in \file{Coord/} & Role\\
+\midrule
+\file{Reach, Track, Scan} & One input for every simultaneous completion\\
+\file{Pieces, Orders, Supply} & Bounded sharing and access to fresh bits\\
+\file{Guard, Conditional} & Dependence on previously used coordinates\\
+\file{Pool, Cells, LocalTests} & Local arithmetic and interpolation\\
+\file{Budget, Terminal} & Total loss and the final boundary\\
+\bottomrule
+\end{tabular}
+\end{center}
+The resulting theorem constructs one family
+$x(\omega)$ with increasing output bits, valid for every allowed
+change of law. With $b$ pins and $0\le t\le10^{-28}$ the family
+satisfies
+\[
+ Vn\le\E c(N,x(\omega))+\sum_i128p_i(1-p_i)+
+ \frac{n}{50000}+10^{14}nt+10^{24}b+10^9 .
+\]
+\newpage
+The threshold in \file{Coord/Reduction.lean} makes the output
+term at most $10^{-6}n$ for the selected law, with the tilt term and
+the last two terms together bounded by $4\cdot10^{-7}n$.
+The total loss is strictly below $n/10000$. The proof selects an
+input and uses pruning of the two equal-bit classes recursively.
+The refinement with coefficient $1.42260$ and a larger remainder
+uses the varying parameters in this paper and is outside these
+formal statements.
+
+From \file{lean/} run {\small\texttt{bash verify.sh -{}-fresh}} for the proof
+build, axiom check and kernel replay. The proof uses only the
+standard axioms \file{propext}, \file{Classical.choice} and
+\file{Quot.sound}. The model, pruning, spline machinery, estimates
+on finite product spaces and parts of the reduction adapt the
+formalization in~\cite{Code}.
+
+\begin{thebibliography}{9}
+\bibitem{AKS}
+M.~Ajtai, J.~Koml\'os and E.~Szemer\'edi,
+\href{https://doi.org/10.1145/800061.808726}{An $O(n\log n)$ sorting network},
+\emph{Proc.\ 15th ACM Symposium on Theory of Computing}, 1983, 1--9.
+
+\bibitem{KL}
+N.~Kahal\'e, T.~Leighton, Y.~Ma, C.~G.~Plaxton, T.~Suel and
+E.~Szemer\'edi,
+\href{https://doi.org/10.1145/225058.225178}{Lower bounds for sorting networks},
+\emph{Proc.\ 27th ACM Symposium on Theory of Computing}, 1995, 437--446.
+
+\bibitem{Tot}
+A.~Totomanov,
+\href{https://hexagonmath.org/2612.02378v2}{A $1.4\,n\lgx n$ lower bound
+for sorting networks through deferred comparator outputs},
+Hexagon 2612.02378v2, 15 December 2026.
+
+\bibitem{Forge}
+A.~Totomanov, \href{https://github.com/sortforge/sortforge/tree/bcede3c534afaa8d2ba72cc9ba6fb08fbc5594ea/paper/anc}{SortForge,
+ancillary programs}, revision \file{bcede3c534af}, December 2026.
+See \file{guard_price.py} and \file{split_price.py}.
+
+\bibitem{Code}
+A.~Totomanov, \href{https://github.com/sortforge/sortforge/tree/bcede3c534afaa8d2ba72cc9ba6fb08fbc5594ea/proofs}{SortForge,
+Lean proofs}, revision \file{bcede3c534af}, December 2026.
+See the \file{ButterflyBarrierLB} and \file{SplitPrice} developments.
+\end{thebibliography}
+\end{document}

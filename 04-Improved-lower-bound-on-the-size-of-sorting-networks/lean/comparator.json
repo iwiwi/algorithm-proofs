@@ -1,0 +1,7 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Coord.Bound",
+  "theorem_names": ["Coordinated.lower_bound", "Coordinated.many_disagreements"],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}
