@@ -1,0 +1,7 @@
+name = "lift"
+version = "1.0.0"
+defaultTargets = ["Lift"]
+moreLeanArgs = ["-M", "3100"]
+
+[[lean_lib]]
+name = "Lift"
