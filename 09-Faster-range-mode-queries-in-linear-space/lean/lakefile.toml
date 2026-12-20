@@ -1,0 +1,6 @@
+name = "RangeMode"
+version = "0.1.0"
+defaultTargets = ["RangeMode"]
+
+[[lean_lib]]
+name = "RangeMode"

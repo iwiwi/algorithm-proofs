@@ -1,0 +1,1452 @@
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Faster range mode queries in linear space},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\lean}[1]{\ifmmode\text{\normalfont\small\ttfamily\detokenize{#1}}\else{\small\ttfamily\detokenize{#1}}\fi}
+\newcommand{\lgx}{\log_2}
+\newcommand{\pk}{\operatorname{peak}}
+\newcommand{\fr}{\operatorname{freq}}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\len}{\operatorname{len}}
+\newcommand{\bits}{\operatorname{bits}}
+\title{Faster range mode queries in linear space}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a deterministic linear-space index for exact online range mode.
+On an array of $n$ word keys it returns a most frequent key of any
+nonempty interval in $O(\sqrt{n\log\log n}/\log^2 n)$ worst-case time.
+Direct construction takes $O(n^{3/2}\log^2 n/\sqrt{\log\log n})$
+time and linear working space. The construction groups intervals
+by the frequency they can attain. A block containing a winning key
+supplies a third list that shortens the search through two lists of
+candidates. A proof in Lean covers fixed finite word RAM programs,
+including construction, temporary storage and repeated queries.
+\end{abstract}
+
+\section{Introduction}
+Suppose a table gives a mode between every two cuts of an array. A query can use the table for the
+part between cuts and inspect the two ends. Halving the distance
+between cuts halves the cost of this inspection, but quadruples the
+number of entries. Our aim is to make the distance much smaller than
+the square root of the array length while retaining linear space.
+
+Write $L=1+\lfloor\lgx n\rfloor$ and $J=1+\lfloor\lgx L\rfloor$.
+An interval $[l,z)$ has $0\le l<z\le n$ and consists of positions
+$l,\ldots,z-1$. This is $[l+1,z]$ in inclusive one-based notation.
+Any key attaining the maximum multiplicity is a correct answer.
+Each answer is required before the next request is revealed.
+
+\begin{theorem}\label{thm:main}
+There are two fixed deterministic word RAM programs and a scale
+$B=B(n)=\Theta(\sqrt{nJ}/L^2)$ with the following guarantees for
+every $n\ge1$ and every array of $n$ unsigned $20L$-bit keys.
+Construction takes $O(n^2/B)$ instructions and $O(n)$ words in total.
+The retained index has at most $16385n$ words. Each online range
+mode query takes $O(B)$ instructions and $O(B)$ scratch words in
+the worst case, preserves every retained word throughout and restores
+the entire memory on return.
+\end{theorem}
+
+All constants are absolute. They are very large. Compared with the $O(\sqrt{n/L})$ query bound of Chan et al.~\cite{chan},
+the new bound is smaller by a factor of order $L^{3/2}/\sqrt J$
+at the same linear space. The query estimate still has exponent
+$1/2+o(1)$. In particular, it leaves open a fixed power saving
+with linear space.
+
+\subsection{Previous bounds}
+Table~\ref{tab:history} compares static indices for unrestricted
+arrays. The construction column records sufficient bounds at the
+indicated space point. We distinguish a simple implementation from
+a theorem specifying only space and query time.
+
+\begin{table}[ht]
+\centering
+\caption{Exact online queries in $O(n)$ words. Times are upper
+bounds with $O$ suppressed. The first two construction times use block sweeps.}\label{tab:history}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Year & Method & Query & Construction\\
+\midrule
+2003/05 & Krizanc, Morin and Smid \cite{kms}, binary search
+ & $\sqrt n\,L$ & $n^{3/2}$\\
+2011 & Durocher and Morrison \cite{dm} & $\sqrt n$ & $n^{3/2}$\\
+2012 & Chan et al.~\cite[Thm.~7]{chan} & $\sqrt{n/L}$ & see text\\
+ & Theorem~\ref{thm:main} & $\sqrt{nJ}/L^2$ & $n^{3/2}L^2/\sqrt J$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With $\Theta(\sqrt n)$ blocks, sweep from each starting cut, updating
+counts after compressing keys to ranks. This constructs a table of
+interior modes and frequencies in $O(n^{3/2})$ time. Binary search
+in occurrence lists scores each end candidate in $O(L)$ time.
+Predecessor structures give the $O(\sqrt n\,J)$ variant discussed
+in \cite{chan}. Occurrence ordinals allow constant-time tests against
+a running count, yielding the second row. Theorem~7 of \cite{chan}
+uses $O(n+s^2/\ell)$ words for word length $\ell$ and $O(n/s)$
+query time. Take $s=\lceil\sqrt{n\ell}\rceil$ and $\ell=\Theta(L)$.
+That theorem states no construction bound. A separate proof of this query rate in our model, \lean{Concrete.benchmark},
+has construction time $O(n^{3/2}\sqrt L)$. It uses a different
+representation. Our own construction time is polynomial and larger
+than that benchmark's guarantee.
+
+The reduction in \cite[Thm.~10]{chan} charges preprocessing.
+For Boolean matrices of order $m$, encode rows by permutations
+with the set last, then columns by permutations with the set first.
+For a nonempty row and column, take the interval from the row set
+through the column set. Complete intervening permutations contribute
+equally. Precisely the intersection elements get two extra copies,
+if any. Membership tests on the returned key decide the entry even
+with ties. Empty sets can be handled directly. With preparation $P$
+and query time $T$ the resulting time is
+$O(m^2+P(2m^2)+m^2T(2m^2))$. This gives no unconditional
+query lower bound for arbitrary $P$. The present index uses algebraic
+products. For another distinction, di Gravina~\cite{batch} gives
+a deterministic $O((n+q)^{1.3945})$ bound for a batch of $q$ requests.
+Its restricted products depend on which entries the batch requests.
+Dividing by $q$ does not give a worst-case online guarantee.
+
+\subsection{Model and proof plan}
+\paragraph{Machine.}
+A program is a finite list. It has literal register indices and branch
+targets, indirect memory, unsigned comparison with branch, loads of
+constants, loads and stores of data, and two-operand arithmetic and
+bit operations. Results are reduced modulo $2^{20L}$. Shifts by at
+least the width give zero. Division by zero returns zero and remainder
+by zero returns the dividend. Each instruction costs one, including
+the final halt. Running out of code is not a halt. The constructor
+starts with $n$ in register zero and $A$ at addresses $0,\ldots,n-1$.
+The remaining data are zero. It returns a length $s$ in register zero.
+The query starts with registers $(n,l,z,s)$ and the constructor's
+entire memory, zero beyond the first $s$ words. All other registers are reset. Its answer
+is a key in register zero. The length itself costs one retained word.
+The arithmetic instructions are addition, subtraction, multiplication,
+unsigned quotient and remainder, Boolean AND, OR and XOR and logical
+shifts. Even temporary registers hold words. Code is fixed finite
+control, with no indirect addressing of instructions or registers.
+An instruction literal is reduced to a word on loading. The length
+header counts in addition to the retained prefix. Only the four
+argument registers need to be supplied at a query. Resetting the
+other registers used by fixed code costs at most a constant. The
+zero tail at first use is provided by the constructor, and each
+invocation leaves it ready for the next one.
+
+The proof has three parts.
+First we tabulate only the first $2B$ increases from each fine cut.
+If these run out, a winner is globally frequent. Several coarser
+grids then reduce the problem to finding a frequent winner occurring
+in one specified block (Sections~\ref{sec:fine} and~\ref{sec:levels}).
+Second, group the fine cuts into anchors. A popular candidate
+relation can be searched with linear forms, and a sparse remainder
+admits two short lists. Intersecting these with the specified block
+is the reason the grids can be chosen so fine
+(Sections~\ref{sec:anchors}--\ref{sec:filters}).
+Finally we show how to produce all of the tables, including the
+choices shared across requests, and account for word operations
+(Sections~\ref{sec:build} and~\ref{sec:ram}).
+
+\section{Fine cuts and the two ends}\label{sec:fine}
+Write $\fr(y;l,z)$ for the number of copies of $y$ and $\pk(l,z)$
+for their maximum, taken as zero on an empty interval.
+We first describe the large-input branch.
+The scale below is fixed before seeing the keys.
+Let $f$ be a positive integer constant, and set
+\begin{align*}
+ N&=2^L,& r&=\lfloor\lgx(L/f)\rfloor,& t&=2^r,\\
+ u&=1+\lfloor\lgx r\rfloor,& v&=r-u,& w&=2^v,\\
+ b&=\lfloor (L-3r-v)/2\rfloor,& B&=2^b,& Q&=N/B.
+\end{align*}
+Hereafter $w$ denotes a sampling length. All RAM words have $20L$ bits.
+For the specific connection to the layers, take $c=\lean{Bulk.standard}$,
+$f=16384\,\lean{Bulk.Core.unit}(c)$, $k=32f$ and require
+\begin{equation}\label{eq:cut}
+ L\ \ge\ H=2f\big(256+k+(2k^k)^{2^k}\big).
+\end{equation}
+The core is the fixed plan
+$(0,64,0)$ in \lean{BulkPlan.lean}. Its unit can be specified
+entirely with integers. Put $m=2^{1027}-1$, $X=1027+m$,
+$Y=2m$, $g_0=2(X+Y+1)$, $h_0=256g_0$ and
+$R_0=(m+1)2^m4^m+2^{m+1}4^{m+1}$. Then the unit is
+\[
+ 8g_0\big((X+Y+1)h_0+((X+Y+2)h_0-32g_0)R_0^{h_0}\big).
+\]
+The finite range $L<H$ is handled in Section~\ref{sec:ram}.
+\begin{lemma}\label{lem:scale}
+Put
+\[
+ U=Bt^3w,\qquad V=Q/(t^3w),\qquad W=QV.
+\]
+Then $n<N\le2n$, $UV=N$, $V\in\{B,2B\}$ and $N\le W\le4n$.
+With $D_0'=8(2f)^4$ one has
+$B^2L^4\le D_0'nJ$ and $B=\Theta_f(\sqrt{nJ}/L^2)$.
+\end{lemma}
+\begin{proof}
+The bit length gives the first inequality. Since $ft\le L<2ft$,
+$t=\Theta_f(L)$. We have $r<2^u\le2r$, so $w=t/2^u$ and
+$rw\le t\le2Jw$. In particular $w=\Theta_f(L/J)$.
+The cutoff gives $r\ge128$, $8u+4\le r$ and $L\le t^2$.
+Indeed $L/f\ge2(2k^k)^{2^k}$ implies the first and $t\ge 2f$.
+For the second use $8(a+1)+4\le2^a$ for $a\ge7$ by induction
+with $a=\lfloor\lgx r\rfloor$. Thus $v\ge0$ and $L\ge3r+v$.
+Writing $L=2b+3r+v+e$ with $e\in\{0,1\}$ gives $V=2^eB$
+and $W=2^eN$. Now $WB^2t^3w=N^2$ and
+$L^4\le(2f)^4t^4\le2(2f)^4Jt^3w$. Use $W\ge n$ and $N\le2n$
+for the finite bound. Finally $B^2=N/(2^et^3w)$ proves both
+directions of the asymptotic assertion.
+\end{proof}
+Put $Z=2^t$. The choice of $f$ and $L\ge ft$ give
+$b\ge1024\,\lean{Bulk.Core.unit}(c)\,t$. In particular
+$Z^{1024}\le B$, $L\le t^2\le Z$ and $U\le Q$.
+We will use $t^9\le Z$, which follows from $9r\le2^r$.
+
+\paragraph{Interior.}
+Set $i=\lfloor l/B\rfloor+1$ and $j=\lfloor z/B\rfloor$.
+Use $[a,d)=[iB,jB)$ when $i\le j$ and $[l,l)$ otherwise.
+In both cases $0\le a-l\le B$ and $0\le z-d\le B$.
+Even a left endpoint on a cut loses one block if possible.
+Set $x=\pk(a,d)$. Call a query saturated if $x\ge2B$.
+\paragraph{Occurrence lists.}
+Sort the positions by key, breaking ties by position. The list of
+occurrences of a key starts at the number $a_p$ of keys strictly
+smaller than $A[p]$, counted with multiplicity. Let $h_p$ be the
+number of earlier occurrences of $A[p]$.
+The retained words are given below. The coordinates in the last two
+rows use a row base $p_i=6n+3iB$.
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Address & Data\\
+\midrule
+$p$ & $A[p]$\\
+$n+p$ & $a_p$\\
+$2n+a_p$ & length of the occurrence list\\
+$3n+p$ & $h_p$\\
+$4n+a_p+h_p$ & $p+1$\\
+$5n$ & $B$\\
+$p_i+h$, $0\le h<2B$ & position of the rise from $h$ to $h+1$, if attained\\
+$p_i+2B$ & $\pk(iB,n)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A stable radix sort starts in position order. At bit $e$ copy first
+the positions with bit zero and then those with bit one, preserving
+order in both scans. Induction gives order by the residue modulo
+$2^{e+1}$, with ties still in position order. The $20L$ passes cover
+the entire key. On scanning sorted slots $k$, reset the base to $k$
+at a new key. The ordinal at this slot is $k-a_p$. Writing the
+provisional length $k+1-a_p$ each time leaves the exact length on the
+last occurrence. The two temporary position arrays start at $48n$
+and $52n$. Each has $n$ entries. The procedure uses only comparison,
+shifts and arithmetic on positions in addition to word transfers.
+No sentinel key is required.
+
+\paragraph{Two constant-size tests.}
+At position $p$ and threshold $h$ the forward test asks whether
+the occurrence of ordinal $h_p+h$ exists and its stored position
+plus one is at most $z$. This is equivalent to
+$\fr(A[p];p,z)>h$ for $p<z$. The backward test asks whether
+$h\le h_p$ and the stored position plus one for ordinal $h_p-h$
+is greater than a left bound $a$. This is equivalent to
+$\fr(A[p];a,p+1)>h$ for $a\le p$. These follow by indexing a
+strictly increasing list. The length and ordinal tests precede
+the possibly invalid loads.
+
+\begin{lemma}[First increases]\label{lem:rise}
+Fix $i<Q$, set $s=iB$, and scan positions $p=0,\ldots,n-1$.
+Maintain $h=\pk(s,p)$. Before updating $h$, write $p$ to
+$p_i+h$ if $h<2B$. Increase $h$ by one exactly if $p\ge s$
+and the backward test at threshold $h$ succeeds with left bound $s$.
+After the scan store $h$ at $p_i+2B$.
+For each $g<\min(2B,\pk(s,n))$, the saved entry $y$ at $p_i+g$
+satisfies, for all $d\le n$,
+\[
+ y<d\quad\Longleftrightarrow\quad g<\pk(s,d).
+ \qquad
+ y<d\ \Longrightarrow\ \fr(A[y];s,d)\ge g+1.
+\]
+\end{lemma}
+\begin{proof}
+Before $s$ the count is zero. At or after $s$ only the appended
+key can increase its frequency and its increase is one.
+Thus the backward test gives exactly the new peak. At a rise from
+$g$ the current position is written and will never be overwritten,
+since the peak never decreases. Earlier speculative writes to that
+slot were harmless. Consequently $\pk(s,y)=g$,
+$\pk(s,y+1)=g+1$ and the key at $y$ attained the latter.
+Monotonicity in the right endpoint proves both assertions. The
+proof also covers rows starting past the end, which have no rises.
+\end{proof}
+
+The intervals of addresses $[p_i,p_i+3B)$ are disjoint, and
+$2B<3B$. Their end is at most $6n+3QB\le12n$. Retain all $12n$
+words, including unused slots and gaps. The table therefore describes
+a single bounded memory. No separate pointer is used per row.
+
+\paragraph{Dispatch.}
+For $i>j$ take the empty interval and the pair $(0,0)$.
+Otherwise $j<Q$ since $z<N$. For $g=0,\ldots,2B-1$ test
+$g<\pk(iB,n)$ before reading the rise slot. If that test holds and
+the position $y$ is below $jB$, install $(A[y],g+1)$.
+Initially the pair is $(0,0)$. Lemma~\ref{lem:rise} proves that
+the final pair $(y_*,h_*)$ satisfies
+\begin{equation}\label{eq:report}
+ h_*=\min(2B,x),\qquad \fr(y_*;a,d)\ge h_* .
+\end{equation}
+In particular equality at the cap invokes the frequency layers.
+\begin{lemma}[Two scans]\label{lem:fringe}
+Given $l\le a\le d\le z$, a key and its exact interior peak
+(including a dummy key at zero) suffice to answer the query in
+$O(1+a-l+z-d)$ instructions using the occurrence lists.
+\end{lemma}
+\begin{proof}
+Start with that pair. Scan $p$ in $[l,a)$ with the forward test
+to $z$ and then in $[d,z)$ with the backward test from $l$.
+If the test at the current count succeeds, install $A[p]$, increase
+the count and retry at the same position. Otherwise advance.
+The count only increases, and the installed key always has at least
+that count in the full interval. A key present on the left is tested
+at its first occurrence, where the forward test measures its full
+count. A key present on the right is tested at its last occurrence
+with the same property. Keys on neither side have count at most the
+initial peak. This proves the final maximum, including ties.
+It is positive since $l<z$, so the key belongs to the query.
+Every successful test spends one of at most $a-l+z-d$ increases,
+since adding that many positions increases the maximum by at most
+that amount. Every other test advances a position. Each test and
+update has a fixed instruction bound.
+\end{proof}
+\paragraph{Example.}
+For illustration only, use $B=2$ and
+\[
+\begin{array}{c|cc|cc|cc|cc|cc}
+\text{position}&0&1&2&3&4&5&6&7&8&9\\
+\hline
+A&b&a&a&b&a&c&a&a&b&c
+\end{array}
+\]
+On $[1,9)$ the interior is $[2,8)$. Its row starting at 2
+first attains counts $1,2,3,4$ at positions $2,4,6,7$.
+The cap is attained, so the interior is submitted to the layers.
+They return $a$ with count four. Position 1 raises that count to
+five. On $[1,7)$ the interior is $[2,6)$, the count two is
+uncapped, and the end scans give four copies of $a$. This example
+illustrates the dispatch rule independently of the size cutoff.
+
+
+\section{Frequency layers}\label{sec:levels}
+Order distinct keys by nonincreasing global count, break ties by the
+fixed order of the construction, and keep the first $U$, with zero
+padding. A missing coordinate has score zero even if zero is a real
+key. Write $P(k,j)$ for the prefix count at cut $jB$, truncating at
+$n$. For $i\le j$ the score of coordinate $k$ is
+$P(k,j)-P(k,i)$. If a key has multiplicity $y$ on a subinterval
+and $n<my$, its rank is strictly below $m$ in zero-based numbering.
+Otherwise at least $m$ distinct keys have count at least $y$,
+contradicting the total mass bound.
+
+The array \lean{Fine.data} is the concatenation of three regions.
+\begin{enumerate}
+\item Store $U$ keys.
+\item Store the flattened prefix matrix using
+\lean{Sweep.Four.writeRows}. The number of pages is $p=UQ/t^4$,
+an integer. The allocated length is $1+2^tt+p+12n$.
+\item Store the layer offsets and bodies in \lean{Band.Stack.write}.
+There are $u+1$ offsets, one per body, each measured from the end
+of the offset table. Each body has a capped path followed by the
+data for the block procedure below.
+\end{enumerate}
+The first two parts permit constant-depth scoring. To see this,
+concatenate the $Q$ entries of each row after adding its predecessors'
+final totals. The missing last entry of a row is the start of the
+next one. The final sentinel is the total mass, at most $n$.
+This gives a monotone sequence extended constantly at the end.
+
+\begin{lemma}[Four refinements]\label{lem:jumps}
+The page directory recovers $P$ for every coordinate and every cut,
+including the zero and constant extensions. All values stored in the
+first two regions, including padding, are nonnegative and below
+$2^{20L}$.
+\end{lemma}
+\begin{proof}
+For a monotone sequence $F$ with last value $m$, retain every $t$th
+entry as a coarser sequence. Within a block let the first value be
+$y$ and the next block's first value $y'$. For each integer $h$
+in $[y,y')$ store the owner block, the $t$-bit mask of strict
+increases and a payload. The payload at $y+r'-1$ for $r'\ge1$
+is the value after the $r'$th increase when it exists. These
+payloads fit, since there are at most $y'-y$ increases.
+An unused payload can use a value of the sequence. The owner is
+found at construction by the first coarse value strictly exceeding
+$h$, minus one. When looking up an entry, start from its coarse
+value $y$. If $y=m$ or the owner at $y$ differs, the block is
+constant and the answer is $y$. Otherwise count the increases
+strictly before the requested position by the common $2^t$ by $t$
+table. A positive rank selects the corresponding payload and zero
+gives $y$. Repeating four times leaves $p$ top entries and four
+arrays of triples of length $m\le n$. Subtract the row start and
+use the sentinel for the end. This is \lean{Sweep.Four.get_eq}.
+
+Every sampled value and payload is bounded by $n$, each mask is
+below $2^t$ and each tabulated weight is at most $t$. Even on
+unused indices an owner is bounded by the number of blocks on
+its level, at most $UQ\le N^2$. The inequality $U\le Q$
+follows from $V\ge B$. Since $t\le L$, these bounds fit the
+word. The actual last triple array is extended to fill the
+allocation. Its owner is still bounded by the search limit and
+its payload is still a sequence value. Each key comes from the
+input or is zero. The stronger all-address magnitude proofs for
+these functions are \lean{Fine.tier}, \lean{Fine.jump} and
+\lean{Fine.directories}.
+\end{proof}
+
+\subsection{What a block procedure has to find}
+Write $D=Btw$. For $0\le s\le u$ let
+\[
+ \rho_s=t/2^s,\quad q_s=Q/\rho_s,\quad F_s=Vt^2/4^s,
+ \qquad D_s=\begin{cases}8D4^s&s<u,\\ U&s=u.\end{cases}
+\]
+The coarse cuts on level $s$ have spacing $B\rho_s$.
+These are exact integer divisions, and $\rho_u=w$.
+The inequality $8u+4\le r$ gives $4\cdot4^s\le t$, whence
+$F_s\ge4Bt$. Also $D_s\le U$, $D F_0=N$ and $D_s F_s=8N$
+for $s<u$.
+
+For an interval between fine cuts, a block procedure at level $s$
+returns a key with a certified lower bound on its count. Let $y$ be
+the interval peak. The \lean{Band.Wins} property used here consists
+of the following two guarantees.
+\begin{enumerate}
+\item If $n<D_s y$ and some winning key occurs anywhere in the
+specified coarse block, the returned count reaches $y$.
+\item On level $u$, if $n<Dy$, the count reaches $y$ independently
+of the block.
+\end{enumerate}
+The occurrence in the first condition may be outside the scored
+interval. This matters when replacing a fine interval by an inward
+coarse interval.
+
+\paragraph{Capped paths.}
+For a threshold $a=1,\ldots,F_s$ take, at each starting
+cut, the first ending cut attaining $a$, with a sentinel at the
+right. The cuts used as query endpoints have numbers below $q_s$,
+so the sentinel $q_s$ suffices. Removing a prefix cannot give an
+earlier attainment. Hence each threshold gives a nondecreasing
+sequence with total variation at most $q_s$. Binary search over
+thresholds with this test gives the capped peak and, when positive,
+its first attaining end in $O(L)$ time.
+
+Here is the packing argument for constant-time access. Group $t$
+successive values with base their minimum. Let $\Delta$ be the change to the next base, using the sentinel at the end. Take
+$e=1+\lfloor\lgx\max(1,\lfloor\Delta/t\rfloor)\rfloor$.
+Then $2^e>\Delta/t$ and $te\le t+\Delta$. Write the differences
+from the base as low $e$ bits and high parts $h_j$. Set bits at
+$j+h_j$ for $0\le j<t$ in a $2t$-bit word. These positions are
+strictly increasing. A table indexed by mask and ordinal recovers
+$h_j$ by subtraction. Put low parts with the same $j\bmod e$ in
+one word, using at most $t+e$ bits. Across groups the sum of $e$
+is at most $2q_s/t$. Thus four fields per group (base, width,
+mask and offset) and two words per group on average for low parts
+suffice. The selector table takes $2^{2t}t$ words.
+
+\subsection{Why two layers suffice}
+\begin{lemma}\label{lem:three}
+Let $x$ be the peak on an interval between fine cuts.
+A layer returns a valid lower bound with a key. It attains $x$
+if $x\le F_s$ and $n<D_sx$, or if $s=u$ and $n<Dx$.
+\end{lemma}
+\begin{proof}
+Call the block procedure on the original interval with its left
+and right end blocks. At the right end use the block containing
+the preceding position, with subtraction saturated at zero.
+For the third call take the inward coarse interval by the same
+cut rule as in Section~\ref{sec:fine}. Its path supplies its peak capped at
+$F_s$ and the first right cut attaining that value from the new
+left cut. Score the contained interval up to this first cut,
+specifying the block ending there. A zero value may use an empty
+interval. The path specification is \lean{Ladder.Span.seek_ok}.
+Take the largest certified count. Counts on contained intervals
+are valid lower bounds on the original one.
+In the unrestricted case on level $u$ the first call suffices.
+Otherwise the premise forces $x>0$. If the inward peak is smaller,
+some occurrence of a winner has been removed, hence an end block
+works. If the inward peak is $x$, clipping preserves it. The first
+attaining cut has a winner in its preceding block, since otherwise
+the preceding cut would already attain the same count. The third
+call meets the very same rank condition and returns $x$.
+\end{proof}
+
+\begin{lemma}\label{lem:pick}
+If $n<Ux$, two layer evaluations suffice after one path lookup.
+\end{lemma}
+\begin{proof}
+Let $h$ be the inward peak at level zero capped at $F_0$.
+Then $h\le x$, and if $x\le F_0$ then $x\le h+2Bt$.
+Choose the least $s<u$ with $F_s\le8h$, defaulting to $u$.
+Use layers $s$ and $u$. For $x>F_0$, $Dx>DF_0=N>n$.
+Otherwise $x\le F_s$ is immediate when $s=0$, and for $s>0$
+we have $4F_s=F_{s-1}>8h$ and $2Bt\le F_s/2$.
+For $s<u$, $D_sx\ge D_sF_s/8=N>n$. For $s=u$ use $n<Ux$.
+Lemma~\ref{lem:three} proves that the better answer is exact.
+The level search takes $O(1+u)$ time by testing the
+successive caps from the end. Repeated evaluation of the last
+layer when $s=u$ is included.
+\end{proof}
+For the saturated case $x\ge2B\ge V$, so $Ux\ge UV=N>n$.
+Thus the remaining problem is precisely to supply the two block
+guarantees in $O(B)$ time.
+
+\section{Anchors and covered coordinates}\label{sec:anchors}
+Set $M=Z^{64}$ and partition the $Q$ fine cuts into $G=Q/M$
+groups, called anchors. The $g$th group begins at fine cut $gM$.
+At that anchor a coordinate is active if its growth from $gM$ to
+$(g+1)M$ is at most $M$. The growth summed over coordinates is
+at most $BM$, so the other coordinates fit in a list of length $B$.
+Scan both endpoint lists, always scoring by actual prefix differences.
+
+\subsection{Four possible differences}
+Write $X_g(k)=\lfloor P(k,gM)/M\rfloor$. Within the group, for
+active $k$, we have $P(k,i)=MX_g(k)+v_i(k)$ with $0\le v_i(k)<2M$.
+Let $C(g,h)$ be the largest $X_h-X_g$ among jointly active
+coordinates, or zero if there are none, for $g\le h$. An active
+winner has difference at least $C(g,h)-3$. Indeed a deficit of four
+would cost $4M$, more than the possible advantage from residuals.
+Call $(g,h,k)$ an edge if
+\begin{equation}\label{eq:edge}
+ X_g(k)+c(g,h,z)=X_h(k),\qquad
+ c(g,h,z)=\max(0,C(g,h)-z)
+\end{equation}
+for some $0\le z<4$. We may include inactive coordinates in
+the covering relation.
+
+View each column $h$ as a set of pairs $(g,k)$.
+Choose $Z$ reference columns $b_u$ greedily by maximum new
+coverage, allowing repetitions. Tag a covered pair with one
+$(u,z)$ witnessing \eqref{eq:edge} at $b_u$. Call the rest free. For the covering step alone one
+can include $h<g$ by taking the center to be zero there.
+Each column has at most $GU/Z$ free pairs, since each greedy
+step covered at least its final uncovered degree. Thus at most
+$G^2U/(ZB)$ anchor pairs have more than $B$ free edges. At each
+such exception store the best palette coordinate for each of
+the $M^2$ fine pairs. Even a call without a palette winner gets
+a valid lower bound. All later work on free edges can assume the
+limit $B$.
+
+\subsection{From a tag to a product}
+For each $u,h$ sort coordinates by
+$\Delta_{u,h}=X_h-X_{b_u}$, breaking ties by index. Keep ranks and
+inverse ranks, in $M^3$ consecutive groups of $E=U/M^3$ ranks.
+Fix a tag and residuals $a,b<2M$ at the left and right ends.
+On jointly active coordinates in this class the score is
+\[
+ M\Delta_{u,h}(k)+Mc(g,b_u,z)+b-a.
+\]
+For each group use a product with $Q$ rows, $Q$ columns and inner
+dimension $U$. The left Boolean factor tests activity, tag and
+residual $a$ at fine cut $i$. The right one tests activity,
+residual $b$ and rank group at $j$. A positive entry counts a
+nonempty intersection. Locate the last positive group for each
+class, scanning all groups. Evaluate actual scores throughout
+the selected group by inverse rank. Group zero is harmless if
+all tests fail. By the score formula this finds a key at least as
+good as any covered active winner. We need no block test here.
+
+There are $16ZM^2\le Z^{130}$ classes and at most $Z^{322}$
+products. The final scans cost $O(Z^{130}E)=O(B)$. The factors
+can be read in constant time from the prefix and rank tables.
+The next lemma permits indexing all the products at once.
+
+\subsection{Indexing single entries of a product}
+\begin{lemma}\label{lem:product}
+For the above square output and inner dimension there is an
+index with body size at most $3Q^2/2^K$ and single-entry time
+$O((K+1)U/2^K)$, where $1024t\le K\le L$.
+\end{lemma}
+\begin{proof}
+We give the details because saving time on a whole matrix need
+not save time on a requested entry. The shared multiplication
+rule is adapted from \cite[Lemma 2.3]{kl}, following the line
+of work in \cite{av}. Write $\kappa=m+1=2^{1027}$ and use
+the constants of Section~\ref{sec:fine}. The basic rule multiplies
+$R=\kappa 2^m=2^X$ rows by $S=4^m=2^Y$ columns, with inner
+dimension two. Extend each row to $(p_0,p_1,0,0)$ and each column
+to $(q_0,q_1,-q_0-q_1,-q_0-q_1)$. Denote these arrays locally by
+$P',Q'$. For a binary string $a$ and radix-four string $b$ of
+length $\kappa$ form
+\[
+ A_{ab}=\sum_\ell(-1)^{a_\ell}
+ P'_{(\ell,a_{-\ell}),b_\ell},\qquad
+ B_{ab}=\sum_\ell [a_\ell=0]Q'_{b_\ell,b_{-\ell}}.
+\]
+A subscript $-\ell$ deletes digit $\ell$. Use all $8^\kappa$
+shared products $A_{ab}B_{ab}$. For output $((h,u),v)$, insert
+$i=0,1$ at position $h$ of $u$ and $j=0,1,2$ there in $v$.
+The six pairs of factors have the form
+$x_i+(-1)^ip_j,\ y_j+[i=0]q_j$, as is seen by separating
+$\ell=h$. Here $x_i$ can be read at $j=2$ and $y_j$ at $i=1$.
+Summing the six products cancels the $x_0q_j$ terms since
+$\sum_{j<3}q_j=0$. Subtract the one private product
+$(x_0+x_1)\sum_{j<3}y_j$ to obtain the desired dot product.
+There are $RS=2^{1024}8^\kappa$ private labels.
+
+\paragraph{Recursion.}
+At each step peel one low digit of each outer dimension and one
+binary digit of the inner dimension. For each label apply its two
+linear forms to the factors on the corresponding groups, leaving
+outer dimensions divided by $R,S$ and a halved inner dimension.
+Summing the identity over remaining inner positions proves
+the entry recurrence. Set
+\[
+ s_0=\left\lfloor(\lgx U)/\lean{Bulk.Core.unit}(c)\right\rfloor,\quad
+ K=8g_0s_0,\quad \tau=g_0K,\quad d=h_0K=256\tau.
+\]
+The bounds on
+$b$ imply the stated range of $K$. Stop a path when it uses $\tau$
+shared labels, storing the remaining product, or at depth $d$.
+The total stored products occupy at most $Q^2 2^d 2^{-1024\tau}$
+cells. Indeed there are at most $2^d$ terminal binary patterns
+of shared and private choices, and each shared step contributes
+the ratio $8^\kappa/(RS)$. A request follows just six shared
+children and one private child. Its leaves number at most
+$3072^\tau(1+6/3072)^d\le6144^\tau\le2^{13\tau}$ by weighting
+each shared step by $1/3072$ and expanding to depth $d$.
+The bound on the binomial factor uses
+$(1+1/512)^{256}<2$. A table of subtree sizes by depth and
+remaining budget gives offsets, with fixed work per visited node.
+
+\paragraph{Unstored leaves.}
+Here a dot product on $z=U/2^d$ lanes is needed. Group $h_0$
+successive steps into one linear form. On either side choose
+$i=X$ or $Y$. There are $M_0=R_0^{h_0}$ possible forms
+$E_v$ on $p=2^{(i+1)h_0}$ entries. Put
+$g=2^{16g_0}$, $\lambda=p/g$, $T=\lambda^{M_0}$.
+From the unit formula, $id\le\lgx Q$ and
+$d+K\lgx T\le\lgx U$. Thus the remaining rows and chunks of
+$T^K$ lanes divide exactly. Each chunk has $K$ axes of $pT$
+entries each. On axis $e$ take the $e$th low group of row and
+inner digits and one digit of the lane number in radix $T$.
+This is a permutation of the original factor entries. Applying
+the selected form on each axis gives the collapsed row in lane
+order, by independence of the digit groups and linearity.
+
+For one axis, label the $T$ lanes by strings of $M_0$ digits
+in radix $\lambda$. On a packet $D$ define the parity map
+\[
+ (PD)_{h,a}=\sum_{v:a_v=0} E_v(D_{a[v\gets h]}).
+\]
+For a requested $u$ and lane $b$ use $h=b_u$, $a=b[u\gets0]$.
+The $u$ term is correct. Every other summand uses a lane with
+digit $u$ zero, so it can be subtracted given the $gT$ entries
+of this slice. This writes the requested map as $A_u+B_uP$,
+with $A_u$ supported on the slice and $B_u$ a selection.
+
+Expand the tensor product on $K$ axes by masks of parity choices.
+For a mask of size at least $s_0$, store the tensor applying
+$P$ on those axes only. Read selected coordinates there and
+zero slices elsewhere. For smaller masks use raw entries, full
+axes for parity and slices elsewhere, and apply $B_uP$ directly.
+Each stored mask uses at most $1/g^{s_0}=2^{-2K}$ of the raw
+volume, so each factor needs at most $QU/2^K$ cells, including
+fixed strides for all masks. Together with the stored products
+this proves the space claim.
+
+A mask gathers at most $(gT)^K\lambda^{s_0}$ entries per chunk.
+Compute offsets with $O(K+1)$ operations per entry and apply the
+fixed maps one axis at a time. The volume never increases and
+each dot product has constant length. Summing all masks therefore
+takes $O((K+1)z2^K g^K\lambda^{s_0})$ operations per row.
+Since $(\lgx\lambda)s_0\le16\tau$, the exponential factor is at
+most $2^{33\tau}$. Including all leaves costs
+$O((K+1)U2^{-210\tau})$, which implies the lemma.
+\end{proof}
+Consequently even the sum over $Z^{322}$ products is $O(B)$
+in query time and $O(W/t)$ in words, using $Q^2=Wt^3w$,
+$U=Bt^3w$ and $L\le Z$. Fixed tables and the common size
+directory are accounted for below.
+
+
+\section{Short lists for the remaining coordinates}\label{sec:lists}
+Use ordered pairs with at most $B$ free edges. A free edge of
+interest is jointly active and has a free physical left pair.
+In a row $g$ sample up to $w$ eligible columns. Include the
+union of their free edges as a correction list, taking the
+coordinates alone. Use a second such list in the transposed
+relation. For the sampling argument use dimension $D'=D_s$ on
+intermediate levels and $D'=D$ on the last. We may restrict
+the correction lists to that dimension.
+
+For a free winning coordinate $k$ in this dimension, compare $X_h(k)+4-C(g,h)$ with the values at
+sampled columns of row $g$. A tie or improvement from a sampled
+active column puts its quotient difference within three of its
+center, since the difference never exceeds its center. Thus the
+coordinate was included in the union of sampled free edges.
+An inactive column uses zero before subtracting its center and
+cannot tie the winning value, which is at least $X_g(k)+1$.
+In the reverse direction use $-X_g(k)$ only for active free
+left coordinates, assigning $-N-8$ otherwise. The winning value
+after subtracting $C(g,h)$ is at least $-X_h(k)-3$. A tie or
+improvement again implies a difference within three of the
+sampled center. The exclusion of covered left coordinates is needed
+for that implication. The two correction lists have at most $Bw$
+entries each. Outside these lists strict records are required on
+both sides.
+
+\subsection{Finding the samples}
+In either orientation the test has form
+$Y_h(k)-C(g,h)>Y_b(k)-C(g,b)$, with indices transposed in
+the reverse case. Start a phase with a set of pending columns
+per row and all $D'$ coordinates live on each of them. At each
+step sample one pending column per row or skip. Delete entries
+failing strict comparison with the sample.
+
+\begin{lemma}\label{lem:library}
+Use $8r$ phases of $w$ steps. At each step a common library
+of $P_0=t^{16}$ columns suffices to leave at most $2G^2/t^8$
+pairs without a phase giving at most $8D'/w$ surviving entries.
+\end{lemma}
+\begin{proof}
+In a row with $e>0$ pending columns write $T_0=eD'$ and let
+$m'$ be the total live count. For choice $b$ count the losses
+$\ell_b$ at coordinates live at both the tested column and $b$.
+If $a_k$ columns are live at $k$, ordering their values gives
+$2\sum_b\ell_b\ge\sum_k a_k^2\ge(m')^2/D'$.
+Call a choice good when $4T_0\ell_b\ge(m')^2$. Bad choices
+contribute at most $(m')^2/(4D')$ in total, and
+$\ell_b\le T_0$. Hence at least $(m')^2/(4D'T_0)$ are good.
+
+Before step $a$, starting at zero, aim for $(a+4)m'\le4T_0$.
+If $(a+5)m'>4T_0$, at least $e/(a+5)^2$ choices are good,
+and any one gives $(a+5)\ell_b\ge m'$, maintaining the target.
+Otherwise even a skip works. Cover rows by their good columns
+greedily. As in Section~\ref{sec:anchors}, at most $G^2/P_0$
+good incidences remain uncovered. Thus rows newly missing the
+target represent at most $(w+4)^2G^2/P_0$ pairs per step.
+A row meeting the final target has at most half its columns
+above $8D'/w$. Carry just the overfull columns into the next
+phase. The pending count therefore satisfies
+\[
+ R_{j+1}\le R_j/2+w(w+4)^2G^2/P_0.
+\]
+Iteration gives the claim since $2w(w+4)^2\le t^8$.
+\end{proof}
+
+Back up the remaining pairs in either direction as before.
+To address a record list by column, sort by $Y_b-Y_h$ for each
+library slot, step, phase and $h$. The comparison selects a
+prefix. Round it up to a bucket boundary of width $D'/w^2$,
+using the first bucket even for the empty prefix. Each step
+adds at most one bucket. The slot or skip and bucket choices
+for all steps have at most
+$((P_0+1)w^2)^w\le t^{19w}\le Z^{19}$ patterns.
+Tabulate their intersections by phase and column, truncating at
+$9D'/w$. On a successful phase this loses nothing. The row
+determines the corrections and the pair determines the phase
+and pattern. There is no sample loop at query time.
+
+On an intermediate level take the records restricted to the first
+$D_s$ coordinates. Their individual length bound is
+$9D_s/w=72Bt4^s$. The third list consists of coordinates of keys in
+the specified block, hence has size at most $B\rho_s$. Index the
+intersection with each of the four shifts. The list on the block
+side is the first list. Denote the first and second labels by $X,Y$
+respectively. To implement the dictionary test $Y+c=X$
+use the original labels when this is the right endpoint and
+$N-1-X_g,N-1-X_h$ when it is the left endpoint. Substitution
+gives exactly the required equation in both orientations.
+The physical left list is restricted to free coordinates. Thus
+there are at most $B$ hits even before imposing the third list.
+For an endpoint at fine cut $a$, a filter slot stores
+$\lfloor a/\rho_s\rfloor$ and one bit selecting this block or its
+predecessor. On a right boundary the predecessor supplies the
+keys but the current endpoint supplies the labels. This is valid
+even at an anchor boundary, because $\rho_s\mid M$. For a fixed side and shift number the endpoint and opposite
+anchor determine the route. The eight dictionaries include unused slots.
+At level $u$ the two record lists have length at most $9Bt$
+each and are searched without a block restriction. Additionally
+test the block itself, of length at most $Bw$, against all $U$
+coordinates by the short scan below. Thus a block winner of
+arbitrary palette rank and an unrestricted winner of rank below
+$D$ are both covered.
+
+\section{Packed intersection and deterministic choices}\label{sec:filters}
+There are three searches. Correction lists and last-level blocks
+use a single packed pass. Two lists on the last level use several
+passes. Earlier layers have longer lists, but a smaller block lets
+us skip the expensive initial passes. We prove bounds on the total
+work even for a call whose returned score need only be a lower
+bound. Whenever a candidate survives we can score it by its true
+prefix difference. Extra candidates can never inflate the answer.
+
+\subsection{Two counting estimates}
+To test shifted labels modulo a short integer use the choices
+$Z^2/2\le m'<Z^2$. A nonzero discrepancy of magnitude $a<2N$
+has at most $K_0$ divisors, where $t^4K_0\le Z^2/2$. Indeed for
+$k=32f$ its divisor count to power $k$ is at most
+$(2k^k)^{2^k}a$. For prime powers $p^e$ use
+$(e+1)^k\le p^e$ if $p\ge2^k$ and otherwise
+$(e+1)^k\le 2k^k2^e$, by $j\le k2^{\lfloor j/k\rfloor}$
+at $j=e+1$. There are at most $2^k$ small primes.
+By \eqref{eq:cut} the fixed prefactor is at most $t$, and
+$L<2ft$. Taking roots gives the claimed bound. Thus the mean
+number of spurious equalities over all $U\le Bt^4$ coordinates
+is at most $B$.
+
+For $a$-bit tokens multiply by a seed modulo $2^{2a}$ and keep
+the top $p$ bits, $p\le a$. Two different tokens collide for at
+most a $6/2^p$ fraction of seeds. Indeed if their difference
+has 2-adic valuation $j<a$, its product is uniform on multiples
+of $2^j$. Equal prefixes put the difference within $2^{2a-p}$
+of zero on the circle. Counting those multiples gives the bound.
+Averages here are finite counting arguments. All selected choices
+are deterministic.
+
+\subsection{The short scan}
+For each pair and shift choose a modulus minimizing spurious
+matches, then a seed minimizing unequal-residue collisions on
+$2t$-bit residues with $4r$ output bits. The latter contribute
+at most $6U/t^4\le6B$. Disable covered left coordinates by
+a separate reply. Hence at most $8B$ positions pass on the
+whole palette, including at most $B$ free edges.
+
+Use $2B$ chunks of length $t^3w/2$ and merge adjacent chunks.
+Keep sorted coordinate offsets in pieces of $w$ slots, the last
+possibly short. In a chunk of length $wR'$ store the length,
+the low digits modulo $R'$ and the nondecreasing high digits
+marked at ordinal plus digit in $2w$ bits, padding by digit $w$.
+Here $R'\le t^3$. There are at most
+$(w+1)2^{2w}t^{3w}\le Z^6$ codes and $2^{(4r+1)w}\le Z^5$
+reply vectors. Tabulate replies by anchor, modulus, shift residue,
+seed, chunk and code. A transition takes a side bit, a code,
+both reply vectors and the previous partial piece. It keeps
+equal replies, translates offsets from the second chunk,
+appends and flushes full pieces. Flush the remainder after
+the pair of chunks. Output remains sorted. With two directory
+words per chunk the length is at most three times the number
+of chunks plus the item count divided by capacity. Thus $32B$
+words per short list suffice. The table of transitions uses
+at most $8Z^{22}$ words and the two reply tables have at most
+$2GQZ^{14}$ entries. Including decoding and directories fits
+$GQZ^{25}$. Processing input, output and the final individual
+scores takes $O(B)$ time.
+
+\subsection{Longer lists}
+Write $d=2s$ for an intermediate level, $\zeta_i=2^{\lceil i/2\rceil}$.
+The first two lists have lengths at most $72Bt2^d$ and
+the filter at most $Bt/\zeta_d$. The two-list case uses $d=0$
+and no filter. Split the universe into $B/t$ sections of
+$t^5$ coordinates, padding beyond $U$. A token is a local
+coordinate and a reduced label, in $3t$ bits. The second label
+includes the shift before reduction. We will ensure at most
+$8B$ exact token matches across sections before filtering.
+
+In one section write $l_1,l_2,x$ for the three sizes and $h$
+for the first two lists' match count. Round the larger of
+$l_1,l_2$ up to the next strictly larger power of two, with
+minimum $t^2$, obtaining $m$. Likewise obtain $m_f$ from $x$.
+Thus $m\le t^2+2l_1+2l_2$, $m_f\le t^2+2x$. Use a common
+seed in the section. Let $h_i$ retain $\lgx m+2i$ bits of the
+multiplication result, $0\le i\le r$. Pad the first list to
+$m$ entries, sort by full product residue with ties broken by
+index, and assign a token of rank $j$ to slot $j+h_0$ in
+$[0,2m)$. Only original entries are occupied. Between slots
+$u<v$ assigned this way,
+\[
+ 0\le h_i(v)-h_i(u)\le 2^{2i}(v-u),
+\]
+since the difference is less than $2^{2i}$ times one plus
+the difference at resolution zero. Extend to gaps by taking
+the maximum of zero and all
+$h_i(v)-2^{2i}\max(0,v-u)$ over assigned slots $v$.
+This preserves both inequalities and all assigned values.
+
+At pass $i$ keep slots whose projection occurs on the second
+list. A true match always passes. Use chunks of $t2^i$ slots
+and capacity $a_i=t/\zeta_i$, through final format $r+1$.
+There are $n_i=2m/(t2^i)$ chunks. Low digits in radix $2^i$,
+unary high digits and length give at most $Z^5$ codes, since
+$ia_i\le2t$. As before, merge two chunks. The carry and one
+input piece yield at most two full output pieces because
+$a_i\le2a_{i+1}$. Score all final slots individually.
+
+Two table reads give the membership bits of a piece. The first
+encodes its projections relative to the chunk start. Sort the
+decoded offsets with deterministic ties and add ordinal to each
+difference. The result is strictly increasing below $4t2^{3i}$
+by the slot inequality (even padded offsets can be bounded by
+$3t2^i$). Low digits use $(2+3i)a_i\le6t$ bits. With unary
+high digits, length and base this fits $Z^{10}$ codes. The
+second table uses the original piece and this code, inverts
+the permutation, and returns the membership bits. The second
+table can thus be shared without seeing the first list.
+For fixed exponent and seed the transition needs at most
+$Z^{13}$ words, the second response $Z^{15}$ and the first
+at most $Z\cdot Z^5$ per pass. With the slot map, initial
+stream and decoding this fits $Z^{17}$ per section. Including
+at most $5r+1$ exponent choices and $Z^6$ seeds fits $Z^{25}$.
+
+\subsection{Initializing the delayed passes}
+For the three-list case retain first-list slots whose projections
+to $\lgx m_f+2d$ bits occur in the filter. This uses the same
+seed, so the projected values $v(u)$ are nondecreasing in slot
+order. Fill gaps with the preceding value or zero and extend
+to the final boundary. This initialization retains every genuine
+three-way match.
+
+Set $H'=m_f2^{2d}$. Store marked filter projections in $t$-bit
+pages with page prefix counts. A shared population count table
+gives $w(v)$, the number of marks strictly below $v$. For each
+index from zero through $j(H')$, where
+\[
+ j(v)=\lfloor v/(4t2^{3d})\rfloor+\lfloor w(v)/a_d\rfloor,
+\]
+keep one descriptor of its marked values. Both terms are
+nondecreasing. Each descriptor therefore has at most $a_d$
+marks in one interval of length $4t2^{3d}$ and fits the previous
+$Z^{10}$ format. Their number $c'$ satisfies
+$c't\le m_f+\zeta_d x+t$. Including pages, exponent and directory
+uses at most $16\cdot 2^{2d}(t^2+x)/t$ words plus a directory
+word per section, hence at most $33B2^{2d}$ per filter.
+
+For each chunk with boundaries $u,u'$ visit indices from
+$j(v(u))$ through $j(v(u'))$ inclusive. The total visits
+telescope to at most $n_d+c'$. A table of the first list,
+indexed by chunk, partial piece and descriptor, appends all
+occupied offsets in that chunk with these marked values.
+Monotonicity gives sorted concatenation with no duplicates.
+Reserve $2+t2^d$ cells per entry but read only the control
+fields and completed pieces. Flush the last partial piece.
+The resulting stream starts pass $d$ exactly as required.
+With at most $Z$ chunks this table fits $Z^{18}$ words.
+Allowing both exponents and seeds gives $Z^{27}$ per section
+including the preceding response tables.
+
+\subsection{Charging the passes}
+Let $U_d$ count initial survivors, and $U_{i+1}$ count first
+items with any matching second projection at pass $i$, even
+if previously removed. Averaging over seeds gives
+\[
+ \mathbb E U_d\le x+6l_1/2^{2d},\qquad
+ \mathbb E U_{i+1}\le h+6m/2^{2i}.
+\]
+The first inequality uses $x\le m_f$ and distinct coordinates.
+Without the filter use $U_0=2m$. A section's work is bounded
+by a constant times the following integer divided by $t$,
+with $c'=0$ for the two-list case.
+\[
+ 256t+(2+r-d+n_d+c')t+
+ \sum_{i=d}^{r+1}(3n_i t+\zeta_i U_i)+tU_{r+1}.
+\]
+Indeed the summands bound every stream, and the final term
+pays for decoding and scoring. Its mean is
+$O(t^2+m/2^d+m_f+\zeta_d x+th)$ by geometric summation, since
+$\sum_{i\ge d}\zeta_i/2^{2i}=O(2^{-d})$ and
+$\sum_{i\le r+1}\zeta_i=O(\sqrt t)$. Summing over sections
+gives $O(Bt)$ since $\sum m\le289Bt2^d$, $\sum m_f\le3Bt$,
+$\sum x\le Bt/\zeta_d$ and $\sum h\le8B$.
+For two lists the modulus can be selected as in the short
+scan, and a single seed minimizing the total over sections
+suffices for the pair. In this case one may omit filter terms
+and use $128t+8m$ for the initial overhead. The same geometric
+estimate applies. Tables use the reduced shift and seed
+as indices. The three-list case needs one representation per
+filter despite many requests.
+
+\subsection{Sharing choices across requests}
+\begin{lemma}\label{lem:balance}
+Suppose $R'$ rows have costs $y_{ij}(a)\in[0,H_1]$ in each
+of $b'$ rounds, for a common finite menu of choices. There is
+a deterministic sequence of choices with total cost in every
+row $i$ less than
+$\lambda C_1+4(T_i+b')$, where $T_i$ is its sum of round means,
+$C_1=4(H_1+1)$ and $2^\lambda>R'(1+3b')$.
+\end{lemma}
+\begin{proof}
+Keep $x_i$ initially zero and weights $w(x)=2^{\lfloor x/C_1\rfloor}$.
+Minimize the weighted sum of costs in the round. Write $e$ for
+one plus the floor of a row's round mean. Update that row by
+$x'=\max(0,x-4e)+y$. The forward unit differences of
+$\phi(x)=w(x)(C_1+x\bmod C_1)$ are $w(x)$. Hence
+\[
+ \phi(x')+2w(x)e\le\phi(x)+2w(x)y+3C_1.
+\]
+Moving left $4e\le C_1$ saves at least $2w(x)e$ unless clipped,
+when $w(x)=1$. Moving right costs at most $2w(x)y$.
+By averaging, the weighted cost is at most the weighted sum
+of the $e$'s. Total potential after $j$ rounds is at most
+$R'C_1(1+3j)$, so $x_i<\lambda C_1$. Sum $x'+4e\ge x+y$.
+\end{proof}
+
+Use $R'=QG$ rows per dictionary, rounds the $B/t$ sections
+and $H_1=Z^4$. A constant multiple of $L$ suffices for
+$\lambda$ with $\lambda C_1\le B$. First charge spurious
+equalities over all section coordinates and choose moduli.
+The first counting estimate gives at most $B$ in total mean,
+hence fewer than $6B$ spurious matches in any valid row.
+This ensures $\sum h\le8B$. Next use the displayed stream
+charge to choose seeds. The local charge is at most $Z^4$
+since the number of passes is at most $Z$, $m,m_f\le2t^5$,
+$c'\le3Z$ and each stream term is at most $4Z^2$.
+The lemma gives $O(Bt)$ simultaneously for the valid rows.
+Unused rows can use bounded padded inputs. Store two fields
+per section and four per request. For the second list tabulate
+every shift below $Z^4$ and select by the shift modulo the
+product of this and the next modulus. This also implements
+padding that looks at the next section, with one extra modulus
+for the sentinel. No request-specific filter copies are needed.
+
+We have proved the two block guarantees. Indeed an unhandled
+winner is either a correction or in both record lists. In an
+intermediate layer it also belongs to the specified filter.
+Equation~\eqref{eq:edge} makes it pass for one shift. On the last
+layer the separate block scan and the unrestricted search
+cover the two alternatives. Taking the best actual score,
+then applying Lemmas~\ref{lem:three}, \ref{lem:pick} and
+\ref{lem:fringe}, gives an exact answer.
+
+
+\section{Direct construction and the space bound}\label{sec:build}
+
+\subsection{Counting the tables}
+For each $s$, charge storage in multiples of $W_s=W/2^s$.
+The following inequalities describe the accounting in
+\lean{Band.Params}. They include the data needed for access.
+\begin{itemize}
+\item The path uses six cells per group with
+$F_s(q_s/t)2^s=W$. The shared selector term is at most $W_s$,
+since $2^{2t}t^2\le W$ and $2^s\le t$.
+This gives at most $7W_s$ including a copy of the selectors.
+\item A scheduled dictionary has $QG$ requests, one per fine
+endpoint and opposite anchor. Write $A_0$ for the number of
+phase, pattern and anchor triples used for large lists. With
+$Z=2^t$, its size bound is
+\[
+ 4QG+2B+2A_0BZ^{31}+2q_s\,33B\,2^{4s}.
+\]
+The $Z^{31}$ accounts for a section table and $Z^4$ possible
+shifts. We have $A_0\le G Z^{20}$ by the phase and pattern
+bounds, so $A_0BZ^{31}\le GQZ^{51}\le W/t$.
+Also $QG,B\le W/t$, hence the first three terms cost at most $8W_s$.
+For the last term $2^{5s}\le\rho_s$ follows from $6s\le r$.
+After multiplication by $2^s$ the result is at most $66QB\le66W$.
+Thus \lean{area_one} gives $74W_s$ per dictionary.
+\item The other intermediate costs in \lean{strip_space} are
+bounded by $W_s$ for the rapid menu, $W_s$ for the packed
+scan table, $33W_s$ for each of two correction structures,
+$6W_s$ for the dense data and $8W_s$ for the exceptions.
+Indeed the rapid lists use $GB$ cells. Each correction
+structure stores $32B$ cells per phase and anchor plus its
+pair directory. These fit by $GQZ^{60}\le W$ and $8r\le Z$.
+Ranks, inverse ranks and tags use at most $3ZGU$ cells,
+besides the products of Lemma~\ref{lem:product}.
+The exception count is detailed below.
+Combining with eight dictionaries and the path gives at most
+$700W_s$. The last level uses $7W_u$ for its path, at most
+$32W_u$ for block lists by $2^u\le\rho_u$, and at most $96W_u$
+for the shared procedure. Here the two-list tables, even
+with copies for shifts, use at most $GQZ^{53}\le W/t$, since
+there are at most $GZ^{20}$ lists per side, at most $B$ sections,
+$Z^{25}$ cells per section and at most $Z^4$ shifts.
+The resulting $135W_u$ is smaller
+than the common allowance.
+\end{itemize}
+Since $\sum_{s=0}^u2^{-s}\le2$ and $u+1\le W$, the offset table
+and all layers take at most $1401W$. This is \lean{stack_space}.
+The header allowance is $4096(L+1)^3\le W$.
+For instance $L\le Z$, $Z\ge16$ and $Z^{1024}\le B\le W$ suffice.
+Also $p=UQ/t^4\le W$ by $U\le Bt^4$ and $N\le W$,
+$U\le W$ and $2^tt\le W$.
+A conservative allowance for the full board includes $5n$ position cells and a fine path of size
+at most $7W$. Adding these terms and the jump directory gives at
+most $17n+1450W$ cells, the bound in \lean{Band.Params.space}.
+This count is an upper bound for the logical tables. The program
+uses the fine rise rows of Section~\ref{sec:fine} separately and
+keeps just the keys, prefix directory and stack in the second
+image. It places five fields ($\lgx Q,b,r,v$, image length)
+starting at $128n$, followed by two words per logical cell for
+magnitude and sign. Thus even allowing the preceding gap the
+end is at most $128n+5+2(17n+1450W)\le16384n$.
+All addresses below $16384n$ are charged, including padding.
+
+\subsection{Order of construction}
+Here we show that the tables can be written in $O(nQ)$ time
+and $O(n)$ total working storage. Recall $Q=N/B$, $WU=NQ$,
+$GQZ^{60}\le W$ and $Z^{1024}\le B$. We give extra details for
+operations where independent computation of the entries would
+be too expensive.
+
+\paragraph{Fine rows, palette and paths.}
+The radix passes and row scans take $O(nL+nQ)$ time. Obtain
+the palette by ordering distinct representatives by counts.
+A stable sort with word digits suffices. A prefix count at any
+requested cut can now be computed by binary search in an
+occurrence list. The monotone sequence for the four refinements
+therefore has random access, including the mass of preceding
+rows by a cumulative table. Write sampled entries and the three
+fields per mass unit by binary search for the owner and a scan
+of its $t$ positions. The table of bit counts can be filled
+by scanning each possible mask. This takes $O(WZ^{10})$
+time and $O(W)$ storage. Subsequent constructions read these
+tables in constant time.
+
+For one path threshold $a$ and each position $p$, use its ordinal
+to find the end just after the $a$th copy of $A[p]$ starting at
+$p$, or $n+1$ if absent. Suffix minima give the earliest end
+from every start. Indeed any attaining key has a first occurrence
+at or after that start, and every finite witness is sufficient.
+Take minima over windows doubling in size for $L$ rounds with
+two arrays. Round up to a cut, using the sentinel for failure.
+Encode the groups by scans and cumulative offsets. At level $s$
+this costs
+\[
+ O\bigl(N+F_s(N(L+1)+(q_s/t)Z^4)\bigr).
+\]
+The last term allows for filling even the low-part fields by
+repeated scans. The selector table can be filled in $O(N)$.
+Multiplication by $2^s$ still gives $O(nQ)$, since
+$F_s2^st\le Q$, $L+1=O(t)$ and $F_s(q_s/t)2^s=W$.
+
+\paragraph{Building products.}
+We justify a budget of $O(UW/Z^{512})$ per product.
+Use the notation of Lemma~\ref{lem:product} and put
+$T_0=2^{(X+Y+1)d}$. The unit formula gives
+$3(X+Y+1)d\le\lgx U$, hence $T_0^2 2^K\le U$.
+For body length $S_0$, the estimates
+\[
+ Q T_0^2 Z^{500}\le W/Z^{512},\qquad
+ S_0 Z^{500}\le W/Z^{512}
+\]
+follow from $QU\le Q^2\le WZ^4$, $S_0\le3Q^2/2^K$
+and $2^K\ge Z^{1024}$. For the packet arrays, stream the
+raw chunks, at most $U$ cells each, with total volume $QU$
+per side. For each mask apply its maps successively in buffers.
+The map dimensions are fixed, the parity map contracts, and
+mixed-radix address computation and loop overhead fit
+$O(Z^5)$ per original slot per mask. Thus these arrays cost
+$O(QU2^K Z^5)$, within budget since $2^K\le T_0$.
+Clear unused slots, including the ends of strides beyond the
+actual tensor output.
+
+For the stored products accumulate all entries in parallel
+arrays, one inner coordinate at a time, for $U$ rounds.
+A shorter dot product uses zero for missing terms. In a round
+tabulate each factor's transformed coordinate for every depth,
+path label and remaining row. There are at most $(d+1)T_0 Q$
+slots per side. Indeed the label radix is $R_0\le2^{X+Y+1}$.
+For a path of length $j$ expand the linear form on
+$(2R)^j$ or $(2S)^j$ inputs, at most $T_0$. Each coefficient
+is a product of the local coefficients read from the path digits.
+Thus $O(T_0 Z^5)$ work per slot suffices. For each output cell
+descend by subtree lengths to find its path and two row indices,
+read the two samples and add their product. The depth and
+size grid require only $O((d+1)^3)$ operations per search.
+Both steps together fit $O(W/Z^{512})$ per round by the two
+estimates above. Only one round of samples and the running
+output are kept. Summing over $Z^{322}$ products costs
+$O(UW/Z^{190})$ with linear workspace.
+
+\paragraph{Selecting lists and filling dictionaries.}
+The following common budget per level, excluding the exception
+answers, is useful.
+\[
+                    O(GQ B Z^{62}).
+\]
+It includes the products, since $UW=NQ=GQBZ^{64}$.
+We detail how to avoid an extra factor $G$ in this budget.
+
+\begin{enumerate}
+\item Store centers by scanning coordinates for each anchor
+pair. A greedy reference step counts gains by a scan over
+$G^2U$ triples, testing earlier tags or references. The repeated
+scans and the $ZG$ sorts of $U$ signed differences cost
+$O(G^2U Z^4+ZGU(L+1)^2)$. Keep the centers, tags and sorted
+orders, never the full relation.
+\item For a phase step in a given row and coordinate, regenerate
+which columns are live by checking the previous samples.
+Sort the live columns by value. For each column the end of
+its tie group gives exactly the loss contribution at this
+coordinate. Add into one counter per column. This computes all
+good choices by $G$-element sorts, avoiding a scan of all pairs
+of columns for each coordinate. Save the $G^2$ good-choice bits
+and greedily cover rows by repeated scans. Even allowing $Z^9$
+work per triple for live tests, sorting and rank searches,
+and $Z^4$ steps including repetitions of the greedy scans,
+$O(G^2U Z^{13})$ suffices. The phase and sample histories need
+$O(G^2 Z^4)$ words. Bucket orders and record lists can be
+generated by sorting once per library slot and intersecting
+the prefixes for each pattern. There are at most $G Z^{20}$
+column, phase and pattern combinations. Computing and keeping
+their membership arrays costs $O(G U Z^{26})$ time and
+$O(G U Z^{20})$ words, allowing $w$ tests per coordinate and
+the separate sorts. For a request, the rounded bucket number
+is obtained by searching a sorted difference list.
+\item For the simultaneous choices scan one section and
+one alternative at a time. Accumulate weighted totals and
+row means, then rescan the chosen alternative to update the
+states. There are $QG$ requests per dictionary, $B/t$
+sections and at most $Z^2+Z^6$ alternatives per section.
+All section costs can be computed directly from the lists.
+Compare each local token against the other list
+for each projection length and count distinct filter values
+by checking earlier positions. A section has at most $t^5$
+coordinates. Even recomputing projections and ranks in nested
+scans takes $O(Z^{20})$ operations per alternative per request.
+A scan over $2t^5$ entries, repeated a fixed number of times
+for pair comparisons, sorting, lookup of the filter by prefix
+counts, and $r+1$ resolutions suffices. Only the $O(QG)$
+row states and one section's work arrays are needed. The
+two-list and short-scan choices have only $G^2$ pairs and
+can use the same direct counting over the palette.
+\item Construct the packed tables by enumerating fields in
+address order, including unused fields with the specified
+padding. Decoding, sorting offsets, projecting, testing
+membership and re-encoding can all be done by scalar loops
+on the local section. For example, build the sorted slot
+array once for each exponent and seed, then form each
+descriptor reply by comparing its at most $t$ entries with
+the at most $2t^5$ local slots. For the filter continuation
+scan the chunk and append to a partial piece. One can even
+regenerate slot ranks by direct comparison and use a linear
+scan per rank. The number of operations per field is bounded
+by a fixed polynomial in $t$ (and $L\le t^2$), hence by
+$O(Z)$ with an absolute constant. All retained fields together
+take $O(W)$ words. Explicit local work arrays of polynomial
+size in $t$ fit in $O(W)$. Padding a transient array out to
+the $UQ$ prefix matrix or to all triples would be too large.
+The generator instead reads the compressed prefix directory
+and works one table at a time.
+\end{enumerate}
+
+For these estimates use $U\le BZ^4$, $G\le Q$ and $GQZ^{60}\le W$.
+They also bound the temporary arrays by $O(W)$.
+For exceptions the number of fine slots for the free-count test
+is at most $Q^2 U/(ZB)\le W/t$ by $t^9\le Z$. Each direction
+of sampling contributes at most $2Q^2/t^8\le2W/t$. With
+directories, $8W/t$ suffices. Scan $U$ coordinates per stored
+answer. Thus including exceptions the level budget is
+\[
+ O(GQB Z^{62}+8UW/t).
+\]
+Multiplying by $2^s\le t$ leaves $O(nQ)$, so summing all
+levels costs $O(nQ)$ without a factor for their number.
+The index, one current layer and reusable work tables all fit
+in linear space. This proves the direct construction estimates.
+
+\section{Finite programs and verification}\label{sec:ram}
+\subsection{Word arithmetic}
+We describe how the estimates apply to the stated machine.
+A parameter such as $2^t$ is formed by shifts on the large branch.
+Lengths and masks are computed by counted loops, or supplied
+in the index. Widths, exponents, offsets, table sizes and loop
+bounds used for addressing must be exact. The program uses
+nonnegative comparisons before subtracting where a truncated
+difference is required. For signed order statistics one can
+add a common bias and use unsigned order. Multiplication for
+hashing needs only $6t$ low bits. Products of adjacent moduli
+are below $Z^4$. The weights in Lemma~\ref{lem:balance}
+are at most $QG(1+3B/t)$ and every trial total at most
+$QG(1+3B/t)C_1$. Good-choice tests involve counts at most
+$GU$ and products bounded by $4(GU)^2$. None of these require
+a table indexed by a full input key.
+
+For integer linear forms the code computes in the residue ring
+modulo $2^{20L}$. Addition, subtraction and multiplication commute
+with reduction. Only the points where the code interprets a
+residue as an ordered integer need a recovery bound. Each peel
+has absolute coefficient sum at most $6\kappa$ per form, so the
+amplification over depth $d$ is at most $U^3$ by
+$(X+Y+1)d\le\lgx U$. A parity introduces at most the extra
+factor $R_0^{h_0}$ per axis, hence at most $U$ in all.
+The stored products are bounded by $U(U^3)^2=U^7$ and the
+parity cells by $U^4$. Both fit strictly below half the modulus.
+For negative values recover the magnitude by modular negation
+and store the sign separately. Keys are copied as unsigned
+magnitudes even when the high bit is set. A final Boolean
+product entry is in $[0,U]$, so positivity is tested exactly.
+This permits modular intermediate sums without assuming that
+every formal integer expression fits in a signed word.
+
+\subsection{Instruction and storage accounting}
+The mechanization uses fixed code fragments. A scalar computation
+produces a word in a register. A writer produces an array, with
+a separate bound for temporary addresses. Each specification
+quantifies over the inputs to the same code. In a composition
+the second fragment uses renamed spare registers and relocated
+branches. A counted loop keeps its counter and bound, executes
+a fixed body, and pays for comparison, advancement and branching.
+Thus a family of $m$ iterations with costs $T_i$ has cost
+$O(1+m+\sum_{i<m}T_i)$. A cached intermediate table is placed
+in the available interval, followed by the scratch for its
+consumer. Sequential independent calls reuse that interval.
+These are proofs about the underlying instruction traces
+(\lean{Goes}, \lean{Eval}, \lean{Writes}), including accesses
+on loads. The proof checks word bounds where the operations
+are introduced. Only fixed program text and fixed registers
+are outside the variable data address budget.
+
+The large constructor uses a layer work allowance $2^{58}W$
+and a surrounding work allowance $2^{63}n$. Including placement,
+input and retained data, the direct assembly before final
+clearing is confined below $2^{64}n$, which fits on this branch.
+For queries the product traversal uses a size grid and
+temporary vectors. The program enumerates leaves by rank.
+At a node, the numbers of leaves under the private child and
+each shared child determine the next digit of the path and the
+new local rank. The offset, sign, two endpoint indices and
+path code can be updated in registers, with no recursion stack. The grid
+has $O((d+1)^2)$ entries with the product depth of
+Lemma~\ref{lem:product}. Even recomputing this grid and
+traversing a path per leaf costs only a polynomial in $L$ per
+leaf, absorbed by the $2^{-210\tau}$ estimate above.
+For clarity, \lean{AG.probe_budget} allows a factor $Z^{697}$
+on the product time estimate in its instruction simulation.
+The exponent budget is exactly $322+697+1+4=1024$, using the
+number of products, $K+1\le Z$ and $U\le BZ^4$. Hence the
+entire computation still takes $O(B)$ instructions. The two
+leaf buffers fit in the corresponding time bound by counting
+the tensor entries and the output vectors.
+The list procedures use consecutive input and output buffers.
+Their total lengths are bounded by the stream charges. These
+two kinds of scratch can overlap in time-disjoint calls.
+The proof uses the maximum of the product allowance and
+$682000000000 B$ for the list procedures, and checks that
+adding the prefix length stays below the word limit. A call
+preserves the entire prefix at each step and clears the scratch
+it used before returning. The clearing cost is included.
+
+\paragraph{Cutoff and initialization.}
+The length test uses $H-1$ successive shifts by one of a copy
+of $n$. This has a fixed cost even when $H$ itself exceeds the
+word limit. For $L<H$ the program uses the finite
+occurrence-list and block index of \lean{Concrete}, with a
+$32n$-word prefix and addresses below $128n$. For completeness,
+put $g=\lfloor(L+\lfloor\lgx L\rfloor)/2\rfloor$, $s=2^g$
+and use block length $N/s$. Sample every $s$th key in sorted
+order starting at zero, with padding. Every key of multiplicity
+at least $s$ is sampled because its run of sorted ranks contains
+a multiple of $s$. Store prefix counts at cuts for these keys
+in $N$ cells. From each starting cut also store the nondecreasing
+row of peaks capped at $s$, encoding the $j$th value by a mark
+at $j$ plus that value. A $2s$-bit row with cumulative ranks
+every $L$ bits uses at most $2(\lfloor 2s/L\rfloor+1)$ cells.
+Each of the two arrays over all rows fits $6n$ cells since
+$s^2\le NL$ and $s\le N$. The occurrence lists take $5n$ cells
+as before. Sweeps from each cut generate the rows. A query
+compares the best sampled frequency with the capped value.
+If the latter is larger it equals the true peak, since a higher
+peak would have been sampled. A winner then occurs in the last
+block of the first attaining prefix. Test that block by occurrence
+ordinals and finish by Lemma~\ref{lem:fringe}. With an empty
+interior just use the two scans. This branch is verified by
+\lean{AG.init_run} and the short-query proof.
+Use natural subtraction and integer logarithm zero at zero
+in the formula for $B$, with $r=\lfloor\lgx\lfloor L/f\rfloor\rfloor$.
+Since $B>0$, the finitely many lengths below the cutoff
+can be absorbed into the absolute constants.
+Construction on either branch finishes by clearing from prefix
+length $h$ through $\min(C'h,2^{20L}-1)$ for a fixed sufficiently
+large $C'$. Beyond this range memory was initially zero and
+was never touched. The additional $O(n)$ cost fits because
+$B\le2n$. The length header counts as one further word.
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:main}]
+Construction takes $O(n^2/B)$ time and linear peak and
+retained space. Both branches return an exact mode in $O(B)$ time
+and restore the memory. By induction the same guarantee applies
+after any history of answers. The two-sided estimate on $B$
+follows from Lemma~\ref{lem:scale} with finite adjustment below
+the cutoff.
+\end{proof}
+
+\subsection{What is checked}
+The Lean theorem \lean{RangeMode.AG.range_mode} in
+\lean{RangeMode/AgRangeMode.lean} quantifies over the two
+programs and positive constants before the input. For preparation
+time $P$ and per-call budget $T=cB$ it proves the finite inequalities
+\[
+ PB\le Cn^2,\qquad nJ\le RB^2L^4,\qquad T^2L^4\le RnJ.
+\]
+Here $R$ is an absolute constant. The address bound during
+preparation is $Cn$. The bounds for an individual query and
+for every finite dialogue are stated separately. A policy is
+a function from prior answers, newest first, to a legal interval.
+\lean{AG.ordinary_assembler} combines the direct path and voting
+writers. \lean{AG.ordinary_online} supplies the uniform constructor
+including cleanup. The final theorem uses these proofs with
+\lean{AG.scale_bounds}. There is no assumed preprocessing oracle.
+
+Use Lean 4.24.0 and Python 3.10 or later.
+From the project directory run
+\lean{bash lean/verify.sh --full}
+to build and audit the proof.
+Run \lean{bash verification/test.sh} for separate small tests
+of the instruction sequences, packing, scheduling and padding.
+The tests use direct counting, reduced cutoffs and a reference
+answer at the saturated interface. No full-size listing is
+extracted. The very large constants preclude a practical claim.
+The theorem leaves open a fixed exponent saving in query time
+and gives no sub-$n^{3/2}$ construction bound.
+
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{kms}
+D.~Krizanc, P.~Morin and M.~Smid.
+\href{https://cglab.ca/~morin/publications/ds/rmq-njc.pdf}{Range mode and range median queries on lists and trees}.
+\emph{Nordic Journal of Computing}, 2005. Preliminary version, ISAAC 2003.
+\bibitem{dm}
+S.~Durocher and J.~Morrison.
+Linear-space data structures for range mode query in arrays.
+Theorem 2 and Corollary 3. \href{https://arxiv.org/abs/1101.4068v1}{arXiv:1101.4068v1}, January 2011.
+\bibitem{chan}
+T.~M.~Chan, S.~Durocher, K.~G.~Larsen, J.~Morrison and B.~T.~Wilkinson.
+Linear-space data structures for range mode query in arrays.
+\emph{STACS}, LIPIcs 14, 290--301, 2012.
+\href{https://doi.org/10.4230/LIPIcs.STACS.2012.290}{doi:10.4230/LIPIcs.STACS.2012.290}.
+\bibitem{av}
+J.~Alman and V.~Vassilevska Williams.
+Truly subquadratic 3SUM and truly subcubic APSP via triangles in
+sparse lopsided graphs. \href{https://arxiv.org/abs/2610.06783v1}{arXiv:2610.06783v1},
+5 October 2026.
+\bibitem{kl}
+S.~R.~Karingula and S.~Lovett.
+A simplified proof of polynomial improvements for 3SUM and APSP.
+\href{https://arxiv.org/abs/2610.15663v1}{arXiv:2610.15663v1}, October 2026.
+\bibitem{batch}
+F.~di Gravina. Faster deterministic batched range mode.
+\href{https://arxiv.org/abs/2610.24273v2}{arXiv:2610.24273v2}, 15 December 2026.
+\end{thebibliography}
+\end{document}
