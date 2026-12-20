@@ -1,0 +1,45 @@
+.switch{position:relative;z-index:5;justify-self:start}
+.switch summary{display:flex;align-items:center;gap:7px;min-height:42px;cursor:pointer;white-space:nowrap;list-style:none}
+.switch summary::-webkit-details-marker{display:none}
+.switch h1{font-size:clamp(16px,1.55vw,22px);font-weight:550;letter-spacing:-.03em}
+.switch svg{width:17px;height:17px;fill:none;color:#abb4c1;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.switch[open] svg{transform:rotate(180deg)}
+.switch div{position:absolute;left:-12px;top:calc(100% + 4px);min-width:240px;background:#101318;border:1px solid #2d333e;border-radius:12px;padding:5px;box-shadow:0 10px 45px #000b}
+.switch a{display:flex;justify-content:space-between;gap:22px;color:var(--ink);padding:13px 12px;border-radius:8px;white-space:nowrap;text-decoration:none}
+.switch a:hover{background:#ffffff0e}
+.switch span{color:var(--mid)}
+
+.switch{font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#f3f5fa}
+.switch h1{line-height:1.3;margin:0}
+.switch div{display:block;max-height:75dvh;overflow:auto}
+.switch a{color:#f3f5fa}
+.switch span{color:#a1a8b5;font-size:12px}
+.switch a:first-child{border-bottom:1px solid #2a2d34;border-radius:6px;color:#a1f9eb}
+.switch a[aria-current]{background:#ffffff0a}
+body.study{padding-top:clamp(8px,2.35vh,36px);width:91.3%;-webkit-font-smoothing:antialiased}
+.study header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0}
+.study header nav{justify-self:center;gap:clamp(12px,2.3vw,46px);font-size:13px;font-weight:500;letter-spacing:.02em}
+.study header nav button{min-height:42px;padding:0 3px;border-radius:0}
+.study header nav button:hover{background:none;color:white}
+.study header .actions{display:flex;align-items:center;grid-column:3;justify-self:end;gap:5px}
+.actions button.icon{width:42px;height:42px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;color:#c1c7d0}
+.actions button.icon:hover{background:#191e26;color:white}
+.actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55}
+.study .guideLine{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;color:#a1a8b5;font:13px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.guideLine a{color:#a1f9eb;text-decoration:none}
+.guideLine a:hover{text-decoration:underline}
+.study.treePage{width:100%;padding-inline:4.35vw}
+.study .actions label{font-size:13px;color:#a1a8b5}
+@media(max-width:770px){
+ .study header{display:flex;flex-wrap:wrap;justify-content:space-between}
+ .study header nav{order:3;width:100%;justify-content:space-evenly;gap:6px;font-size:12px}
+ body.study{padding-top:6px}
+ .study .guideLine{font-size:12px}
+ .switch h1{font-size:18px}
+}
+@media(max-width:390px){.switch h1{font-size:15px}.switch summary{gap:3px}.actions button.icon{width:35px}}
+@media(max-width:360px){.treePage .actions{gap:0}.treePage #shuffle{font-size:11px}}
+
+.study .actions #info{color:#c1c7d0}
+.study .actions label{cursor:pointer}
+@media(max-width:380px){.study.treePage header{column-gap:0}.treePage header .actions{gap:2px}}

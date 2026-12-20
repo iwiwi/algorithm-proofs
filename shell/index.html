@@ -1,0 +1,106 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Shellsort · 64 keys</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;background:#040609;color:#f3f5fa;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums;margin:auto;width:91.3%;height:100dvh;min-height:630px;display:flex;flex-direction:column;padding:2.5vh 0;gap:1.7vh;--dim:#a1a8b5;--mint:#a1f9eb;--edge:#2a2d34}
+header,nav,footer,.row{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between}strong{font-size:21px;letter-spacing:-.6px}button,select{cursor:pointer;color:var(--dim);background:none;border:0;font:inherit;padding:8px;border-radius:6px}button:hover,select,button.on{background:#191e26;color:white}small,span,p{color:var(--dim)}small{font-size:13px}nav{border-block:1px solid var(--edge);padding:9px 0}#steps{display:flex;gap:6px}#steps button{min-width:42px}#steps .on{color:var(--mint);background:#14302e}main{flex:1;position:relative}canvas{position:absolute;width:100%;height:100%}#meter{font:18px Menlo,monospace}#scores{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#scores button{display:grid;text-align:left;gap:5px;padding:10px;border:1px solid var(--edge)}#scores .on{border-color:#a1f9eb}b{color:var(--mint);font-weight:500}em{font-style:normal;color:#ff9980}i{height:3px;background:linear-gradient(to right,currentColor var(--v),#262b35 var(--v))}#scores strong{color:white;font-weight:500}footer{border-top:1px solid var(--edge);padding-top:12px}input{flex:1;min-width:40px;accent-color:white}#play{background:white;color:black;width:76px;border-radius:30px}p{margin:0;line-height:1.5}dialog{background:#11151c;color:white;border:1px solid #383e47;border-radius:12px;max-width:min(520px,95vw);padding:24px}dialog p{margin:14px 0}dialog::backdrop{background:#000b}#info{color:var(--mint)}.auto{margin-left:auto}
+@media(max-width:740px){body{font-size:13px;gap:10px;padding:13px 0;min-height:660px}nav{flex-wrap:wrap;gap:5px}#steps{flex:1;justify-content:space-between}#steps button{min-width:31px}nav .auto{margin:0;width:100%;display:flex;align-items:center;gap:10px}small{font-size:11px}strong{font-size:17px}#meter{font-size:12px;white-space:nowrap}#scores{gap:3px}#scores button{padding:7px 3px;text-align:center;font-size:11px}footer,.row{gap:4px}footer button{padding:6px}#play{width:54px}header{gap:0}#caption{max-width:65%}}
+</style>
+<link rel="stylesheet" href="../header.css"><script src="../switch.js" defer></script><body class="study"><header><details class="switch"><summary aria-label="Shellsort, switch visualization"><h1>Shellsort</h1><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="1.6" d="M4 7l5 5 5-5"/></svg></summary><div><a href="../index.html">All studies <span>↗</span></a><a href="../comparison-sorting/index.html">Comparison Sort<span>01</span></a><a href="../sorting-networks/index.html">Sorting Networks<span>02 / 03</span></a><a href="../lower/index.html">Lower Bound<span>04</span></a><a href="../upper/index.html">Upper Bound<span>05</span></a><a href="../upper/tree.html">Unequal Depths<span>05</span></a><a href="../shell/index.html" aria-current="page">Shellsort<span>06</span></a></div></details><div class="actions" id="tools"><label for="info">Why 631?</label><button class="icon" id="info" title="Why 631?" aria-label="Why 631?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg></button></div></header><div class="guideLine"><span>64 keys · Four optimal sequences</span><span>Study range 48–74 keys</span></div>
+<nav><span>Gaps</span><div id=steps></div><div class=auto><span>Input</span> <select id=source aria-label="Input"></select> <button id=shuffle>Shuffle</button></div></nav>
+<div class=row><div id=caption></div><div id=meter></div></div>
+<main><canvas aria-label="Bars group by position, sort by height, then return to interleaved positions"></canvas></main>
+<div class=row><strong style="font-size:inherit">Change the first gap</strong><small>Same input · total comparisons</small></div>
+<div id=scores></div>
+<p><b>Four optimal sequences</b> need at most <b>631</b> comparisons. Every other reduced sequence needs <em>632 or more</em> on some input.</p>
+<footer><button id=play>Pause</button><button id=prev aria-label="Previous gap">◀</button><button id=next aria-label="Next gap">▶</button><input type=range id=seek min=0 max=6 step=.001 value=0 aria-label="Progress"><select id=speed aria-label="Speed"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>2×</option></select></footer>
+<dialog><strong>What does 631 mean?</strong>
+<p>Choose one decreasing gap sequence ending in 1 before seeing the input. Minimize the largest comparison count over all permutations of 64 distinct keys.</p>
+<p><b>Upper bound</b> · Start with 57, 59, 60 or 62, then use 21, 11, 9, 4, 1. The paper proves that none of these four can exceed 631. Each “Worst” input reaches 631 for its matching first gap.</p>
+<p><em>Lower bound</em> · For every other reduced sequence, the paper certifies an input costing at least 632. Try gap 42 on “Worst for 62” to see one example. Its 648 comparisons are a lower bound on its worst case.</p>
+<p>Each pass sorts positions spaced one gap apart by insertion. Independent groups move in parallel. Counts include stopping comparisons. Playback time is illustrative.</p>
+<small>Optimal Shellsort gap sequences for 48 to 74 keys · Theorem 1.1, Table 1. Across 27 sizes, 53 sequences attain the optima, counting each size separately.</small>
+<br><button onclick="this.parentNode.close()">Close</button></dialog>
+<script>
+const rows=[[57, [20, 49, 42, 3, 2, 13, 16, 17, 8, 37, 22, 32, 26, 41, 6, 58, 51, 19, 4, 7, 0, 25, 54, 47, 63, 36, 60, 53, 33, 15, 39, 30, 40, 28, 44, 31, 62, 57, 52, 12, 10, 1, 23, 50, 46, 59, 5, 56, 48, 18, 14, 38, 24, 35, 27, 43, 29, 61, 55, 45, 11, 9, 34, 21], [7, 65, 118, 112, 134, 195]], [59, [33, 42, 5, 1, 20, 55, 39, 18, 24, 7, 11, 21, 28, 3, 61, 17, 54, 38, 0, 10, 6, 36, 51, 29, 41, 59, 60, 53, 48, 30, 14, 37, 25, 40, 19, 63, 47, 57, 50, 2, 23, 13, 35, 49, 26, 4, 44, 58, 52, 32, 27, 12, 16, 22, 31, 9, 62, 43, 56, 46, 45, 15, 8, 34], [5, 65, 118, 112, 136, 195]], [60, [25, 18, 3, 1, 58, 55, 40, 22, 17, 4, 15, 11, 50, 10, 61, 32, 33, 31, 0, 9, 2, 35, 41, 23, 42, 60, 57, 54, 44, 34, 8, 38, 19, 53, 14, 63, 48, 45, 52, 43, 16, 6, 27, 24, 20, 29, 59, 56, 49, 39, 21, 7, 30, 13, 51, 12, 62, 47, 36, 46, 37, 28, 5, 26], [4, 65, 123, 118, 140, 181]], [62, [15, 19, 48, 59, 29, 14, 8, 28, 35, 31, 46, 34, 49, 37, 24, 2, 6, 4, 12, 1, 0, 27, 30, 60, 63, 61, 52, 11, 36, 40, 47, 51, 42, 54, 45, 33, 58, 44, 10, 25, 7, 17, 23, 20, 55, 62, 57, 18, 9, 32, 39, 43, 50, 38, 53, 41, 26, 56, 13, 5, 21, 3, 16, 22], [2, 66, 112, 138, 153, 160]]],$=s=>document.querySelector(s),N=64,range=n=>Array.from({length:n},(_,i)=>i),cv=$('canvas'),c=cv.getContext('2d'),source=$('#source'),seek=$('#seek'),first=[57,59,60,62,42]
+function simulate(input,g){
+ let a=input.slice(),total=0
+ const passes=[g,21,11,9,4,1].map(h=>{
+  let start=total,initial=a.slice(),chains=range(h).map(r=>{
+   let ids=range(Math.ceil((N-r)/h)).map(i=>r+i*h),v=ids.map(i=>a[i]),frames=[v.slice()]
+   for(let i=1;i<v.length;i++)for(let j=i;j;j--){
+    total++;let stop=v[j-1]<v[j];if(!stop)[v[j-1],v[j]]=[v[j],v[j-1]]
+    frames.push(v.slice());if(stop)break
+   }
+   ids.forEach((id,i)=>a[id]=v[i]);return {ids,frames}
+  })
+  return {h,initial,chains,start,end:total,after:a.slice()}
+ })
+ return {passes,total}
+}
+const palette=[[35,129,255],[66,181,255],[117,204,255],[172,192,255],[221,189,236],[255,170,164],[255,128,104],[255,83,56]]
+const mix=(a,b,u)=>a+(b-a)*u,cl=x=>Math.min(1,Math.max(0,x)),ease=x=>cl(x)**2*(3-2*cl(x))
+const inks=range(N).map(i=>{let t=i/9,k=Math.min(6,t|0);return 'rgb('+palette[k].map((a,j)=>Math.round(mix(a,palette[k+1][j],t-k)))+')'})
+let random,idx=3,runs,t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=0
+function shuffle(){random=range(N);for(let i=N-1;i;i--){let j=Math.floor(Math.random()*(i+1));[random[j],random[i]]=[random[i],random[j]]}}
+function button(parent,label,fn){let b=document.createElement('button');b.innerHTML=label;b.onclick=fn;$(parent).append(b);return b}
+function reset(){
+ let input=[...rows.map(r=>r[1]),range(N).reverse(),random][source.selectedIndex]
+ runs=first.map(g=>simulate(input,g))
+ $('#scores').replaceChildren()
+ runs.forEach(({total},i)=>button('#scores','Gap '+first[i]+'<strong>'+total+'</strong><i style="--v:'+total/7+'%;color:'+(total>631?'#ff9980':'#a1f9eb')+'"></i>'+(i===4?'<em>Suboptimal</em>':'<b>Optimal</b>'),()=>choose(i)))
+ choose(idx)
+}
+function choose(i){
+ idx=i;$('#steps').replaceChildren();runs[i].passes.forEach(({h},k)=>button('#steps',h,()=>jump(k)))
+ Array.from($('#scores').children).forEach((b,k)=>b.classList.toggle('on',k===i));t=0;draw()
+}
+function draw(){
+ const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio
+ if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H)
+ let k=Math.min(5,t|0),u=t-k,{h,chains,start,end,initial,after}=runs[idx].passes[k]
+ let split=h===1?0:ease((u-.06)/.22)-ease((u-.74)/.22),progress=cl(h===1?(u-.05)/.88:(u-.31)/.39)
+ let count=start,w=W/N,base=H-20,height=H-53,space=Math.min(w*.88,W*.22/h),unit=(W-space*(h-1))/N,offset=0
+ function bar(v,x,width,lift=0,bright=false){
+  let y=height*(.045+.955*v/63),color=inks[v]
+  c.fillStyle=color;c.shadowColor=color;c.shadowBlur=bright?16:6
+  c.beginPath();c.roundRect(x-width/2,base-y-lift,width,y,Math.min(width/2,4));c.fill();c.shadowBlur=0
+  if(bright){c.fillStyle='#fff';c.fillRect(x-width/2,base-y-lift,width,3)}
+ }
+ let pos=[]
+ chains.forEach(({ids,frames},r)=>{
+  let q=progress*(frames.length-1),j=Math.floor(q),a=frames[j],b=frames[j+1]||a
+  count+=j
+  let left=offset*unit+r*space
+  if(ids.length>1&&split>0){
+   c.fillStyle='rgba(161,249,235,'+split*.52+')';c.fillRect(left+1,base+7,unit*ids.length-2,2)
+  }
+  ids.forEach((id,i)=>{
+   let v=a[i],dest=b.indexOf(v),x=mix((id+.5)*w,left+(mix(i,dest,ease(q-j))+.5)*unit,split)
+   if(h===1)x=(mix(i,dest,ease(q-j))+.5)*w
+   pos[id]=x
+   bar(v,x,.73*mix(w,unit,split),dest>i?10*Math.sin(Math.PI*(q-j)):0,i!==dest)
+  })
+  offset+=ids.length
+ })
+ if(h>1&&u<.99){
+  let ids=chains[0].ids
+  c.strokeStyle='#a1f9eb';c.lineWidth=1.5;c.beginPath()
+  ids.forEach(id=>{let x=pos[id];c.lineTo(x,13);c.fillStyle='#a1f9eb';});c.stroke()
+  ids.forEach(id=>{c.beginPath();c.arc(pos[id],13,3,0,7);c.fill()})
+ }
+ $('#caption').textContent=t===6?'Sorted · '+(count>631?'Above the optimal bound':count===631?'Worst case reached':'This input finished below 631'):h===1?'Gap 1 · Finish with insertion sort':u<.3?'Group bars '+h+' positions apart':u<.74?'Sort each group by height':'Return each group to its slots'
+ $('#meter').textContent=count+' comparisons'
+ Array.from($('#steps').children).forEach((b,i)=>b.classList.toggle('on',k===i))
+ seek.value=t;$('#play').textContent=playing?'Pause':t===6?'Replay':'Play'
+}
+function jump(x){playing=false;t=Math.max(0,Math.min(6,x));draw()}
+function toggle(){if(t===6)t=0;playing=!playing;draw()}
+$('#play').onclick=toggle;$('#prev').onclick=()=>jump(Math.ceil(t)-1);$('#next').onclick=()=>jump(Math.floor(t)+1)
+seek.oninput=()=>jump(+seek.value);$('#info').onclick=()=>{jump(t);$('dialog').showModal()}
+;[...rows.map(r=>'Worst for '+r[0]),'Reverse','Random'].forEach(s=>source.add(new Option(s)))
+source.selectedIndex=3;source.onchange=reset;$('#shuffle').onclick=()=>{shuffle();source.selectedIndex=5;reset()}
+onkeydown=e=>{if(e.target.tagName==='SELECT'||$('dialog').open||e.metaKey||e.ctrlKey)return
+ let fn={' ':toggle,ArrowLeft:$('#prev').onclick,ArrowRight:$('#next').onclick,Home:()=>jump(0),End:()=>jump(6),r:$('#shuffle').onclick}[e.key];if(fn){e.preventDefault();fn()}}
+onresize=draw;shuffle();reset()
+function tick(now){if(playing){t=Math.min(6,t+Math.min(60,now-last)*parseFloat($('#speed').value)/(t>=5?3100:2450));if(t===6)playing=false;draw()}last=now;requestAnimationFrame(tick)}requestAnimationFrame(tick)
+</script></html>

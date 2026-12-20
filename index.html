@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Sorting in motion</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{display:block;user-select:auto;height:auto}
+header{display:flex;justify-content:space-between;min-height:70px;padding:clamp(16px,3.2vh,40px) 0}
+a{color:inherit;text-decoration:none}
+header a{color:var(--mid);font-size:13px}
+header a:hover{color:white}
+main{margin:0 var(--pad)}
+main a{border-top:1px solid var(--edge);display:grid;grid-template-columns:minmax(290px,32%) 1fr 38px;gap:1.5vw;align-items:center;padding:clamp(18px,3vh,48px) 0}
+main a:last-child{border-bottom:1px solid var(--edge)}
+h2{font-size:clamp(20px,1.85vw,32px);letter-spacing:-.04em;font-weight:550;margin:16px 0 12px;line-height:1.45}
+.spec{border:none;padding:0;line-height:1.6;display:block}.spec i{display:inline-block}
+img{display:block;width:100%;height:auto;max-height:37vh;object-fit:contain;transition:filter .3s}
+.go{width:38px;height:38px;border:1px solid #353942;display:grid;place-items:center;border-radius:50%;transition:background .22s,color .22s}
+.go svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+main a:hover .go,main a:focus-visible .go{background:white;color:#040609}
+main a:hover img{filter:brightness(1.17)}
+@media(max-width:770px){
+ main a{grid-template-columns:1fr 38px;gap:12px;padding:22px 0}
+ img{grid-area:2/1/3/3;max-height:26vh}
+ h2{margin:8px 0;font-size:20px}
+ .spec{display:block}
+}
+</style></head>
+<body><header><h1>Sorting in motion</h1><a href="https://github.com/iwiwi/algorithm-proofs">GitHub ↗</a></header>
+<main>
+<a href="comparison-sorting/index.html">
+<div><div class="kicker">01 &nbsp; / &nbsp; ADAPTIVE</div>
+<h2>Comparison Sort</h2><div class="spec"><b>32</b> values <i></i> Sort 8 → add 7 three times → finish with 3</div></div>
+<img src="comparison-sorting/cover.png" width="1440" height="461" alt="Eight sorted bars and the possible positions for seven more">
+<span class="go"><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+</a>
+<a href="sorting-networks/index.html">
+<div><div class="kicker">02 &amp; 03 &nbsp; / &nbsp; FIXED CIRCUITS</div>
+<h2>Sorting Networks</h2><div class="spec"><b>5</b> networks <i></i> 128 inputs save two gates. Four smaller networks save a layer each.</div></div>
+<img src="sorting-networks/cover.png" width="1440" height="586" alt="Values passing through a 49-input sorting network">
+<span class="go"><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+</a>
+<a href="lower/index.html"><div><div class="kicker">04   /   NETWORK SIZE</div><h2>Lower bound</h2><div class="spec" style="display:block;line-height:1.6"><b>1.4 → 1.4225</b><br>White gates compare unequal bits, even when the bits stay put.</div></div><img src="lower/cover.png" alt="Lower bound"><span class="go">→</span></a><a href="upper/index.html"><div><div class="kicker">05   /   NETWORK SIZE</div><h2>Upper bound</h2><div class="spec" style="display:block;line-height:1.6"><b>6.927805 → 6.67</b><br>Different inputs can merge into one output. Tap a final dot to trace them back.</div></div><img src="upper/cover.png" alt="Upper bound"><span class="go">→</span></a><a href="shell/index.html"><div><div class="kicker">06   /   SHELLSORT</div><h2>Optimal gaps</h2><div class="spec" style="display:block;line-height:1.6"><b>48–74 keys</b><br>Watch one of four optimal sequences sort 64 keys.</div></div><img src="shell/cover.png" alt="Optimal gaps"><span class="go">→</span></a></main></body></html>

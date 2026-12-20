@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Comparison Sort</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../header.css"></head>
+<body class="compare">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="rails" viewBox="0 0 24 24"><path d="M2 5h20M2 12h20M2 19h20M7 5v7m10 0v7"/><g stroke="none" fill="currentColor"><circle cx="7" cy="5" r="2.1"/><circle cx="7" cy="12" r="2.1"/><circle cx="17" cy="12" r="2.1"/><circle cx="17" cy="19" r="2.1"/></g></symbol>
+<symbol id="weave" viewBox="0 0 24 24"><path d="M2 6C11 6 13 18 22 18M2 10C9 10 14 14 22 14M2 14C9 14 14 10 22 10M2 18C11 18 13 6 22 6"/></symbol>
+<symbol id="steps" viewBox="0 0 24 24"><path d="M3 19v-3M7.5 19v-6M12 19v-9M16.5 19V7M21 19V4" stroke-width="2.2"/></symbol>
+<symbol id="trace" viewBox="0 0 24 24"><path d="M2 17h3C11 17 13 7 19 7h3"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></symbol>
+<symbol id="cut" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.15"/><circle cx="12" cy="19" r="2.15"/><path d="M2 5h7M15 5h7M2 19h7M15 19h7M12 7.2v2M12 14.8v2M8.5 13.8l7-3.6"/></symbol>
+<symbol id="soundOff" viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 9v6M16.5 5v14M21 10v4M3 3l18 18" stroke-dasharray="4 0 12 0"/></symbol>
+<symbol id="soundOn" viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 9v6M16.5 4v16M21 10v4"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.3" stroke-width="1.9"/></symbol>
+<symbol id="fullscreen" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="exit" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke-width="2"/></symbol>
+<symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3.5-3.5L21 18l-3.5 3.5M3 18h2c2.2 0 4-1.6 5.4-3.7m3.2-4.6C15 7.6 16.8 6 19 6h2m-3.5-3.5L21 6l-3.5 3.5"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5 19.7 12 7 19.5Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8.6 5.5v13m6.8-13v13" stroke-width="3.6" stroke-linecap="butt"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M18 5v14M5 6l8 6-8 6z" fill="currentColor"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.5 7M4 5v6h6"/></symbol>
+</svg>
+<script src="../switch.js" defer></script>
+<header>
+<details class="switch"><summary aria-label="Comparison Sort, switch visualization"><h1>Comparison Sort</h1><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="1.6" d="M4 7l5 5 5-5"/></svg></summary><div><a href="../index.html">All studies <span>↗</span></a><a href="../comparison-sorting/index.html" aria-current="page">Comparison Sort<span>01</span></a><a href="../sorting-networks/index.html">Sorting Networks<span>02 / 03</span></a><a href="../lower/index.html">Lower Bound<span>04</span></a><a href="../upper/index.html">Upper Bound<span>05</span></a><a href="../upper/tree.html">Unequal Depths<span>05</span></a><a href="../shell/index.html">Shellsort<span>06</span></a></div></details>
+<nav aria-label="View">
+<button id="group" aria-pressed="true"><svg><use href="#steps"/></svg>Batch insert</button>
+<button id="one" aria-pressed="false"><svg><use href="#rails"/></svg>Binary insert</button>
+<button id="hook" title="Walk through one pair on the original input"><svg><use href="#trace"/></svg>See one pair</button>
+</nav><div class="tools">
+<button id="audio" aria-pressed="false" title="Insertion sounds (M)" aria-label="Insertion sounds"><svg><use href="#soundOff"/></svg></button>
+<button id="about" title="How it works (?)" aria-label="How it works"><svg><use href="#info"/></svg></button>
+<button id="focus" title="Full screen (F)" aria-label="Full screen"><svg><use href="#fullscreen"/></svg></button>
+</div>
+</header>
+<section id="catalog" aria-label="Jump to a step">
+<div id="resultsName">Sorting<span><b>32</b> values</span></div>
+<div id="choices"></div></section>
+<section id="meta"><div class="network">
+<span class="netTitle" id="model">Simplified demo</span>
+<div class="spec"><b id="count">0</b> comparisons <i></i> <b id="waiting">32</b> queued</div>
+</div><div id="orderMeta"><label class="pick" title="Choose input order"><span id="patternName">Random</span><svg><use href="#down"/></svg><select id="pattern" aria-label="Input order"><option value="random">Random</option><option value="reverse">Reverse</option><option value="peak">Peak</option><option value="wave">Zigzag</option></select></label>
+<div class="spectrum">Low <i></i> High</div></div></section>
+<main id="stage" aria-label="Values and possible positions"><section id="cue" aria-label="Current action"><div id="action"></div><div id="reason"></div>
+<div id="lesson" hidden><button id="back" aria-label="Previous example step">←</button><span id="lessonStep"></span><button id="advance">Next →</button></div></section>
+<canvas id="flat" aria-label="Sorted bars above, possible gaps in the middle and the original input below"></canvas></main>
+<footer>
+<div class="readout">
+<div id="layerText"></div>
+<div id="detail"></div>
+</div>
+<div id="transport">
+<div class="buttons">
+<button id="prev" title="Previous step (←)" aria-label="Previous step"><svg><use href="#forward"/></svg></button>
+<button id="toggle" title="Pause (Space)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+<button id="next" title="Next step (→)" aria-label="Next step"><svg><use href="#forward"/></svg></button>
+</div>
+<label id="seek"><div id="track"><i></i></div><div id="ticks"></div><input id="time" type="range" min="0" max="18" step=".001" value="0" aria-label="Seek by step"></label>
+<div class="controls">
+<button id="speed" title="Playback speed">1×</button>
+<button id="shuffleBtn" title="Shuffle input (R)" aria-label="Shuffle input"><svg><use href="#shuffle"/></svg><span>Shuffle</span></button>
+</div>
+</div>
+</footer>
+<dialog id="guide" aria-labelledby="guideTitle">
+<button id="close" aria-label="Close"><svg><use href="#cross"/></svg></button>
+<div class="kicker">COMPARISON SORT</div>
+<h2 id="guideTitle">Where does the next bar go?</h2>
+<p>Each new bar slides into its place in the sorted row. The small bars below keep the original order. Tap any bar to follow it.</p>
+<p>Each horizontal line belongs to the number on its left. Each dot marks a gap where that value could go. A comparison rules out some gaps. When one dot remains, the bar can move up.</p>
+<h3>Try “See one pair”</h3>
+<p>First we learn <b>12 &lt; 18</b>. Now compare 12 with 11. Since <b>11 &lt; 12 &lt; 18</b>, both new bars must go to the right of 11. Both lines shrink from nine gaps to four. This replay resets the input.</p>
+<h3>Two ways to insert</h3>
+<p><b>Batch insert</b> shows a small model of the idea for very large inputs. Sort 8 bars, add three groups of 7, then insert the last 3 one at a time.</p>
+<p><b>Binary insert</b> adds one bar at a time. Each comparison cuts the search range roughly in half. The paper uses this method for 32 items. You can switch methods on the same input.</p>
+<article id="proof"><h3>How many extra comparisons?</h3>
+<p>There are n! orders for n distinct items. A comparison has two possible answers, so the worst case requires at least ⌈log₂(n!)⌉ comparisons. The paper proves that a decision tree can sort every order within</p>
+<div class="math">log₂(n!) + O(n<sup>1 − 1/40022</sup>).</div>
+<p>The extra term grows more slowly than n by a fixed power. The constant is huge. The count in this demo describes just one input.</p>
+<details><summary>How the model simplifies the proof</summary>
+<p>The model looks for two bars with identical ranges, starting with the shortest. It compares the smaller bar with a pivot in its range. It uses the answer to update both ranges whenever possible.</p>
+<p>Inserting a bar creates a new gap. Other ranges may shift or grow. The model gives priority to ranges with at most two gaps and stops pairing a bar after its range grows twice. When no pair qualifies, it finishes with binary searches.</p>
+<p>In the large-input construction, let t = ⌊n<sup>1/40022</sup>⌋. The initial list has t<sup>40020</sup> items. Each full batch has t<sup>40013</sup> items. The proof groups t<sup>7</sup> similar ranges and uses special decision trees. Section 4 uses binary insertion alone when n ≤ R<sup>40022</sup>, where R = 2<sup>34 × 10<sup>34</sup></sup>.</p>
+</details>
+<details><summary>Why compare waiting bars?</summary>
+<p>Finding one of nine gaps can take four comparisons, even though log₂ 9 is about 3.17. Rounding up for every bar adds up. The proof combines search costs across a group.</p>
+<p>Some answers leave few useful pairs. The decision trees save enough comparisons earlier on those paths. The proof also bounds the cost of growing ranges. This model omits those cost controls and may use more comparisons than binary insertion.</p></details></article>
+<div class="keys"><a href="https://github.com/iwiwi/algorithm-proofs/blob/06613513039a31efdceda39b2d30078463afa3c1/01-Comparison-sorting-with-polynomially-sublinear-excess/paper/main.pdf">Paper (PDF) ↗</a><a href="https://github.com/iwiwi/algorithm-proofs/blob/06613513039a31efdceda39b2d30078463afa3c1/01-Comparison-sorting-with-polynomially-sublinear-excess/lean/Sorting/Live/Theorem.lean">Lean theorem ↗</a></div><div class="keys"><span><kbd>Space</kbd> Play / pause</span><span><kbd>←</kbd> <kbd>→</kbd> Step</span><span><kbd>R</kbd> Shuffle</span><span><kbd>M</kbd> Sound</span><span><kbd>F</kbd> Full screen</span></div></dialog>
+<script src="engine.js"></script><script src="scene.js"></script><script src="player.js"></script></body></html>

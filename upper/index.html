@@ -1,0 +1,91 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sorting</title>
+<style>
+*{box-sizing:border-box}body{background:#040609;color:#f2f5fb;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums;margin:auto;width:91%;height:100dvh;min-height:680px;display:flex;flex-direction:column;gap:14px;padding:3vh 0;color-scheme:dark}header,footer,nav,#options,.row{display:flex;align-items:center;gap:14px}header,.row{justify-content:space-between}button,select{cursor:pointer;color:#abb2c1;background:none;border:0;font:inherit;padding:9px 10px;border-radius:7px}button:hover,select:hover{background:#181c24;color:white}select{background-color:#11151c;color:white}#paper{font-weight:600;font-size:20px;background:none;padding-left:0;letter-spacing:-.6px}nav button{border-radius:0;padding:12px 5px;border-bottom:2px solid transparent}nav .on{color:white;border-color:white}#options{border-block:1px solid #242832;padding:12px 0;gap:6px;flex-wrap:wrap;color:#929caf;font-size:14px}#options .on{background:#203436;color:#a2fff0}#options span{margin:0 6px}#frame{flex:1;position:relative;min-height:250px}canvas{position:absolute;width:100%;height:100%;touch-action:manipulation}footer{padding-top:10px;border-top:1px solid #242832}input{flex:1;min-width:40px;accent-color:#91f3e1}#play{background:#eaf3fc;color:#080a10;border-radius:50%;width:44px;height:44px;font-size:17px}#hint,#status{color:#aab3c3;font-size:14px}#status{color:#92f4df}#step{width:100px;text-align:right;font:13px Menlo,monospace}dialog{background:#10141c;border:1px solid #353e50;border-radius:18px;color:#e4ebf5;max-width:min(90vw,550px);line-height:1.7;padding:28px}dialog::backdrop{background:#0009}dialog button{float:right}.row{min-height:36px}#tools{white-space:nowrap;font-size:20px}button{min-height:36px}
+@media(max-width:720px){body{font-size:13px;gap:8px;height:max(100dvh,780px);padding:8px 0}header{flex-wrap:wrap;gap:0}nav{order:3;width:100%;justify-content:center}#paper{font-size:17px}#options{font-size:12px;padding:6px 0;gap:3px}button,select{padding:7px}footer{gap:4px}#step{width:69px;font-size:11px}#hint,#status{font-size:12px}#play{width:36px;height:36px}.row{gap:5px;flex-wrap:wrap}}
+</style>
+<link rel="stylesheet" href="../header.css"><script src="../switch.js" defer></script><body class="study"><header><details class="switch"><summary aria-label="Upper Bound, switch visualization"><h1>Upper Bound</h1><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="1.6" d="M4 7l5 5 5-5"/></svg></summary><div><a href="../index.html">All studies <span>↗</span></a><a href="../comparison-sorting/index.html">Comparison Sort<span>01</span></a><a href="../sorting-networks/index.html">Sorting Networks<span>02 / 03</span></a><a href="../lower/index.html">Lower Bound<span>04</span></a><a href="../upper/index.html" aria-current="page">Upper Bound<span>05</span></a><a href="../upper/tree.html">Unequal Depths<span>05</span></a><a href="../shell/index.html">Shellsort<span>06</span></a></div></details><nav></nav><div class="actions" id="tools"><button class="icon" id="info" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg></button><button class="icon" id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div></header><div class="guideLine"><span>A sorting network exists with ≤ 6.67 n log₂ n + O(n) gates.</span><a href="tree.html">Explore unequal depths →</a></div>
+<div id=options></div><div class=row><span id=hint></span><span id=status></span></div>
+<div id=frame><canvas></canvas></div>
+<footer><button id=reset title=Restart>↺</button><button id=play aria-label=Play>▶</button><button id=next title=Step>▸│</button><input aria-label=Seek id=seek type=range min=0 max=1 step=any><span id=step></span><select id=speed aria-label=Speed><option>0.1×</option><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select></footer>
+<dialog><button onclick="this.parentNode.close()">✕</button><h2></h2><div id=detail></div></dialog>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),range=n=>Array.from({length:n},(_,i)=>i),mint='#91f6db',gray='#9da9bc',white='#f3f7ff',orange='#ffab49',blue='#48baff',pink='#ff5977',dim='#252e40',pal=['#fff5a9','#ffae36','#ff5c37','#ff397a','#ee53cd','#9850ff','#546bff','#259cff','#11dfea','#67ffce','#dafbc2']
+function col(t){let x=Math.max(0,Math.min(9.999,t*10)),i=x|0;return 'rgb('+[1,3,5].map(k=>{let v=j=>parseInt(pal[j].slice(k,k+2),16);return Math.round(v(i)+(v(i+1)-v(i))*(x-i))})+')'}
+let M=0,W,H,t=0,end=1,rate=1,playing=true,hits=[],small,prev=0,dirty=true
+const modes=['Flow', 'Reverse', 'Tree']
+function txt(s,x,y,color=white,size=15,align='center',bold=500){c.font=bold+' '+size+'px -apple-system, BlinkMacSystemFont, Arial';c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(s,x,y)}
+function line(x,y,X,Y,color=dim,l=1,bend=false){c.strokeStyle=color;c.lineWidth=l;c.beginPath();c.moveTo(x,y);if(bend)c.bezierCurveTo((x+X)/2,y,(x+X)/2,Y,X,Y);else c.lineTo(X,Y);c.stroke()}
+function glow(color,r=10){c.shadowColor=color;c.shadowBlur=r}
+function dot(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function rect(x,y,w,h,color,r=4){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function hit(x,y,w,h,fn){hits.push([x,y,w,h,fn])}
+function pick(e){let b=cv.getBoundingClientRect();return hits.find(([x,y,w,h])=>e.clientX-b.left>=x&&e.clientX-b.left<=x+w&&e.clientY-b.top>=y&&e.clientY-b.top<=y+h)}
+cv.onclick=e=>{pick(e)?.[4]();dirty=true};cv.onpointermove=e=>cv.style.cursor=pick(e)?'pointer':'default'
+function el(tag,label,parent='#options'){let a=document.createElement(tag);a.textContent=label;$(parent).append(a);return a}
+function btn(label,f,on=false,parent){let a=el('button',label,parent);a.onclick=()=>{f();dirty=true};a.className=on?'on':''}
+function select(list,i,f,label){let a=el('select','');a.ariaLabel=label;list.forEach(v=>a.add(new Option(v)));a.selectedIndex=i;a.onchange=()=>f(a.selectedIndex)}
+function note(s,u){$('#hint').textContent=s;$('#status').textContent=u}
+function setup(auto=true){
+ document.title='Upper bound';$('nav').replaceChildren();$('#options').replaceChildren()
+ modes.forEach((v,i)=>btn(v,()=>{M=i;setup()},M==i,'nav'))
+ t=0;rate=0;end=1;dirty=true;flowSetup();playing=auto&&rate>0
+ $('footer').style.visibility=rate?'visible':'hidden'
+}
+
+$('#play').onclick=()=>{if(t>=end)t=0;playing=!playing;dirty=true}
+$('#seek').oninput=e=>{t=end*+e.target.value;playing=false;dirty=true}
+$('#next').onclick=()=>{t=Math.min(end,Math.floor(t)+1);playing=false;dirty=true}
+$('#reset').onclick=()=>setup()
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
+onkeydown=e=>{if($('dialog').open||e.target.matches('button,input,select')&&e.key!=' ')return;if(e.key==' '){e.preventDefault();$('#play').click()}if(e.key=='ArrowRight')$('#next').click();if(e.key=='ArrowLeft'){t=Math.max(0,Math.ceil(t)-1);playing=false;dirty=true}}
+new ResizeObserver(()=>dirty=true).observe(cv)
+function frame(now){let dt=Math.min(.06,(now-prev)/1000);prev=now
+ if(playing){t=Math.min(end,t+dt*rate*parseFloat($('#speed').value));if(t>=end)playing=false;dirty=true}
+ if(dirty){dirty=false;W=cv.clientWidth;H=cv.clientHeight;small=W<620;let d=Math.min(devicePixelRatio,2);cv.width=W*d;cv.height=H*d;c.scale(d,d);hits=[];flow();$('#seek').value=t/end;$('#play').textContent=playing?'Ⅱ':'▶';$('#step').textContent=Math.floor(t)+' / '+end}
+ requestAnimationFrame(frame)}
+function layer(a){let b='',d='';for(let i=0;i<a.length;i+=2){b+=Math.min(+a[i],+a[i+1]);d+=Math.max(+a[i],+a[i+1])}return b+d}
+const paths=range(256).map(i=>{let a=i.toString(2).padStart(8,'0'),b=layer(a),d=layer(b.slice(0,4))+layer(b.slice(5)+b[4]);return [a,b,d,layer(d)]})
+paths.sort((a,b)=>{for(let k=3;k>=0;k--)if(a[k]!=b[k])return a[k]<b[k]?-1:1;return 0})
+const states=range(4).map(i=>[...new Set(paths.map(p=>p[i]))]),groups=states[3].map(v=>paths.filter(p=>p[3]==v))
+states[0].sort();let target=groups.findIndex(a=>a.length==48),rev=false,L=false,R=false,cut=true
+function flowSetup(){
+ if(M==0){btn('All',()=>{rev=false;setup()},!rev);btn('Trace back',()=>{rev=true;setup()},rev)
+ select(groups.map(a=>a[0][3]+' · '+a.length),target,i=>{target=i;rev=true;setup()},'Output');rate=6;end=60}
+ if(M==1){btn('Flip left',()=>{L=!L;setup()},L);btn('Flip right',()=>{R=!R;setup()},R);btn('Reset',()=>{L=R=false;setup()});return}
+ if(M==2){btn('Full tree',()=>{cut=false;setup()},!cut);btn('Fixed cut',()=>{cut=true;setup()},cut);end=40;rate=6}
+}
+function flow(){
+ if(!M){
+ let pts=groups[target],sel=pts[0][3],u=rev?3-t/20:t/20
+ note(rev?'Trace back · '+sel:'8-wire demo · Tap an output',rev?pts.length+' inputs':'256 inputs → 21 states')
+ let X=k=>25+(W-50)*k/3,Y=(k,i)=>74+(H-96)*(i+.5)/states[k].length
+ for(let k=0;k<4;k++){
+ let x=X(k);txt(k?'Layer '+k:'Input',x,12,gray,small?12:14);txt(states[k].length,x,42,white,small?22:29)
+ if(k<3)states[k].forEach((v,i)=>{let p=paths.find(a=>a[k]==v),z=states[3].indexOf(p[3]),hot=!rev||z==target,y=Y(k,i),B=Y(k+1,states[k+1].indexOf(p[k+1])),a=X(k+1),color=col(z/20),w=hot?1+k*.7:.65
+ c.globalAlpha=hot?(rev?.95:.56):.11;line(x,y,a,B,hot?color:gray,w,true);c.globalAlpha=1
+ if(hot&&u>=k&&u<=k+1){let f=u-k;glow(color,11);dot(x+(a-x)*(1.5*f-1.5*f*f+f**3),y+(B-y)*(3*f*f-2*f**3),2.4,white);glow(color,0)}})
+ }
+ states.forEach((arr,k)=>arr.forEach((v,i)=>{let y=Y(k,i),x=X(k),hot=!rev||pts.some(p=>p[k]==v),color=col(states[3].indexOf(paths.find(a=>a[k]==v)[3])/20)
+ if(hot&&k>=2)glow(color,8);dot(x,y,k==3?5:k==2?3:1.5,hot?color:dim);glow(color,0)
+ if(k==3){let h=(H-96)/21;hit(x-27,y-h/2,54,h,()=>{target=i;rev=true;setup()});if(rev&&i==target){c.strokeStyle=white;c.beginPath();c.arc(x,y,8,0,7);c.stroke()}}}))
+ return}
+ if(M==1){
+ note('Layer 2 · Try both flips','3 of 4 allowed')
+ let bad=L&&R,values=[[L?0:1,L?1:0,0],[1,R?0:1,R?1:0]],r=Math.min(W/13,H/14,34)
+ txt(bad?'Order broken':'Order preserved',W/2,H*.1,bad?pink:mint,small?22:30)
+ for(let i=0;i<3;i++){let x=W*(.2+.3*i);txt(bad&&i==1?'>':'≤',x,H*.47,bad&&i==1?pink:gray,24)
+ for(let j=0;j<2;j++){let y=H*(.31+j*.32),v=values[j][i],color=bad&&i==1?pink:v?orange:blue
+ if(i==j){line(x+r,y,x+.3*W-r,y,white,2);txt('↔',x+.15*W,y-r-14,white,22);hit(x-r,y-r-30,.3*W+2*r,2*r+30,()=>{if(j)R=!R;else L=!L;setup()})}
+ glow(color,16);dot(x,y,r,color);glow(color,0);txt(v,x,y,'#060912',r,undefined,700)}}
+ ;['00','10','01','11'].forEach((v,i)=>{let x=(i+.5)*W/4;rect(x-W*.103,H*.84,W*.206,H*.12,v==+L+''+(+R)?'#28394a':'#10161f');txt(v+'  '+(i==3?'×':'✓'),x,H*.9,i==3?pink:mint,small?15:20)})
+ return}
+ let stops=['00','010','10','111'],cost=0
+ function tree(path,y,h,off=false){let k=path.length,x=20+(W-48)*k/4,stop=cut&&stops.includes(path),leaf=k==4||stop,color=col(y/H),active=t>=10*k&&!off
+ if(!leaf&&!off)cost+=8/2**k
+ if(k<4)for(let i=0;i<2;i++){let Y=y+(i?1:-1)*h/4,X=x+(W-48)/4;c.setLineDash(off||stop?[3,5]:[]);line(x,y,X,Y,active&&!stop?col(Y/H):dim,off||stop?1:5-k,true);c.setLineDash([]);tree(path+i,Y,h/2,off||stop)}
+ if(active)glow(color,12);if(leaf&&!off)rect(x-6,y-6,12,12,active?color:gray,2);else dot(x,y,off?2:5,active?white:dim);glow(color,0)}
+ tree('',H/2,H-22);note('16-wire schematic · Squares stop',cost+' gates · fixed before input')
+}
+$('#info').onclick=()=>{playing=false;dirty=true;$('h2').textContent=document.title;$('#detail').innerHTML='<b>Different inputs can merge into one output. Tap a final dot to trace them back.</b><p>'+'The proof counts how many inputs can share an output. It shows that fixed shuffles with enough compression exist. A separate construction turns this into a sorter for every width. The three layers here illustrate collisions only.</p><p>All 256 bit strings pass through three layers. Each layer splits each group into low and high outputs. Before layer 2 the high group rotates one place left. Select an output to trace all its inputs.<p>Reverse shows Figure 1. Each column must stay ordered from top to bottom. Two individually valid flips conflict. The proof uses preferences, then chooses a representative at layer 3.</p>Tree shows a schematic fixed cut. Each active node costs half its width. These small examples illustrate §§2–6. The asymptotic bound S(n) ≤ 6.67 n log₂ n + O(n) uses additional estimates.';$('dialog').showModal()}
+setup();requestAnimationFrame(frame)
+</script></html>

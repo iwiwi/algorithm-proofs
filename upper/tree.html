@@ -1,0 +1,140 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<title>Sorting networks · Size</title>
+<style>
+:root{color-scheme:dark;--pad:clamp(18px,4.35vw,120px);--ink:#f3f5fa;--mid:#a1a8b5;--edge:#2a2d34;--signal:#a1f9eb;--mono:"SFMono-Regular",Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:#040609;color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;min-height:530px;padding:2.8vh var(--pad);font-variant-numeric:tabular-nums}
+header,footer,nav,section,aside,div{display:flex;align-items:center;gap:20px}header,footer,section,aside{justify-content:space-between}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:0;min-height:42px}button:hover,select:hover,em{color:var(--signal);font-style:normal}
+nav button{color:var(--mid);border-bottom:2px solid transparent}button[aria-pressed=true]{color:white;border-color:white}
+section{margin:3vh 0 1vh}strong{font-size:clamp(18px,1.65vw,26px);letter-spacing:-.03em;font-weight:510}small,aside,footer{color:var(--mid);font-size:13px}
+canvas{width:100%;flex:1;min-height:0;cursor:pointer}
+aside{margin:1.6vh 0}b{color:white;font-weight:500}input{width:100%;margin:0;accent-color:var(--signal);height:14px;cursor:pointer}
+footer{margin-top:6px}#play{border-radius:50%;width:42px;background:white;color:black}#speed{width:42px}footer div{gap:16px}dialog{border:1px solid var(--edge);background:#0c1016;color:white;max-width:min(540px,92vw);padding:28px;border-radius:14px;line-height:1.55}dialog::backdrop{background:#000b}p{color:#bbc1ce}
+@media(max-width:720px){body{font-size:12px}header,nav,div,footer div{gap:12px}section,aside{align-items:start;flex-direction:column;gap:7px}small,aside,footer{font-size:12px}section{margin-top:1vh}#keys{display:none}header{flex-wrap:wrap;gap:0 8px}footer{gap:5px}strong{font-size:clamp(13px,4vw,17px)}}
+</style>
+<link rel="stylesheet" href="../header.css"><script src="../switch.js" defer></script><body class="study treePage"><header><details class="switch"><summary aria-label="Unequal Depths, switch visualization"><h1>Unequal Depths</h1><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-width="1.6" d="M4 7l5 5 5-5"/></svg></summary><div><a href="../index.html">All studies <span>↗</span></a><a href="../comparison-sorting/index.html">Comparison Sort<span>01</span></a><a href="../sorting-networks/index.html">Sorting Networks<span>02 / 03</span></a><a href="../lower/index.html">Lower Bound<span>04</span></a><a href="../upper/index.html">Upper Bound<span>05</span></a><a href="../upper/tree.html" aria-current="page">Unequal Depths<span>05</span></a><a href="../shell/index.html">Shellsort<span>06</span></a></div></details><nav><button id="cut">Unequal depth</button><button id="full">Full tree</button></nav><div class="actions" id="tools"><select id="kind" aria-label="Input"><option>Ranks</option><option>Bits</option></select><button id="shuffle">Shuffle</button><button class="icon" id="info" title="The 6.67 bound" aria-label="The 6.67 bound"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg></button></div></header><div class="guideLine"><span>The optional odd–even sort is separate from the proof.</span><a href="index.html">← Collisions</a></div>
+<section><strong id="caption"></strong><small id="meta"></small></section>
+<canvas id="view" aria-label="Fixed comparator network with smaller values routed upward"></canvas>
+<aside><span id="count"></span><span id="result"></span></aside>
+<input id="seek" type="range" min="0" max="13" step=".001" aria-label="Time">
+<footer><div><button id="back" aria-label="Previous step">◀︎</button><button id="play" aria-label="Play or pause"></button><button id="next" aria-label="Next step">▶︎</button><button id="speed">1×</button></div><span id="keys">Space to pause · ← → to step</span><button id="finish">Replay</button></footer>
+<dialog id="detail"><strong>What does 6.67 count?</strong>
+<p>For sufficiently large R, a tree on 2<sup>38R</sup> wires compresses binary outputs. Counting shared images across three layers proves that good fixed shuffles exist. Each stopped block’s majority gives a nearby cover center. In Bits mode the thin strip shows this center (ties go to zero). Inversions count pairs in the wrong order. The circuit keeps every bit.</p>
+<p><em>4.8755755 · Compression</em><br>Each gate serves two wires. Half the mean path length gives gates per wire. The leading cost per reduction bit approaches ln 2 / (−2 ln ρ).</p>
+<p><em>1.7943497 · Transfer</em><br>Reserved wires move stray bits. A second tree approximately sorts cover centers. Repeated reductions shrink the error allowance, then sweeps finish in O(n) gates.</p>
+<b>S(n) ≤ 6.67 n log₂ n + O(n)</b>
+<p>This demo uses Figure 2’s threshold ρ⁻² and sample wiring. Starting at h = 2, low/high steps change h by −1/+1 within [0,4] and multiply L by mₕ/ρ or 1/(mₕρ). Stop when L reaches the threshold. The proof uses 2<sup>R+⌈√R⌉+1</sup>. The optional odd–even finish illustrates sorting separately from the paper’s transfer proof.</p>
+<form method="dialog"><button>Close ×</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id),cv=$('view'),c=cv.getContext('2d'),N=32,rho=4096270151698/2**42,m=[4323911652122/2**42,4360821545986/2**42,1];m.push(1/m[1],1/m[0])
+let seed=87,unequal=true,t=0,run=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=1,frames,edges,cost,tail,W,H
+function perm(n,s){let a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i;i--){s=(Math.imul(1664525,s)+1013904223)>>>0;let j=Math.floor((i+1)*s/2**32);[a[i],a[j]]=[a[j],a[i]]}return a}
+function build(){
+ let a=perm(N,seed).map(x=>$('kind').selectedIndex?+(x>=16):x/31)
+ frames=[a];edges=[];cost=[];let nodes=[{s:0,n:N,h:2,L:1}]
+ for(let k=0;k<3;k++){
+ let b=a.slice(),es=[],kids=[],g=0
+ for(let {s,n,h,L} of nodes){
+ if(unequal&&L>=rho**-2){for(let i=s;i<s+n;i++)es.push({i,j:i,v:i,skip:true});continue}
+ let p=perm(n,12345+k*1000+s).map(i=>s+i)
+ for(let q=0;q<n/2;q++){
+ let i=p[2*q],j=p[2*q+1],lo=s+q,hi=lo+n/2,swap=a[i]>a[j]
+ for(let [u,v,w] of [[i,s+2*q,swap?hi:lo],[j,s+2*q+1,swap?lo:hi]]){b[w]=a[u];es.push({i:u,v,j:w})}g++
+ }
+ kids.push({s,n:n/2,h:Math.max(0,h-1),L:L*m[h]/rho},{s:s+n/2,n:n/2,h:Math.min(4,h+1),L:L/m[h]/rho})
+ }
+ frames.push(b);edges.push(es);cost.push(g);nodes=kids;a=b
+ }
+ tail=[a];for(let k=0;k<N;k++){let b=a.slice();for(let i=k%2;i<N-1;i+=2)if(b[i]>b[i+1])[b[i],b[i+1]]=[b[i+1],b[i]];tail.push(b);a=b}
+ $('cut').ariaPressed=String(unequal);$('full').ariaPressed=String(!unequal)
+}
+let palette=[[35,129,255],[66,181,255],[117,204,255],[172,192,255],[221,189,236],[255,170,164],[255,128,104],[255,83,56]]
+function color(v){let x=v*7,i=Math.min(6,x|0);return 'rgb('+palette[i].map((a,j)=>Math.round(a+(x-i)*(palette[i+1][j]-a)))+')'}
+const sat=x=>Math.min(1,Math.max(0,x)),ease=x=>x*x*(3-2*x)
+function draw(){
+ let mobile=W<650,dx=W/(mobile?4.16:4.05),x=k=>dx*(.22+k),dy=(H-66)/33.8,y=i=>33+dy*(i+.5+Math.floor(i/8)*.6),bar=dy*.69
+ c.clearRect(0,0,W,H)
+ function label(str,X,Y,col='#a1a8b5'){c.fillStyle=col;c.textAlign='center';c.font=(mobile?10:12)+'px Menlo, monospace';c.fillText(str,X,Y)}
+ function dot(X,Y,r,col){c.fillStyle=col;c.beginPath();c.arc(X,Y,r,0,7);c.fill()}
+ function curve(X,Y,U,V,col,w,alpha){c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(X,Y);c.bezierCurveTo(X+(U-X)*.4,Y,U-(U-X)*.4,V,U,V);c.stroke();c.globalAlpha=1}
+ let phase=t/2,k0=Math.min(3,Math.floor(phase)),done=cost.slice(0,k0).reduce((a,b)=>a+b,0),progress=sat((t-8)/5)
+ let lastSwap=tail.findIndex(a=>a.every((v,i)=>!i||v>=a[i-1]))
+ let z=progress===1?N:progress<.88?lastSwap*progress/.88:lastSwap+(N-lastSwap)*(progress-.88)/.12,round=Math.floor(z)
+ let expand=ease(sat((t-7.1)/.85)),mix=(a,b)=>a+(b-a)*expand
+ let start=mix(x(3)+dx*.08,.706*W),span=mix(.68*dx,.28*W),center=start+span/2
+ if(expand<1){
+ label('Input',x(0),17)
+ for(let k=0;k<3;k++){
+ let A=x(k),B=x(k+1),G=A+dx*.44,f=sat(phase-k),hot=k===k0
+ label('+'+cost[k],G,17,hot?'#a1f9eb':'#a1a8b5')
+ for(let {i,j,v,skip} of edges[k]){
+ let C=color(frames[k][i]),a=y(i),b=y(j),g=y(v)
+ if(skip){c.setLineDash([3,4]);curve(A,a,B,b,C,1,.48);c.setLineDash([])}
+ else{
+ curve(A,a,G,g,C,1.25,f>.44?.5:.13);curve(G,g,B,b,C,1.25,f>.8?.5:.13)
+ if(!(v%2)){curve(G,g,G,y(v+1),'#dde6f0',1.5,hot?.95:.4);for(let Y of [g,y(v+1)])dot(G,Y,hot?2.5:1.7,hot?'white':'#89929f')}
+ }
+ if(hot){let first=f<.48,u=skip?f:first?sat(f/.4):sat((f-.55)/.43),X=skip||first?A:G,U=skip||!first?B:G,Y=skip||first?a:g,V=skip||!first?b:g
+ let q=ease(u);c.shadowColor=C;c.shadowBlur=10;dot(X+(U-X)*(1.2*q-.6*q*q+.4*q*q*q),Y+(V-Y)*ease(q),Math.min(5,dy*.42),C);c.shadowBlur=0}
+ }
+ label(k===2&&unequal?'16 bypass':cost[k]*2+' wires',G,H-9)
+ }
+ for(let k=0;k<=3;k++)frames[k].forEach((v,i)=>{
+ c.fillStyle=k<=phase?color(v):'#303641';let w=dx*(k===0?.18:.054);c.fillRect(x(k)-w/2,y(i)-bar/2,w,bar)
+ })
+ if(expand){c.fillStyle='rgba(4,6,9,'+expand+')';c.fillRect(0,0,W,H)}
+ }
+ function errors(a){return a.reduce((n,v,i)=>n+a.slice(0,i).filter(u=>u>v).length,0)}
+ if(expand){
+ c.globalAlpha=expand
+ for(let k of [0,1]){
+ let a=frames[k*3],left=W*(.018+.344*k),mid=left+.14*W
+ label(k?'Grouped':'Shuffled',mid,17)
+ a.forEach((v,i)=>{c.fillStyle=color(v);c.fillRect(left,y(i)-bar/2,W*.28*(.12+.88*v),bar)})
+ label(errors(a)+(mobile?' pairs':' pairs out of order'),mid,H-9)
+ label('→',left+.314*W,H*.5,'#a1f9eb')
+ }
+ c.globalAlpha=1
+ }
+ let out=t<6?frames[k0]:tail[round],bad=0,minority=0
+ let bits=$('kind').selectedIndex===1&&t<7.1
+ if(bits&&phase>=3){
+ for(let i=0;i<N;){let n=unequal&&i>=8&&i<24?8:4,ones=out.slice(i,i+n).reduce((a,b)=>a+b,0),major=+(ones>n/2)
+ minority+=Math.min(ones,n-ones)
+ c.fillStyle=color(major);c.fillRect(x(3)+dx*.81,y(i)-bar/2,dx*.03,y(i+n-1)-y(i)+bar)
+ i+=n}
+ }
+ out.forEach((v,i)=>{
+ for(let j=0;j<i;j++)if(out[j]>v)bad++
+ let j=i
+ if(t>=8&&round<N){let mate=i+((i+round)%2?-1:1)
+ if(mate>=0&&mate<N&&tail[round+1][i]!==v)j=mate}
+ let Y=y(i)+(y(j)-y(i))*ease(z-round)
+ let w=span*(.12+.88*v)
+ c.fillStyle=color(v);c.fillRect(start,Y-bar/2,w,bar)
+ if(j!==i){c.fillStyle='white';c.fillRect(start+w-2,Y-bar/2,2,bar)}
+ if(t>=12.4&&Math.abs(i-((t-12.4)/.6)*36)<2){c.fillStyle='#ffffff77';c.fillRect(start,Y-bar/2,w,bar)}})
+ label(!bad?'Sorted ✓':t>=8?'Swapping':t>=6?'Grouped':'Values',center,17,bad?'#dce3ef':'#a1f9eb')
+ label(bits&&t>=6&&t<7.1?minority+' differ':!bad?'0 pairs':mobile||expand<1?bad+' pairs':bad+' pairs out of order',center,H-9,bad?'#ffaa94':'#a1f9eb')
+ $('caption').textContent=t>=8?(!bad?'Sorted from smallest to largest.':'Swap neighbors that are out of order.'):k0===0?'Move small values up and large ones down.':k0===1?'Repeat within each half.':k0===2?(unequal?'The middle groups skip this step.':'Compare pairs in all four groups.'):bits?'The strip shows each group’s majority.':bad?'Some pairs are still out of order.':'Already sorted.'
+ $('finish').textContent=t>=13?'Replay ↻':t>=8?'Replay swaps ↻':'Extra sort →'
+ $('meta').textContent=t>=8?'2 / 2   ·   Extra · Outside the proof':'1 / 2   ·   Group by size · 32 values'
+ $('count').innerHTML=t>=8?'<b>'+errors(frames[0])+' → '+errors(frames[3])+' → '+bad+'</b> pairs out of order':'<b>'+done+' / '+(unequal?40:48)+'</b> comparisons · '+(unequal?'(16 × 2 + 16 × 3)':'(32 × 3)')+' ÷ 2'
+ $('result').innerHTML=t>=8?'Extra comparisons · <b>'+ (Math.ceil(round/2)*16+Math.floor(round/2)*15)+' / 496</b>':unequal?'<em>8 fewer comparisons</em> than full depth':'48 comparisons at full depth'
+ $('seek').value=t;$('play').textContent=run?'Ⅱ':'▶︎'
+}
+function compareMode(value){unequal=value;if(t>=7.1){t=4;run=true}build();draw()}
+function reset(){t=0;build();run=true;draw()}
+$('cut').onclick=()=>compareMode(true);$('full').onclick=()=>compareMode(false);$('shuffle').onclick=()=>{seed+=997;reset()};$('kind').onchange=reset
+$('finish').onclick=()=>{t=t>=13?0:8;run=true;draw()}
+$('info').onclick=()=>{run=false;draw();$('detail').showModal()}
+$('speed').onclick=()=>{speed=({1:1.5,1.5:2,2:.25,.25:.5,.5:1})[speed];$('speed').textContent=speed+'×'}
+function jump(v){run=false;t=Math.min(+$('seek').max,Math.max(0,v));draw()}
+$('seek').oninput=e=>jump(+e.target.value)
+$('back').onclick=()=>jump(t>8?8:2*Math.ceil(t/2)-2);$('next').onclick=()=>jump(t>=8?13:2*Math.floor(t/2)+2)
+cv.onclick=$('play').onclick=()=>{if(t>=+$('seek').max)t=0;run=!run;draw()}
+onkeydown=e=>{if($('detail').open||e.target.tagName==='SELECT')return;let id={Space:'play',ArrowRight:'next',ArrowLeft:'back'}[e.code];if(id){e.preventDefault();$(id).click()}}
+build();new ResizeObserver(()=>{W=cv.clientWidth;H=cv.clientHeight;let d=devicePixelRatio;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);draw()}).observe(cv)
+let last=performance.now();function tick(now){if(run&&W){let before=t;t+=Math.min(.06,(now-last)/1000)*speed;if(before<7 && t>=7){t=7;run=false}if(t>=+$('seek').max){t=+$('seek').max;run=false}draw()}last=now;requestAnimationFrame(tick)}requestAnimationFrame(tick)
+</script></html>
