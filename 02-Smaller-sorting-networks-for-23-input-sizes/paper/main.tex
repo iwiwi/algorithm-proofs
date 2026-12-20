@@ -1,0 +1,1005 @@
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Smaller sorting networks for 23 input sizes},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\lgx}{\log_2}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\bits}{\{0,1\}}
+
+\title{Smaller sorting networks for 23 input sizes}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give smaller sorting networks at 23 widths between 100 and
+524,288. At 128 inputs, changing two terminal blocks reduces the
+size from 1,405 comparators to 1,403 and increases the depth from
+29 to 30. A change of just two comparators in a square grid merger
+recurs in much larger networks. At 524,288 inputs our construction
+uses 43,850,475 comparators, saving 12,800 against a reconstruction
+with earlier components. We give the lists in compact form.
+Verification combines exhaustive tests on small diagrams with
+proofs for periodic mergers and recursive square mergers.
+\end{abstract}
+
+\section{Introduction}
+
+A comparator $(i,j)$ with $0\le i<j<n$ writes the smaller of two
+keys to wire $i$ and the larger to wire $j$. The keys may come from
+any totally ordered set. A network is a fixed list of comparators.
+It sorts if the final keys are nondecreasing in wire order on every
+input. Its size is the length of the list. Its depth is the number
+of layers required when disjoint comparators may run in parallel
+and the order on each wire is preserved. Let $S(n)$ be the minimum
+size of a sorting network, with no depth constraint.
+
+\begin{theorem}\label{th:main}
+For every row of Table~\ref{tab:size}, the specified comparator
+list sorts all inputs of the indicated width. Its size and depth
+are the last two entries of that row. In particular, the penultimate
+column gives upper bounds on $S(n)$.
+\end{theorem}
+
+Van Voorhis~\cite{VV} used grids to construct sorting networks.
+Sorting the columns and then the rows leaves a restricted problem.
+The rest of the network, called a \emph{grid merger}, need only
+sort arrays ordered along both axes. Totomanov's SortForge~\cite{SF}
+uses small mergers on parity classes, comparisons near the corners
+and periodic merging. Ghaffar's Young Merge~\cite{YM} supplies
+shorter square mergers and a recursive construction using pairs
+of wires. These are our main starting points.
+
+Our changes exploit the restrictions at two different scales.
+For small arrays we specialize the merger to the shape, including
+partly filled rows, and shorten several of its components. For
+larger arrays we first compose known mergers, then change the
+comparisons near the two ends of the \emph{combined} list. This
+allows an edit to cross a boundary between components. Savings in a
+small component multiply when the component is used on many
+disjoint sets of wires.
+
+We found the shorter end lists by local search. For a candidate
+window we collected distinct unsorted words reaching it and tried
+deletions and reinsertions of gates. Sampling helped to rank
+candidates. The final check includes every required word, even
+those already sorted at entry to the window.
+
+\newpage
+\begin{table}[t]
+\centering
+\caption{Sizes and depths. $D$ is depth. Each saving subtracts
+our size from the size in the corresponding block. Rebuilt lists
+use older components in the geometries studied here. A dash
+denotes a depth left unspecified or a comparison not needed.}
+\label{tab:size}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rcrrrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Published} & \multicolumn{3}{c}{Rebuilt}
+& \multicolumn{2}{c}{This work}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-10}
+$n$ & Ref. & Size & $D$ & Saved & Size & $D$ & Saved & Size & $D$\\
+\midrule
+100 & F & 1,035 & 32 & 4 & -- & -- & -- & 1,031 & 32 \\
+112 & F & 1,201 & 33 & 4 & -- & -- & -- & 1,197 & 31 \\
+128 & Y & 1,405 & 29 & 2 & -- & -- & -- & 1,403 & 30 \\
+192 & F & 2,529 & 37 & 2 & -- & -- & -- & 2,527 & 40 \\
+200 & F & 2,713 & 41 & 15 & -- & -- & -- & 2,698 & 40 \\
+208 & F & 2,845 & 41 & 25 & -- & -- & -- & 2,820 & 42 \\
+224 & F & 3,111 & 42 & 12 & -- & -- & -- & 3,099 & 39 \\
+240 & F & 3,405 & 40 & 26 & -- & -- & -- & 3,379 & 42 \\
+\addlinespace
+512 & Y & 9,299 & 45 & 4 & -- & -- & -- & 9,295 & 45 \\
+761 & F & 16,104 & 60 & 52 & 16,084 & 61 & 32 & 16,052 & 60 \\
+768 & F & 16,221 & -- & 58 & 16,195 & 61 & 32 & 16,163 & 60 \\
+1,024 & Y & 23,037 & 57 & 2 & -- & -- & -- & 23,035 & 61 \\
+1,536 & F & 39,723 & -- & 70 & 39,717 & 74 & 64 & 39,653 & 73 \\
+2,048 & Y & 55,963 & 70 & 46 & -- & -- & -- & 55,917 & 75 \\
+3,072 & F & 95,341 & -- & 170 & 95,331 & 89 & 160 & 95,171 & 91 \\
+4,096 & Y & 133,133 & 84 & 14 & -- & -- & -- & 133,119 & 90 \\
+\addlinespace
+8,192 & C & 315,279 & 96 & 662 & 314,647 & 96 & 30 & 314,617 & 105 \\
+16,384 & C & 732,807 & 112 & 1,076 & 731,765 & 113 & 34 & 731,731 & 119 \\
+32,768 & C & 1,684,495 & 127 & 580 & -- & -- & -- & 1,683,915 & 138 \\
+65,536 & C & 3,833,927 & 145 & 128 & -- & -- & -- & 3,833,799 & 149 \\
+131,072 & L & 8,716,431 & 161$^*$ & 1,280 & -- & -- & -- & 8,715,151 & 165 \\
+262,144 & L & 19,638,983 & 178$^*$ & 22,610 & 19,617,397 & 185 & 1,024 & 19,616,373 & 193 \\
+524,288 & L & 43,943,311 & -- & 92,836 & 43,863,275 & 206 & 12,800 & 43,850,475 & 215 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Comparison points.}
+F denotes SortForge records~\cite{SF}. Y and C are the small
+networks and the square series of Young Merge~\cite{YM,series}.
+L denotes the explicit bounds in its formal source~\cite{formal}.
+Stars mark depths measured from the associated generator. At
+524,288 that generator itself gives a further intermediate result,
+43,909,519 at depth 199, discussed in Section~\ref{sec:large}.
+The table separates published bounds from eight tighter comparisons
+we reconstruct below. These are comparisons with named sources,
+without a claim of optimality or exhaustive priority.
+
+\head{Proof outline.}
+We verify 128 inputs directly, then give the finite tests for
+other small arrays and line sorters. Periodic merging extends
+these to tall rectangles. We prove the square recursion separately
+before combining both methods for the last seven rows. All finite
+steps have executable checks. No search procedure is part of the proof.
+
+\newpage
+\section{A change at each end of the merger}\label{sec:patch}
+
+Number the wires $16r+c$ for $0\le r<8$ and $0\le c<16$.
+First sort the sixteen columns in increasing order of $c$, using
+19 comparators apiece. Then sort the eight rows in increasing order
+of $r$, using 60 comparators apiece. These
+$16\cdot19+8\cdot60=784$ comparators are unchanged from the
+128-wire list in Young Merge. Call the remaining 621 comparators
+of that list $G$.
+
+\head{Separating the ends.}
+For a set $I$ of output wires, scan $G$ backwards, starting with
+$A=I$. Mark a comparator if both its wires belong to $A$. Otherwise,
+remove both wires from $A$. A marked comparator is disjoint from
+every later unmarked one, since any shared wire would already have
+been removed. Thus the marked comparators may move to the end,
+preserving order within the marked and unmarked lists. Apply this
+operation first with $I=\{0,\ldots,24\}$, then to the remaining
+unmarked list with $I=\{103,\ldots,127\}$. The two resulting ends
+are disjoint. They have 55 comparators each, leaving a common list
+$M$ of length 511 in front of them.
+
+\head{The replacement.}
+Write $P$ for the following 54 comparators, read left to right,
+then top to bottom.
+\begin{center}
+\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}*{6}{c}@{}}
+\toprule
+$(6,20)$ & $(15,22)$ & $(3,17)$ & $(12,20)$ & $(14,20)$ & $(10,18)$\\
+$(2,4)$ & $(1,16)$ & $(2,16)$ & $(7,18)$ & $(3,6)$ & $(9,17)$\\
+$(4,8)$ & $(3,16)$ & $(17,24)$ & $(9,12)$ & $(13,20)$ & $(4,16)$\\
+$(5,9)$ & $(13,17)$ & $(20,24)$ & $(5,16)$ & $(11,14)$ & $(14,18)$\\
+$(15,18)$ & $(22,24)$ & $(7,11)$ & $(6,10)$ & $(8,16)$ & $(17,20)$\\
+$(11,14)$ & $(9,16)$ & $(18,20)$ & $(12,16)$ & $(19,22)$ & $(6,8)$\\
+$(5,6)$ & $(15,17)$ & $(13,16)$ & $(14,16)$ & $(7,10)$ & $(10,12)$\\
+$(7,9)$ & $(7,8)$ & $(17,18)$ & $(19,20)$ & $(11,13)$ & $(15,16)$\\
+$(21,24)$ & $(13,14)$ & $(11,12)$ & $(21,22)$ & $(9,10)$ & $(23,24)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Let $P^*$ replace each $(a,b)$ by $(127-b,127-a)$ in the same
+order. Append $M,P,P^*$ to the original line sorters. The suffix
+now costs $511+2\cdot54=619$. The two new ends receive restricted inputs.
+The check below keeps all dependencies between them.
+
+\subsection{Verification of the 128-input list}\label{sec:check}
+
+\begin{lemma}\label{le:binary}
+A network that sorts all binary words sorts keys from every
+totally ordered set.
+\end{lemma}
+\begin{proof}
+Suppose the final keys include $u>v$ in that order. Map every
+key $x$ to $\ind_{\{x>v\}}$. This map commutes with minima and
+maxima. Applying it at the input produces a binary inversion at
+the same outputs.
+\end{proof}
+
+\begin{lemma}\label{le:shape}
+After the two families of line sorts, the possible binary arrays
+are exactly the arrays with row $r$ of the form $0^{z_r}1^{16-z_r}$,
+where $16\ge z_0\ge\cdots\ge z_7\ge0$.
+\end{lemma}
+\begin{proof}
+After the columns are sorted, each row is componentwise at most
+the next, hence has at least as many zeros. Sorting the rows preserves
+these counts. Conversely, every array of the stated form already
+has both axes sorted and is fixed by every line comparator.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=5.5mm,y=-5.5mm]
+\foreach \row/\zeros in {0/15,1/12,2/12,3/9,4/7,5/6,6/2,7/0}{
+  \fill[black!13] (0,\row) rectangle (\zeros,\row+1);
+  \node[anchor=east,font=\small] at (-.35,\row+.5) {$\zeros$};
+}
+\draw[black!38,thin] (0,0) grid[xstep=5.5mm,ystep=5.5mm] (16,8);
+\draw[thin] (0,0) rectangle (16,8);
+\draw[very thick] (16,0) -- (15,0) -- (15,1) -- (12,1)
+ -- (12,3) -- (9,3) -- (9,4) -- (7,4) -- (7,5) -- (6,5)
+ -- (6,6) -- (2,6) -- (2,7) -- (0,7) -- (0,8);
+\node at (4.5,2.5) {$0$};
+\node at (12.5,6.5) {$1$};
+\end{tikzpicture}
+\caption{One test for the merger. The eight labels count the
+zeros in the shaded part of each row. The boundary has eight
+vertical and sixteen horizontal unit steps.}\label{fig:test}
+\end{figure}
+
+Call such an array a diagram. Its boundary path, as in
+Figure~\ref{fig:test}, gives $\binom{24}{8}=735471$ possibilities.
+For a direct enumeration, write $D(h,c)$ for the diagrams with
+$h$ remaining rows of width 16, the first having at most $c$
+zeros. There is one empty diagram when $h=0$. Otherwise, for each
+$z=0,\ldots,c$ prepend $0^z1^{16-z}$ to every member of $D(h-1,z)$.
+The families are disjoint because their first rows differ.
+Removing the first row proves exhaustiveness. Induction gives
+$|D(h,c)|=\binom{h+c}h$.
+
+\pagebreak[3]
+\head{Exact parallel tests.}
+The script \file{verify/short128.py} represents all tests on a wire
+by one nonnegative integer. A bit position labels the same test on
+every wire. A binary comparator acts by bitwise AND and OR on
+its two integers. At the end, for each adjacent pair $X,Y$ it
+checks $X\mathbin{\&}(\mathord{\sim}Y)=0$. This fails exactly
+when some test has a one followed by a zero. Zero bits beyond
+the test range in $X$ make the unbounded Python complement safe.
+
+For a line of length $k$, let $T=2^k$. The integer for local
+wire $i$ is
+\[
+  2^{2^i}\frac{2^T-1}{2^{2^i}+1}.
+\]
+Indeed, its bits from the low end repeat $2^i$ zeros and $2^i$
+ones by the geometric sum formula. Thus test $j$ on that line is
+the binary expansion of $j$, low bit first. The script maps both
+endpoints of every comparator to indices in the specified line,
+which also checks that no comparator leaves it.
+
+For the merger, the script constructs $D(8,16)$ by the recursion
+above. For each choice of $z$, the recursive call returns $k'$
+tests on the remaining rows. Each new first-row integer is zero
+or $2^{k'}-1$. Shifting the earlier integers left by $k'$ bits
+and adjoining this block concatenates the tests without overlap.
+The script checks the count at each nonempty call. It uses exact
+integer operations throughout.
+
+The line tests cover 256 words on each column and 65,536 on each
+row. The last 619 gates pass all 735,471 diagram tests. By
+Lemmas~\ref{le:binary} and~\ref{le:shape} this proves the 128-input
+case. It also gives a direct check of the 621-gate reference suffix
+when that list is used instead.
+
+\head{Depth.}
+For every list we initialize each wire time to zero.
+At $(i,j)$ set both times to one plus the maximum of their previous
+values. Both earlier histories are necessary and the indicated
+layer is feasible, by induction. The maximum final time gives the
+claimed depth. For the new list it is 30, one more than for the
+reference list.
+
+\section{Finite certificates for small arrays}
+
+We use \emph{diagram} also for a general rectangular array ordered
+along both axes. We allow a shorter last row. Pad its missing cells
+on the right by ones. These cells remain ones under both sets of
+line sorts, so deleting them gives exactly the intended operation.
+Lemma~\ref{le:shape} applies with the additional upper bounds from
+the row lengths.
+
+\subsection{Sorting groups and joining them}
+
+Take a subset of rows and a subset of columns, retaining the occupied
+cells of their product. The induced array is still a diagram. We
+use several disjoint groups of this kind, sorting each into its
+own row-major order. Here and below \emph{join} means a network
+that finishes the merge once the groups are sorted. To verify a
+group list, traverse its cells in row-major order. A bit one at
+column $c$ precludes a zero in any later cell at column $c$ or
+farther right. Retain the least such $c$ and allow a zero precisely
+when the column is strictly smaller. This condition enforces precisely the inequalities
+between comparable cells, so the traversal covers every diagram.
+
+After the group lists only their zero counts matter. For groups
+formed by both coordinate parities we compute the set of joint
+counts exactly. Start below the bottom row with length zero and
+all totals zero. For row $i$ of active width $b_i$, extend a state
+$(u,v)$ by each $t$ with $u\le t\le b_i$, forming
+\[
+  \left(t,\ v+\sum_{0\le j<t} e_{q(i,j)}\right),
+\]
+where $e_q$ is the unit vector of group $q$. Retain distinct states.
+Induction upwards shows that every state comes from a legal suffix
+of rows and every such suffix is represented. Discard the last
+length at the top. For each resulting vector the checker writes
+the corresponding sorted group words and runs the join.
+
+For groups indexed just by row modulo $g$, we may instead add the
+contributions of the columns independently. A column of length $b$
+contributes
+\[
+  \bigl(\lfloor(z+g-1-j)/g\rfloor\bigr)_{0\le j<g}
+       \quad(0\le z\le b).
+\]
+Taking all possible sums covers every diagram, even without
+enforcing the order between column heights. Each test is again a
+test of full output order.
+
+\head{Six direct lists.}
+At 100 and 112 use width eight, number cell $(i,j)$ by
+$16\lfloor i/2\rfloor+2j+(i\bmod2)$, and give the last four
+cells at 100 consecutive numbers from 96. Group by row parity.
+For the other rows of Table~\ref{tab:small} use width sixteen,
+ordinary row-major numbering and $q=(i\bmod2)+2(j\bmod2)$.
+The two short final rows, at 100 and 200, have lengths four
+and eight respectively. All within-group lists are given in
+increasing group order.
+
+\begin{table}[ht]
+\centering
+\caption{Direct lists. The last two columns count the input
+words tested on each group and on the final join. With four groups
+the indicated pair of group counts occurs twice.}\label{tab:small}
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n$ & Columns & Rows & Groups & Join & Group tests & Join tests\\
+\midrule
+100&336&233&$174+143$&145&6,315 / 3,003&431\\
+112&408&266&$181+181$&161&6,435 / 6,435&477\\
+192&624&720&$2(143+143)$&611&3,003 / 3,003&12,495\\
+200&672&739&$2(174+143)$&653&6,315 / 3,003&14,814\\
+208&720&780&$2(181+143)$&672&6,435 / 3,003&15,064\\
+240&896&900&$2(219+181)$&783&12,870 / 6,435&21,276\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For example, at 200 inputs, eight columns have 13 cells and
+eight have 12. The first two costs are $8(45+39)$ and
+$12\cdot60+19$. The two groups with 52 cells need different
+mergers from those with 48. The join sees exactly 14,814 possible
+combinations, far fewer than the product of the four ranges.
+
+\subsection{Changing both ends}
+
+The following observation makes it inexpensive to verify local
+changes even for large grids. A layout $p$ on an $H\times m$
+rectangle is reversible if
+$p(H-1-i,m-1-j)=Hm-1-p(i,j)$. Reflection of a list replaces
+$(a,b)$ by $(Hm-1-b,Hm-1-a)$ without changing the order of gates.
+Reversing the wires and complementing the bits commutes with
+this change. It takes diagrams to diagrams in a reversible layout.
+
+\begin{lemma}\label{le:ends}
+Let a correct grid merger in a reversible layout consist of a
+body followed by disjoint end lists on the first and last $w$
+wires, with $2w\le Hm$. Replace either or both end lists on the
+same wires. It suffices to check equality of the old and new low
+outputs on diagrams of fewer than $w$ zeros and the corresponding
+reflected test for the high outputs.
+\end{lemma}
+\begin{proof}
+With at least $w$ zeros, all the first $w$ outputs must be zero
+in the old merger. Those wires already contain $w$ zeros directly
+after the body, since their end list preserves their total. Every
+replacement therefore leaves them unchanged. Reflecting proves
+the other end. Each end sees the same body output independently
+of the other change.
+\end{proof}
+
+We use the backwards scan of Section~\ref{sec:patch} on both
+versions and require the remaining bodies to agree. For each end
+we enumerate every weakly decreasing sequence of positive parts
+at most $m$, of length at most $H$ and sum below $w$, including
+the empty sequence. Padding with zeros gives exactly the required
+diagrams. We run the body and compare every bit in the two
+candidate outputs of that end.
+
+\subsection{Three base mergers}
+
+On $h$ rows of width 16, for $h=12,14,16$, use the layout
+\[
+ p_h(i,j)=32\lfloor i/2\rfloor+4\lfloor j/2\rfloor+q(i,j).
+\]
+At $h=12$ use $q$ from the direct 192-input list. Otherwise
+$q=2(i\bmod2)+(j\bmod2)$. Each group occupies the wires $4t+q$
+in order of rank $t$. For $h=12$ use four copies of the 143-gate
+merger in ascending group order. For the others take descending
+order and reflect the group list for $q<2$ at $h=14$ and $q<3$
+at $h=16$. Reflection is valid by the same diagram symmetry.
+Table~\ref{tab:base} gives the tests before any final edit.
+
+\begin{table}[ht]
+\centering
+\caption{Merger costs exclude line sorting. The join at $h=16$
+already includes the first Young Merge corner change.}\label{tab:base}
+\small
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$h$ & Per group & Diagrams & Join & Joint vectors & Before & After\\
+\midrule
+12&143&3,003&611&12,495&1,183&1,183\\
+14&181&6,435&723&18,138&1,447&1,443\\
+16&219&12,870&835&24,968&1,711&1,705\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For 224 inputs change 111 gates to 109 per end, taking $w=41$
+and testing 150,450 diagrams per end. This gives
+$16\cdot51+14\cdot60+1443=3099$. At 256 inputs we reuse
+Ghaffar's second change, from 98 to 95 at $w=37$, with 82,632
+tests per end. Including line sorts yields $32\cdot60+1705=3625$.
+We make no improvement claim at 256. Unlike the 192-input
+sorter, the 12-row base merger is used with interleaved groups.
+
+\subsection{Auxiliary line sorters}\label{sec:lines}
+
+We check all $2^\ell$ words on each distinct unrestricted line
+list of length $\ell\le24$ used at the leaves. For larger auxiliary
+lines, including lists from the small-network tables~\cite{DH,SF},
+we use the following reductions.
+
+\head{32 and 48.}
+Scan forwards, taking a comparator into a prefix if both endpoints
+are in the same aligned block of 16 and neither has occurred in
+the remaining list so far. Each selected comparator commutes past
+all skipped ones before it. Run each block prefix on every word
+and retain the distinct outputs. The block images have 42 elements
+each at 32 and 45 each at 48. Test the suffix on their entire
+Cartesian product, of size 1,764 or 91,125.
+
+\head{64.}
+Within each consecutive four wires compare first at distance one
+and then at distance two, using all disjoint pairs at each step.
+The first bit is now below both middle bits and the last above
+them, in the weak order. The next 128 gates apply the same 32
+comparators to each of the four lanes of length 16. Comparators
+are monotone in their two inputs, so the lane inequalities
+persist. Each lane has 185 possible images on arbitrary inputs.
+For every pair $a,b$ of middle images, allow every first image
+contained in $a\cap b$ and every last image containing $a\cup b$,
+identifying a word with its set of ones. These 9,780,875 tests
+cover all possible suffix inputs. Byte padding in the packed test
+adds only all-zero words.
+
+\head{96 and the earlier 192.}
+Use $g=2,4$ respectively on $12g$ rows of width four, numbering
+by $4g\lfloor i/g\rfloor+gj+(i\bmod g)$. Sort the columns with
+120 or 346 gates each. In each row class modulo $g$, sort the
+twelve rows with 60 gates in total and use 133 gates to merge the
+resulting diagram. There are $\binom{16}4=1820$ diagrams per
+class. The independent column sums give 235 or 1,610 inputs to
+the 93- or 373-gate final join. The totals are 959 and 2,529.
+The latter is used only in a reconstructed comparison.
+
+\section{Tall rectangles}\label{sec:tall}
+
+\subsection{Periodic merging}
+
+Let $F(g,m)$ merge $g$ interleaved sorted columns on $M$ rows.
+Their zero counts are nonincreasing and the largest exceeds the
+smallest by at most $m=2^r$. We use $M\ge m$. The following
+periodic rules are based on Van Voorhis and SortForge~\cite{VV,SF}.
+
+For $g=2$ take $s=m/2,m/4,\ldots,1$ in succession. At each step
+compare $(2i+1,2(i+s))$ for $0\le i<M-s$. If the counts are
+$a\ge b$ with $a-b\le 2s$, exactly the indices $b\le i<a-s$
+exchange bits. They extend the zero prefix of the second column
+and shorten that of the first. Both remain sorted and the gap is
+now between zero and $s$. The last step gives global order. The
+cost is $rM-m+1$.
+
+For $g=4$ use the ordered templates
+\[
+\begin{aligned}
+ B_2 &= ((2,4),(3,5),(1,2),(3,4)),\\
+ B_4 &= ((2,8),(3,9),(1,4),(3,6),(3,8),(2,4),(3,5),(3,4)).
+\end{aligned}
+\]
+A pair $(x,4a+y)$ with $0\le y<4$ at scale $s$ means all gates
+$(4i+x,4(i+as)+y)$ in increasing $i$ where defined. At scale one,
+$B_b$ handles gap at most $b$. Indeed, remove leading all-zero rows
+and trailing all-one rows. Gates meeting those rows are idle and
+the remaining pattern is translation invariant. At most $b$ rows
+remain, so pad with ones to $b$ rows and test the nonincreasing
+count vectors in $[0,b]^4$. The 15 and 70 tests succeed.
+
+At input gap at most $bs$, rows in one residue class modulo $s$
+have column counts of range at most $b$ and in the same weak order.
+Hence $B_b$ at scale $s$ sorts each class. The totals of these
+classes are nonincreasing with range at most four, since each
+original column contributes range at most one. In column $j$ a
+class of total $z$ now has $\lceil(z-j)/4\rceil$ zeros. For fixed
+$j$ these counts are nonincreasing with range at most one across
+classes, so interleaving gives a sorted column. Within each class
+the column counts are nonincreasing with range at most one, giving
+range at most $s$ in the full array.
+
+Starting at gap bound $m$, divide it by four as long as possible,
+applying $B_4$ at the new bound each time. If the remaining bound is two, use
+$B_2$ at scale one. This gives a sorted word. Each $B_4$ costs
+$8M-11s$ and the final $B_2$, when present, costs $4M-3$, by
+summing the row offsets.
+
+\subsection{Splitting by row residue}
+
+For a base layout $p$ with $h$ rows and $m$ columns, use $hk$
+rows with numbering
+\begin{equation}\label{eq:layout}
+ p^{(k)}(i,j)=k\,p(\lfloor i/k\rfloor,j)+(i\bmod k).
+\end{equation}
+These layouts increase along both axes and inherit reversibility.
+When $k>1$ choose $g=2$ for $k=2,8$ and $g=4$ for $k=4,16$.
+The rows in residue $u$ modulo $g$ give a diagram on the layout
+for $k/g$, embedded by $a\mapsto ga+u$. This follows directly
+from~\eqref{eq:layout}. Run the smaller merger in each residue.
+Each of the $m$ original columns contributes nonincreasing zero
+counts of range at most one to the $g$ classes. Hence $F(g,m)$
+finishes the merge. We apply further edits only after this argument
+has established a correct list.
+
+\head{Sixteen-row base.}
+Use $p_{16}$ with the 1,705-gate base. At each step take the
+already edited child lists and apply Lemma~\ref{le:ends} to the
+combined merger as in Table~\ref{tab:tall}. If $A(u)$ denotes
+the cost of the specified line sorter, add $16A(16k)+16kA(16)$.
+Here $A(16),A(32),A(64),A(128),A(256)$ are $60,185,521,1403,3625$,
+respectively. For example, at 2,048 inputs the result is
+$16\cdot1403+128\cdot60+25789=55917$.
+
+\begin{table}[ht]
+\centering
+\caption{Edits for $16k$ rows of width 16. Test counts and
+replacement lengths are per end.}\label{tab:tall}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$k$ & $w$ & Tests & Old & New & Final merger\\
+\midrule
+2&25&7,218&49&47&4,415\\
+4&17&915&31&30&10,859\\
+8&29&17,842&66&61&25,789\\
+16&29&17,842&71&68&59,759\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Twelve-row base.}
+Use $p_{12}$ with the 1,183-gate base, at $k=4,8,16$.
+For $k=4$ isolate the terminal part on 33 wires. Move $(1,16)$
+to its start, move $(2,32)$ immediately before $(16,32)$ and
+delete $(2,16)$. Apply the reflected edit at the other end.
+These moves are part of the proposed replacement. Equality follows
+from 41,365 tests per end by Lemma~\ref{le:ends}, changing 87
+gates to 86.
+
+For $k=8$ delete $(1,16),(1,8)$ and insert $(1,64)$ immediately
+before the first $(4,64)$. For $k=16$ delete $(1,16),(1,4)$ and
+insert $(1,32)$ just before the first $(16,32)$. Repeat on the
+reflected list and reflect back. At each low edit the verifier
+checks that wire 1 only receives minima and that deleting all
+gates on that wire leaves identical lists. If the second row
+contains a zero, its first cell, wire 1, is zero throughout.
+All affected gates are then idle. Otherwise only the first row
+can contain zeros. The checker compares the complete outputs for
+all 17 lengths of that row. Reversibility covers the opposite end.
+
+The resulting mergers cost 7,747, 18,549 and 43,219, respectively.
+Adding $16A(12k)+12k\cdot60$, with line costs 346, 959 and
+2,527, gives the entries at 768, 1,536 and 3,072. For the rebuilt
+columns use the earlier 145-gate quarter in place of 143 and the
+earlier 192-input list of Section~\ref{sec:lines}. We repeat the
+edits and all tests with those components. The savings are $8k$ at each width,
+with a further $16\cdot2$ at $k=16$.
+
+\head{Deleting seven inputs.}
+In each 768-input list fix the inputs
+$256,264,272,280,288,320,368$ to a sentinel larger than every
+real key. A gate meeting a sentinel has a known routing, sending
+a lone real value to the low port. Delete such gates and carry the
+real wire names through. At a gate on two real values emit the
+gate on their names in increasing order and give the minimum port
+the smaller name. Induction tracks the exact values at all real
+ports, irrespective of the comparisons. In each case the final
+real names are $0,\ldots,760$ in order and 111 gates disappear.
+This proves both entries at 761.
+
+\section{Recursive squares}\label{sec:square}
+
+The following packet join and its 24-wire modification are due
+to Ghaffar~\cite{series}. We give the argument to specify exactly
+what the finite verification assumes. Our change comes after the
+join is composed with the four quarter mergers.
+
+Use row-major order on a square of side $2d=2^r$ for $5\le r\le8$.
+Sort each parity group $q=2(i\bmod2)+(j\bmod2)$ recursively in
+its own row-major order. For the base of side 16 we convert the
+1,705-gate list by giving port $p_{16}(i,j)$ the name $16i+j$.
+As in the seven-wire deletion, always compare current names in
+increasing order and track the two output names. The checker
+finds the identity at the end. The resulting list therefore
+merges diagrams in the required layout.
+
+\subsection{Bounds at the corners}
+
+Let $z_q$ count zeros in the four groups and
+$\Delta=z_0-z_1-z_2+z_3$. The parity bounds used in
+SortForge~\cite{SF} give
+\begin{equation}\label{eq:corner}
+\begin{gathered}
+0\le z_0-z_1,\ z_0-z_2,\ z_1-z_3,\ z_2-z_3\le d,\\
+\binom{|\Delta|}{2}\le\min(z_3,d^2-z_0).
+\end{gathered}
+\end{equation}
+Indeed, the four differences sum contributions of zero or one
+along rows or columns of one parity. Pair adjacent rows with
+$a\ge b$ zeros respectively. Each pair contributes $(a\bmod2)-(b\bmod2)$
+to $\Delta$. Choose $|\Delta|$ pairs contributing its sign.
+In each chosen pair $a>b$, and successive chosen values of $b$
+strictly decrease, since the earlier $b$ dominates the next $a$.
+They all have the same parity. Their contributions $\lfloor b/2\rfloor$
+to $z_3$ are therefore distinct nonnegative integers. This gives
+the first triangular bound, and rotation with complementation gives
+the other.
+
+\subsection{A two-lane invariant}
+
+Call wires $2a,2a+1$ packet $a$. At spacing $s$ dividing $d$, fix
+$0\le j<s$ and consider the packets $ts+j$ in increasing $t$.
+There are $M=2d^2/s$ packets in the group. Its first and second
+entries form two lanes. For each parity class the packet index
+of its element of rank $u$ is congruent to $u$ modulo $s$, since
+the row offsets are multiples of $d$. Thus its initial contribution
+and two useful totals are
+\[
+ h_q=\left\lfloor\frac{z_q+s-1-j}{s}\right\rfloor,\qquad
+ V=\sum_q h_q,\qquad P=h_0-h_1-h_2+h_3.
+\]
+Earlier stages use only multiples of $s$ as packet distances, so
+$V$ is conserved. $P$ always refers to the initial counts.
+Write $H$ for the number of zeros in the first lane minus that
+in the second.
+
+\begin{lemma}\label{le:packets}
+After spacing $s$ both lanes are sorted and $H=V\bmod2$ except
+possibly in either of the following cases.
+\[
+   H=2,\ |P|=2
+    \qquad\text{or}\qquad
+   H=-1,\ |P|\text{ odd and at least }3 .
+\]
+In either exception $|\Delta|\le s(|P|-1)$.
+\end{lemma}
+
+\begin{proof}
+At $s=d$ compare $(2a+1,2(a+d))$ for every $a\ge0$ in range.
+The four classes occur in order $0,1,2,3$ repeated within each
+group. Subtracting the least $h_q$ discards full blocks of zeros.
+By~\eqref{eq:corner} each of the four adjacent differences of the
+counts is zero or one, leaving only
+$0000,1000,1100,1010,1110,2110$ as residual count vectors.
+The only needed exchanges, in local wire numbers, are $(1,2)$
+for $1010$ and $(3,4)$ for $2110$. The comparison step performs
+them and gives the ordinary case.
+
+For $s=d/2,d/4,\ldots,1$ use the following layers within each group.
+The index $t$ below ranges from zero through $M-2$.
+\begin{enumerate}
+\item For odd $t$, compare packets $t,t+1$ lane by lane.
+\item Compare the second entry of $t$ to the first of $t+1$.
+For even $t$ omit this gate when $s=2$ and $t=0$, or when
+$s\ge4$ and either $t\le s-2$ or $(t=s,\ j<s/2)$. Make the same
+omissions for the reflected indices $(M-2-t,s-1-j)$.
+\end{enumerate}
+The two child groups at spacing $2s$ with indices $j,j+s$ are
+interleaved in this order. Denote their totals by $X,Y$ and use
+subscripts $X,Y$ for their signed counts and skews. The difference
+in each of the four initial counts is zero or one. With two
+positive and two negative signs this implies
+\begin{equation}\label{eq:diff}
+ |P_X-P_Y|\le X-Y\le4-|P_X-P_Y|,\quad
+ P=P_X+P_Y,\quad |P|<|\Delta|/s+2 .
+\end{equation}
+The last bound uses $j-s<z_q-sh_q\le j$.
+
+If one child is exceptional, let $p$ be its absolute signed count
+and $q$ the other's. Then $q\ge p-2$, and their signs cannot be
+strictly opposite. Thus $p+q=|P|<2p$ by~\eqref{eq:diff} and the
+exceptional child's bound on $|\Delta|$. Consequently $q=p-2$
+or $p-1$ and the other child is ordinary, since otherwise the
+same argument gives $p<q$.
+
+In all cases $|H_X-H_Y|\le|P_X-P_Y|$. For two ordinary children
+use $V\equiv P\pmod2$ in each child. For $p=2$ the other skew is
+0 or 1 respectively, and for odd $p$ it is 1 or 0 respectively.
+The differences of the counts in corresponding lanes are
+$(X-Y\pm(H_X-H_Y))/2$, each in $\{0,1,2\}$. Hence layer one
+sorts each interleaved lane. For difference two it removes the
+sole inversion, between the second child's first one and the
+first child's last zero.
+
+Let $L,R$ count the zeros in the two lanes after layer one.
+Then $h=L-R=H_X+H_Y$ is between $-1$ and 3. Without omissions,
+layer two exchanges exactly for $R\le t\le L-2$. Both lanes stay
+sorted and the skew becomes $h$ if $h\le1$ and $2-h$ otherwise.
+This is the ordinary case except when a child is exceptional and
+$q=p-1$. Then $h$ is 3 or $-1$, the new skew is $-1$, and
+$|P|=2p-1$. The child's bound $|\Delta|\le2s(p-1)$ suffices.
+
+Suppose a gate to be omitted would exchange. Reflection and
+complementation preserve the rule, so consider a low omission.
+Then $h\ge2$ and $V=L+R\le2t+3$. We show $z_3<s(s+1)/2$.
+\begin{itemize}
+\item For $s\ge4$ and $t\le s-2$ we have $Y\le s-1$. The smallest
+child count is that of class 3. Applying its floor formula gives
+$z_3\le2s\lfloor Y/4\rfloor+j+s\le s^2/2-1$, as $4\mid s$.
+\item For $s\ge4$, $t=s$ and $j<s/2$, we have $X\le s+3$ by
+$X-Y\le4$, so $z_3\le2s\lfloor X/4\rfloor+j<s(s+1)/2$.
+\item For $s=2,t=0$ we have $X\le3$, hence $z_3\le j\le1$.
+\end{itemize}
+It follows from~\eqref{eq:corner} that $|\Delta|\le s$, so
+$|P|\le2$. This excludes $h=3$ and forces $h=2$. The only possible
+exchange is omitted and both lanes remain sorted. With an exceptional
+child we must have $p=2,q=0$. Otherwise $X,Y$ are odd and
+$X+Y=2(t+1)\equiv2\pmod4$. Thus $X-Y$ is 0 or 4, giving
+$P_X=P_Y$ by~\eqref{eq:diff}. They are odd, so $|P|=2$ in either
+case. This proves the invariant.
+\end{proof}
+
+At $s=1$ we have $P=\Delta$, contradicting the last inequality
+of Lemma~\ref{le:packets} in either exceptional case. The two
+sorted lanes therefore interleave to a sorted word.
+
+\subsection{The 24-wire change and the new square edit}
+
+In the last three spacings collect the gates with lower endpoint
+below 16 at spacings four and two, or below 15 at spacing one.
+Collect their counterparts at the high end too. The checker verifies
+that they commute to the front of these three spacings by crossing
+only disjoint gates. There are 40 per end. Young Merge replaces
+each 40 by 36. We check equality on the entire 24-wire interface.
+
+After spacing eight, for $w<24$ let $j=\lfloor w/2\rfloor\bmod8$
+and $i=2\lfloor w/16\rfloor+(w\bmod2)$. The bit on $w$ is
+$[V(8,j)\le i]$. Indeed, if $V\ge5$, both lanes have at least
+two zeros by the invariant. If $V\le4$, we show $|P|\le1$, so
+the ordinary case applies. If $h_3>0$, all counts are one.
+Otherwise $z_3\le j$ and~\eqref{eq:corner} implies
+$z_0\le z_1+z_2+1$ since $\binom{x}{2}\ge x-1$.
+Using $z_i\le8h_i+j$ and $j+1\le8$ gives $h_0\le h_1+h_2+1$.
+Also $P\le-2$ would require both $h_1,h_2\ge2$ and hence
+$h_0\ge2$, which is impossible.
+
+If $z_0\ge32$, every $V(8,j)\ge4$ and the 24 bits are zero.
+Otherwise enumerate $0\le z_3\le z_1,z_2\le z_0<32$ subject
+to $\binom{|\Delta|}2\le z_3$. These 39,036 possibilities yield
+237 distinct words, including zero. On every one the old and
+new gates give identical words. The preceding layers respect
+reversal with complementation, so reflected high inputs are
+covered as well. We check both lists separately.
+
+The initial layer costs $2d^2-d$ and each full subsequent spacing
+costs $4d^2-3s$. The omissions remove $s^2+s$ gates at each
+$s\ge4$ below $d$ and four at $s=2$. Subtracting eight more for
+the two replacements gives the join cost
+\[
+ J_r=(r-7/12)4^r-5\cdot2^{r-1}+1/3 .
+\]
+At side 32 the four quarter mergers and the join cost
+$4\cdot1705+4443=11263$. We change a terminal list of 76 to
+75 at each end of this composite merger. Lemma~\ref{le:ends}
+uses $w=33$ and 43,820 diagrams per end. The new square merger
+therefore costs $G_5=11261$. With no further changes,
+\[
+ G_r=4G_{r-1}+J_r\quad(6\le r\le8),\qquad
+ (G_6,G_7,G_8)=(67071,373095,1977799).
+\]
+The saving over the earlier recursion is $2\cdot4^{r-5}$ for
+each $5\le r\le8$.
+
+\section{The last seven widths}\label{sec:large}
+
+For each pair
+\[
+ (m,k)=(32,8),(64,4),(128,2),(256,1),(256,2),(256,4),(256,8)
+\]
+in turn, use $mk$ rows and $m$ columns. In~\eqref{eq:layout}
+use the row-major base $p(i,j)=mi+j$. Sort columns and rows for
+$mA(mk)+mkA(m)$ gates. Use the square merger for $k=1$ and the
+row residue recursion of Section~\ref{sec:tall} otherwise, with
+the further edits of Table~\ref{tab:wide}. The $32$-column case
+uses the edited $k=4$ list twice. In the $256$-column case we
+serialize all $k$ disjoint square mergers in increasing residue
+order before joining. At $k=8$ the two four-way merges on the
+even and odd positions then precede the final two-way merge.
+This merely commutes disjoint lists.
+
+\begin{table}[ht]
+\centering
+\caption{Additional changes after a periodic merge. All use
+Lemma~\ref{le:ends}. Tests and lengths are per end.}\label{tab:wide}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$m$ & $k$ & $w$ & Tests & Old & New & Final merger\\
+\midrule
+32 &4&21&2,714&42&40&65,407\\
+32 &8&33&43,820&84&81&151,257\\
+64 &4&33&43,820&85&84&366,355\\
+128&2&33&43,820&74&72&860,747\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Reconstructed comparisons.}
+Use the same dimensions with $G_5=11263$, no changes from
+Tables~\ref{tab:tall} and~\ref{tab:wide}, and the 1,405-gate
+sorter at 128. Keep the Young Merge base at 256. For example, at
+8,192 the prior merger constructed this way has size
+\[
+ 8\cdot11263+2(20\cdot1024-113)+5\cdot4096-31=151287 .
+\]
+With $32\cdot3625+256\cdot185$ axis comparisons we get 314,647,
+already 632 below the published 315,279. Our 151,257-gate merger
+saves 30 more. At 65,536 the new count is
+$512\cdot3625+1977799=3833799$.
+
+For 524,288, three earlier figures are relevant. The bound
+43,943,311 in~\cite{formal} uses 23,103 for a 1,024-input sorter.
+The generator in~\cite{series} uses 23,037, saving $512\cdot66$
+and giving 43,909,519. Our comparison with the same rectangular
+layout instead uses 256 columns of length 2,048 and 2,048 rows
+of length 256. With older components it gives 43,863,275.
+The two $F(4,256)$ steps each use 65,536 rows, followed by
+$F(2,256)$ on 262,144 rows. Their costs do not change. We save
+$256\cdot46$ in column sorting and $8\cdot128$ in square merging,
+a total of 12,800. The depth increases from 206 to 215.
+
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+The finite checks certify the line sorters and base mergers.
+Every restriction to a parity subgrid or row class gives a diagram.
+The periodic rule and Lemma~\ref{le:packets} justify the two
+recursions, and each replacement preserves its specified outputs
+on the full incoming family. Thus every constructed merger sorts
+the outputs of its line sorts. The deletion argument handles 761
+separately. Lemma~\ref{le:binary} extends the result to all keys.
+The replay below matches the lists gate for gate, checks all
+endpoints and counts the gates and layers of Table~\ref{tab:size}.
+\end{proof}
+
+\section{Reproduction and limitations}
+
+From the project directory, using Python 3.9 or later with its
+standard library, run
+\begin{verbatim}
+python3 -B -S verify/replay.py
+python3 -B -S verify/replay.py --baseline
+\end{verbatim}
+The first checks all 23 new lists and the second the eight rebuilt
+comparisons. The small JSON lists and the arrays in \file{data/}
+are part of the specification. The generator expands these into
+a sequence, while \file{finite.py} and \file{structures.py}
+implement the finite proofs and a separate expansion of the proved
+construction. The replay compares pairs in order through the end
+of both streams. Digests in \file{lists.txt} and
+\file{reconstructed.txt} identify the data independently of text
+formatting. The proof uses exact equality of pairs.
+
+For a single list, for instance, run
+\begin{verbatim}
+python3 -B -S verify/generate.py 8192 > pairs.txt
+\end{verbatim}
+The optional \texttt{-{}-binary} format uses two unsigned little-endian
+32-bit integers per comparator, without a header.
+The separate \file{verify/short128.py} suffices to verify the
+128-input list directly.
+
+\subsection*{Verification cost and scope}
+On $T$ packed tests a list of $L$ gates needs $L$ pairs of bitwise
+operations on $T$-bit integers, apart from the input and output
+checks. Evaluating it on $n$ wires needs $n$ current words and
+a constant number of temporaries. To form the joint vectors a
+row with $s$ incoming states admits at most $s(b_i+1)$ extensions.
+After expansion, comparing and measuring a stream takes linear
+time in the list length and $n$ wire times. The implementations
+also retain reusable lists, finite test sets and intermediate
+mergers. The largest new stream is 350,803,800 bytes in binary.
+The checks need no storage for all expanded lists together.
+
+For comparison, the direct 128-input check makes the equivalent of
+\[
+304\cdot256+480\cdot65536+619\cdot735471=486791653
+\]
+scalar comparator applications. It needs only 1,403 pairs of bitwise
+operations on the packed inputs. At the other extreme the 524,288-input
+check streams 43,850,475 pairs. Its feasible running time depends on
+using the recursive proof instead of enumerating all diagrams of
+the largest rectangle.
+
+These are finite computer-assisted upper bounds. The scripts and
+the mathematical proofs are intended for joint inspection. They
+do not establish minimal size or minimum depth. In particular the
+depth increases at several widths, and we draw no asymptotic
+conclusion from the table.
+
+\begin{thebibliography}{9}
+\bibitem{VV}
+D.~C.~Van Voorhis,
+\href{https://doi.org/10.1145/1500175.1500347}{An economical
+construction for sorting networks}, \emph{AFIPS National Computer
+Conference}, 1974, 921--927.
+
+\bibitem{DH}
+B.~Dobbelaere,
+\href{https://github.com/bertdobbelaere/SorterHunter/blob/9b1b79ba22746e79b4d3b95e0f0df19e3431f264/sorting_networks_extended.html}{List of sorting networks, extended table},
+SorterHunter, revision \file{9b1b79ba2274}, consulted December 2026.
+
+\bibitem{SF}
+A.~Totomanov, SortForge,
+\href{https://github.com/sortforge/sortforge/blob/ee56ffc54d3c01e831dd446a7a3c6887c7933ec9/records/sorting/README.md}{sorting records} and
+\href{https://github.com/sortforge/sortforge/tree/ee56ffc54d3c01e831dd446a7a3c6887c7933ec9/records/sorting}{network files},
+\href{https://github.com/sortforge/sortforge/blob/ee56ffc54d3c01e831dd446a7a3c6887c7933ec9/paper/terminal_caps.tex}{terminal comparisons} and
+\href{https://github.com/sortforge/sortforge/blob/ee56ffc54d3c01e831dd446a7a3c6887c7933ec9/paper/periodic_merge.tex}{periodic merging}.
+Revision \file{ee56ffc54d3c}, December 2026.
+
+\bibitem{YM}
+S.~A.~Ghaffar,
+\href{https://doi.org/10.5281/zenodo.25304469}{Young Merge:
+Optimal $4\times4$ mergers and smaller sorting networks},
+v1.0.0, December 2026.
+\href{https://github.com/Syed-ghaffar/young-merge/blob/49c62d67e1736aeb998a0eb6917d4d989a1a2550/sorting/README.md}{Small networks},
+revision \file{49c62d67e173}.
+
+\bibitem{series}
+S.~A.~Ghaffar, Young Merge, same revision,
+\href{https://github.com/Syed-ghaffar/young-merge/blob/49c62d67e1736aeb998a0eb6917d4d989a1a2550/series/README.md}{large networks},
+\href{https://github.com/Syed-ghaffar/young-merge/blob/49c62d67e1736aeb998a0eb6917d4d989a1a2550/series/corners.py}{generator},
+\href{https://github.com/Syed-ghaffar/young-merge/blob/49c62d67e1736aeb998a0eb6917d4d989a1a2550/series/PROOF.md}{packet invariant} and
+\href{https://github.com/Syed-ghaffar/young-merge/blob/49c62d67e1736aeb998a0eb6917d4d989a1a2550/series/FINITE.md}{finite verification}.
+Section~\ref{sec:square} adapts the argument under
+\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}
+with a different finite test and the additional square edit.
+
+\bibitem{formal}
+S.~A.~Ghaffar, Young Merge, same revision,
+\href{https://github.com/Syed-ghaffar/young-merge/blob/49c62d67e1736aeb998a0eb6917d4d989a1a2550/compact_lean/Secondary.lean}{secondary-term proof},
+bounds \file{h17}, \file{h18}, \file{h19} and component \file{h10}.
+\end{thebibliography}
+\end{document}
