@@ -64,7 +64,7 @@ We find all 53 optimal reduced gap sequences across 27 sizes. At 64 keys, four s
 
 ### 07　[Exact dynamic interval scheduling with polylogarithmic update time](07-Exact-dynamic-interval-scheduling-with-polylogarithmic-update-time/)
 
-[PDF](07-Exact-dynamic-interval-scheduling-with-polylogarithmic-update-time/paper/main.pdf) · [Lean proof](07-Exact-dynamic-interval-scheduling-with-polylogarithmic-update-time/lean/Interval/CensusTheorem.lean)
+[PDF](07-Exact-dynamic-interval-scheduling-with-polylogarithmic-update-time/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/interval-scheduling/) · [Lean proof](07-Exact-dynamic-interval-scheduling-with-polylogarithmic-update-time/lean/Interval/CensusTheorem.lean)
 
 With capacity $n$, we maintain the maximum number of pairwise disjoint intervals in **$O(\log^3 n)$ amortized time per insertion or deletion** and $O(n)$ words.
 
@@ -74,7 +74,7 @@ With capacity $n$, we maintain the maximum number of pairwise disjoint intervals
 
 ### 08　[Fully dynamic longest increasing subsequences with near-square-root update time](08-Fully-dynamic-longest-increasing-subsequences-with-near-square-root-update-time/)
 
-[PDF](08-Fully-dynamic-longest-increasing-subsequences-with-near-square-root-update-time/paper/main.pdf) · [Lean proof](08-Fully-dynamic-longest-increasing-subsequences-with-near-square-root-update-time/lean/DynamicLIS/RamMain.lean)
+[PDF](08-Fully-dynamic-longest-increasing-subsequences-with-near-square-root-update-time/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/dynamic-lis/) · [Lean proof](08-Fully-dynamic-longest-increasing-subsequences-with-near-square-root-update-time/lean/DynamicLIS/RamMain.lean)
 
 For capacity $n\ge 2$, each insertion, deletion or substitution returns the exact length of a longest strictly increasing subsequence in **$O(\sqrt{n}\log^2 n)$ deterministic worst-case time**.
 
@@ -84,7 +84,7 @@ For capacity $n\ge 2$, each insertion, deletion or substitution returns the exac
 
 ### 09　[Faster range mode queries in linear space](09-Faster-range-mode-queries-in-linear-space/)
 
-[PDF](09-Faster-range-mode-queries-in-linear-space/paper/main.pdf) · [Lean proof](09-Faster-range-mode-queries-in-linear-space/lean/RangeMode/AgRangeMode.lean)
+[PDF](09-Faster-range-mode-queries-in-linear-space/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/range-mode/) · [Lean proof](09-Faster-range-mode-queries-in-linear-space/lean/RangeMode/AgRangeMode.lean)
 
 For a static array of $n$ word keys, a linear-space index returns a most frequent key in any nonempty range in **$O(\sqrt{n\log\log n}/\log^2 n)$ worst-case time**.
 
