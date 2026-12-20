@@ -1,6 +1,6 @@
 # Comparison sorting with polynomially sublinear excess
 
-[![Palomar: verification passed](https://img.shields.io/badge/Palomar-verification%20passed-22863a)](https://github.com/PalomarRegistry/PalomarSubmission/actions/runs/50053062567)
+[![Palomar: registered v1](https://img.shields.io/badge/Palomar-registered%20v1-22863a)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-20-000013&version=1)
 [![Hexagon: 2612.04591v1](https://img.shields.io/badge/Hexagon-2612.04591v1-4F46A5)](https://hexagonmath.org/2612.04591v1)
 
 **Deterministic comparison sorting takes at most $\log_2(n!)+o(n)$ comparisons in the worst case.** The proof gives a fixed power saving for every input size.
@@ -91,7 +91,11 @@ lake exe cache get Mathlib.Algebra.BigOperators.Field \
 
 For this publication the archived source hashes were checked and the documents rebuilt. The reported proof checks come from the archived runs. Mechanical verification leaves the interpretation of the formal statements and the paper for human review.
 
-## Palomar preflight
+## Palomar verification
+
+Palomar registered the sorting bound as **PALOMAR-2026-12-20-000013 v1**
+at [commit `06613513`](https://github.com/iwiwi/algorithm-proofs/tree/06613513039a31efdceda39b2d30078463afa3c1/01-Comparison-sorting-with-polynomially-sublinear-excess).
+[View the verification run](https://github.com/PalomarRegistry/PalomarSubmission/actions/runs/50053062567).
 
 The [standalone Challenge](lean/Challenge.lean) states just the sorting bound.
 The [configuration](lean/comparator.json) compares it with the proved
