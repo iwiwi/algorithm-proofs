@@ -1,0 +1,95 @@
+version: v0.4
+
+project:
+  name: Optimal Shellsort gap sequences for 48 keys
+  description: >-
+    On 48 distinct keys, the minimum worst-case comparison count for Shellsort
+    is 418. Exactly two strictly decreasing gap lists below 48 ending in 1
+    attain it, (26,9,7,4,1) and (47,26,9,7,4,1). Each pass uses straight
+    insertion sort in each residue class. Every key comparison counts,
+    including a comparison that stops the scan. The proof covers all 2^46
+    reduced lists and all permutations of the keys. It checks an interval
+    certificate of costly inputs and a separate dynamic program for the two
+    upper bounds in the Lean kernel.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS]
+  msc2020: [68P10]
+
+sources:
+  - title: Optimal Shellsort gap sequences for 48 to 74 keys
+    type: paper
+    authors: ["Takuya Akiba"]
+    relationship: formalizes
+    id: 06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/paper/main.pdf
+    location: Theorem 1.1 at n = 48 and Section 5, December 2026
+    note: >-
+      The accompanying manuscript and formal proof were developed together.
+      The compared theorem is the first row of Table 1, with the same input
+      model, comparison convention, minimum and complete list of ties.
+  - title: >-
+      Worst-Case-Optimal Shellsort Gap Sequences for up to 47 Elements, and
+      Best-Found Sequences for up to 512
+    type: paper
+    authors: ["Michael Dokken"]
+    relationship: adapts
+    id: https://hexagonmath.org/2612.00609v1
+    location: Sections 2 to 5, especially Lemmas 1 and 3, 6 December 2026
+    note: >-
+      The earlier computation ends at 47 keys. We use the cost convention,
+      rank thresholds and extension by larger gaps. The interval coverage
+      proof and the two upper bounds at 48 were developed in this project.
+  - title: Optimal Gap Sequences in Shellsort for n ≤ 16 Elements
+    type: paper
+    authors: ["Ying Wai Lee"]
+    relationship: background
+    id: https://arxiv.org/abs/2112.11127v1
+    location: 21 December 2021
+    note: Earlier finite worst-case optima.
+
+related_formalizations:
+  - id: https://github.com/Kazeshima/solved-problems/tree/main/problems/shellsort-minimax
+    relationship: independent
+    note: >-
+      The project describes kernel proofs of certificate soundness, a full
+      five-key instance and individual inputs for 17 to 23 keys, with the
+      larger global computations checked externally. No Lean dependency
+      on that project is used here. Accessed 18 December 2026.
+
+status:
+  scope: >-
+    The sole compared theorem is Shellsort.optimal48. It uses permutations of
+    ranks to represent distinct keys. A separate three-key demonstration is
+    included. The other 26 rows of the paper are outside the formal proof.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: >-
+        Lean 4, Lake, local compiled Lean metaprograms for untrusted data,
+        kernel reduction, axiom audits and independent computational checks.
+      prompting_notes: >-
+        Verify the 48-key bounds for the specified insertion sort in Lean.
+
+fidelity:
+  divergences: >-
+    There is no known mismatch with the 48-key statement. The formal proof
+    gives sufficient upper inequalities on a larger set of states and covers
+    the lower bound by intervals. The general reverse search and its pruning
+    rules are used only in the external calculation. The theorem makes no
+    claim about other sizes, asymptotic complexity or verification resources.
+
+review:
+  status: self-assessed
+  notes: >-
+    Statement alignment and computational dependencies were checked during
+    development. The separate Challenge has a single deliberate proof hole
+    excluded from the Solution counts.

@@ -1,0 +1,21 @@
+name = "shellsort"
+version = "1.0.0"
+defaultTargets = ["Solution", "Challenge"]
+leanOptions = { autoImplicit = false }
+
+[[lean_lib]]
+name = "Shellsort"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Hints"
+precompileModules = true
+
+[[lean_lib]]
+name = "Intervals"
+precompileModules = true

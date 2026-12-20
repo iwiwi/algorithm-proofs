@@ -1,0 +1,21 @@
+# Detached evidence and local products
+/bundle/
+/cert/
+/verification/build/
+/lean/.lake/
+/paper/.tex-*/
+*.bin
+*.zst
+*.ndjson
+*.olean
+*.ilean
+*.trace
+*.pyc
+__pycache__/
+*.aux
+*.out
+*.log
+*.synctex.gz
+/regen/
+/cert48/
+/repacked/

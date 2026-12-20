@@ -1,0 +1,891 @@
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Optimal Shellsort gap sequences for 48 to 74 keys},
+  pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\code}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\E}{\mathcal E}
+\newcommand{\G}{\mathcal G}
+\newcommand{\D}{\mathcal D}
+\newcommand{\wt}{\omega}
+
+\title{Optimal Shellsort gap sequences for 48 to 74 keys}
+\author{}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For each length from 48 to 74 we determine the minimum worst-case
+number of key comparisons in Shellsort and list all minimizing
+reduced gap sequences. There are 53 minimizers, counting each length
+separately. Four tie at 631 comparisons for 64 keys. A certificate of
+input permutations excludes every unlisted reduced sequence.
+For the matching upper bounds we order interchangeable chains, then
+maximize a path score in descending rank order. A dynamic program
+on chain counts bounds the cost of the missing ranks. Local integer
+potentials recover part of the information lost by counting.
+For 48 keys a separate Lean proof checks both universal bounds, giving
+the minimum 418 and exactly two minimizers.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+A single expensive input can give the right worst-case count for a
+Shellsort gap sequence. It cannot tell us whether a still more expensive
+input exists, or whether another sequence would do better. At 64 keys,
+for example, Dokken~\cite[Section~6]{Dokken} found inputs costing 631
+comparisons for each of four promising sequences. We prove that 631
+suffices for all four and that each of the other $2^{62}-4$ sequences
+needs at least 632 comparisons on some input.
+
+\subsection{Model and result}
+
+Shellsort~\cite{Shell} uses a fixed list $H$ of strictly decreasing
+positive gaps ending at 1. At gap $h$ it sorts the chains of positions
+$r,r+h,r+2h,\ldots<n$, for $0\le r<h$, by straight insertion.
+The input has distinct keys, which we represent by ranks $0,\ldots,n-1$.
+To insert a key we scan its sorted predecessors backwards, shifting
+larger keys until a smaller one stops the scan or we run out of
+predecessors. Count each key comparison, including the stopping one.
+There is no sentinel. Index tests are free.
+
+A \emph{reduced table} has all gaps below $n$. Larger gaps do nothing,
+so their deletion preserves every comparison count. Write $\G_n$ for
+the $2^{n-2}$ reduced tables at size $n\ge2$. For an input $x$ let
+$\mathcal C(H,x)$ be the count just defined. We study
+\[
+  W_n(H)=\max_{x\in S_n} \mathcal C(H,x),
+    \qquad T(n)=\min_{H\in\G_n} W_n(H).
+\]
+The order of optimization fixes one table for all inputs of a given size.
+
+\begin{theorem}\label{th:main}
+For each $48\le n\le74$, Table~\ref{tab:results} gives $T(n)$ and
+all the reduced tables $H$ with $W_n(H)=T(n)$.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Exact optima, with gaps in execution order.
+The four suffixes are
+$A=(26,9,7,4,1)$, $B=(21,11,9,4,1)$,
+$C=(32,11,9,4,1)$ and $D=(30,11,9,4,1)$.
+Thus $57B$ prepends 57 to $B$, and $(65,60,B)$ prepends 65 and 60.
+The last two columns count permutations read in the lower check
+(with multiplicity) and reverse states expanded across all minimizers.}\label{tab:results}
+\smallskip
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrlrr@{}}
+\toprule
+$n$ & $T(n)$ & All minimizing reduced tables & Examples & Masks \\
+\midrule
+\input{rows.tex}
+\end{tabular*}
+\end{table}
+
+\subsection{Previous work and scope}
+
+\noindent
+{\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllp{.53\linewidth}@{}}
+\toprule
+Source & Date & Keys & Worst-case comparisons \\
+\midrule
+Lee~\cite{Lee} & 2021 & $\le 16$ & Exact minima \\
+Dokken~\cite{Dokken,DokkenCode} & 2026 & $\le47$ & All optima, ending at 405 for $46A$ alone \\
+Kazeshima~\cite{Kazeshima} & 2026 & 17--23 & Independent computational confirmation \\
+Dokken~\cite[\S6]{Dokken} & 2026 & 64 & $W_{64}(H)\ge631$ for $H=57B,59B,60B,62B$ \\
+This paper & 2026 & 48--74 & Exact minima and all ties, including $T(64)=631$ \\
+\bottomrule
+\end{tabular*}}\par\smallskip
+\noindent
+Dokken~\cite[Sections~2, 5]{Dokken} counts comparisons as here, lists
+gaps in reverse order and confirms Lee's minima. We found no earlier
+exact values for 48--74 as of 18 December 2026.
+
+The asymptotic gap between Pratt's $O(n\log^2 n)$ upper bound~\cite{Pratt}
+and the $\Omega(n(\log n/\log\log n)^2)$ lower bound of Plaxton, Poonen
+and Suel~\cite{PPS} remains open.
+
+\subsection{Proof outline}
+
+Put $t$ equal to the proposed value in a row of Table~\ref{tab:results}.
+Section~\ref{sec:lower} covers every table with an example reaching
+$t+1$, except for the listed tables, for which we have examples reaching
+$t$. This leaves 53 upper bounds to prove.
+
+Sections~\ref{sec:paths} and~\ref{sec:bound} give a common algorithm
+for the upper bounds. We use Dokken's ideas of charging costs in rank
+order, isolating the initial passes and using a single input to exclude
+many extensions~\cite[Sections~3--4]{Dokken}. Two reductions are
+particularly useful here. An exchange argument orders entire chains
+without decreasing the worst cost. A second, cheaper dynamic program
+on counts bounds the part of a rank path still to be constructed.
+We strengthen this bound by accounting for pairs of chain shapes.
+Section~\ref{sec:formal} gives a separate proof for size 48, including
+the computational steps, in Lean. Section~\ref{sec:replay} describes
+how to check the calculations.
+
+One feature of the result illustrates why we need coverage beyond
+nearby tables. At size 71, $C$ and $(70,67,C)$ are optimal. Each of
+$70C$ and $67C$ admits an input costing 735. Likewise $(69,67,C)$ is
+optimal and $69C$ admits an input costing 735. Thus two initial passes
+together restore optimality when either pass by itself loses it.
+
+\section{Excluding tables with input permutations}\label{sec:lower}
+
+If an inserted key has $j$ predecessors in its chain, of which $a$
+are smaller, its comparison count is
+\begin{equation}\label{eq:insert}
+  j-a+[a>0] = j-(a-1)_+, \qquad u_+=\max(0,u).
+\end{equation}
+Here $[\,\cdot\,]$ denotes the indicator. There are $j-a$ shifts
+and a stopping comparison exactly when $a>0$. Each pass at gap $h<n$
+therefore costs at least $n-h$, with equality on an already ordered
+input.
+
+\begin{lemma}[Extension by larger gaps]\label{lem:span}
+Let $s(x)$ be the largest distance $j-i$ of an inversion $x_i>x_j$
+with $i<j$, or zero if none exists. Suppose $\mathcal C(P,x)=b$ and
+$s(x)<q<n$, with $q$ larger than all gaps of $P$. Prepending $q$ to $P$ gives cost $b+n-q$ on $x$.
+Further prepending any larger gaps cannot reduce this cost.
+\end{lemma}
+\begin{proof}
+Every pass of gap at least $q$ finds all its chains ordered on $x$,
+so it leaves $x$ unchanged and pays the minimum for that pass.
+\end{proof}
+
+Fix the decisions on gaps through $p$. Write $P$ for the selected
+gaps in execution order, including 1. The corresponding node represents
+all tables obtained by prepending any subset of $p+1,\ldots,n-1$ to
+$P$. It inherits a bound $b$ realized on $P$ by an input of span
+$s(x)\le p$. At the roots use $p=9$ for $n=48$ and
+$p=\max(10,n-64)$ otherwise. Take every subset of $2,\ldots,p$ and
+use the sorted input, of cost $\sum_{h\in P}(n-h)$.
+
+\head{Visiting a node.}
+The certificate supplies a list $X$ of permutations at the node.
+For $p\le s<n$ compute
+\[
+ b_s=\max\bigl(\{b\}\cup\{\mathcal C(P,x):x\in X,\ s(x)\le s\}\bigr)
+\]
+by direct simulation. Count $P$ once and report $(P,b_{n-1})$ as an
+exception if $b_{n-1}<t+1$. For $q=p+1,\ldots,n-1$ in turn, form
+$v=b_{q-1}+n-q$. If $v\ge t+1$, count $2^{n-1-q}$ tables as excluded.
+Otherwise visit the child with cutoff $q$, suffix $(q,P)$ and inherited
+bound $v$.
+
+\begin{proposition}\label{prop:tree}
+Every reduced table is counted exactly once. Each unreported table
+has worst cost at least $t+1$, and every reported bound is attained
+by an input for its table.
+\end{proposition}
+\begin{proof}
+Lemma~\ref{lem:span} applied to the input for $b_{q-1}$ proves both
+the exclusion test and the child's invariant. Every proper extension
+of $P$ has a unique smallest extra gap $q$. With this gap fixed, the
+$n-1-q$ larger gaps are arbitrary. This partitions a node into $P$
+and the stated branches. The roots partition all reduced tables.
+\end{proof}
+
+The checker counts $2^{n-2}$ tables at each size. Its only exceptions
+are the entries of Table~\ref{tab:results}, all reported at exactly $t$.
+The streams contain 142,680,752 visited nodes. For example, at size
+71 the only exceptions are
+\[
+ (32,11,9,4,1),\quad (69,67,32,11,9,4,1),\quad
+ (70,67,32,11,9,4,1),
+\]
+each at 734. Local optimization, reuse across tables and extensions of
+shorter permutations helped find the inputs. The proof requires only
+their replay.
+
+\section{The maximum as a path problem}\label{sec:paths}
+
+Write a surviving table as $(\D,g,h,\E)$. Here $\D$ is the possibly
+empty list of leading gaps, $g,h$ start one of $A,B,C,D$, and $\E$
+contains the last three gaps. Inspection of the table gives, for
+every $d\in\D$,
+\begin{equation}\label{eq:short}
+ d>g,\qquad 2d\ge n,\qquad n-d\le g.
+\end{equation}
+The leading passes therefore have fixed costs $n-d$. We first
+characterize the arrays $y$ just after the $g$ pass and how much can
+be spent producing each one.
+
+\subsection{The leading passes}
+
+Say an array is \emph{ordered at $a$} if $x_i<x_{i+a}$ whenever both
+indices exist. Equivalently, at each rank threshold the set of
+positions at or below the threshold is closed under subtraction of
+$a$ whenever the result is nonnegative.
+
+\begin{lemma}\label{lem:preserve}
+Sorting at gap $b$ preserves order at $a$.
+\end{lemma}
+\begin{proof}
+Fix a threshold. Let $v_r$ count the positions at or below the
+threshold in residue $r$ modulo $b$. Write $r+a=s+kb$ with
+$0\le r,s<b$. All counted positions of residue $s$ except at most the
+first $k$ chain positions require distinct counted positions of
+residue $r$ by subtraction of $a$. Thus $v_s\le v_r+k$. Sorting at $b$
+packs each residue into its initial $v_r$ positions. These inequalities
+give the same closure for the packed set.
+\end{proof}
+
+The possible $y$ are exactly the arrays ordered at $g$ and each
+$d\in\D$. Necessity follows from the lemma. For sufficiency take $y$
+itself as input. If $2g\ge n$ the $g$ pass also has fixed cost $n-g$.
+In what follows suppose $2g<n$, so every $g$-chain has at least two
+positions. By~\eqref{eq:short}, every pair compared at a leading gap
+joins the head of a source $g$-chain to the tail of a target $g$-chain.
+
+We use a version of the front pair rule of \cite[Lemma~7]{Dokken}
+that allows a chain to have both roles and a pair to lie in the
+same chain. For a target chain $Q$ let $u_Q$ be the largest of the minima of
+its required sources, or $-1$ if there are none. Let $j_Q$ be the
+number of keys in $Q$ at most $u_Q$. Feasibility gives $j_Q<|Q|$.
+\begin{lemma}\label{lem:initial}
+For fixed feasible $y$ with $2g<n$ the largest possible cost at gap $g$
+is
+\[
+ \sum_{i=0}^{n-1}\floor{i/g} - \sum_Q (j_Q-1)_+ .
+\]
+\end{lemma}
+\begin{proof}
+Just before this pass all leading orders hold. The last key of $Q$
+must exceed $u_Q$, since every required head is at least its chain's
+minimum. Its insertion loses at least $(j_Q-1)_+$ against the sum of
+chain indices, by~\eqref{eq:insert}.
+
+Put the minimum first in each chain, put the key of zero-based rank
+$\max(1,j_Q)$ within $Q$ last, and fill the middle in decreasing order.
+This meets every leading comparison, even for chains used both as
+sources and as targets. The leading passes leave the array unchanged.
+Each middle key has just one smaller predecessor. The final loss is
+exactly $(j_Q-1)_+$.
+\end{proof}
+
+\subsection{An order on interchangeable chains}
+
+\begin{lemma}[Exchange of chains]\label{lem:group}
+Set aside the $g$-chains containing any endpoint of a leading
+comparison. Group the others by their length and the residue of their
+starting position modulo $h$. When maximizing the cost we may require
+that, at each depth in a group, the keys decrease as the starting
+position increases.
+\end{lemma}
+\begin{proof}
+We use the insertion exchange of \cite[Lemma~5]{Dokken}. Within a
+single insertion chain, exchanging an increasing pair $x<y$ cannot
+lower the comparison count. By~\eqref{eq:insert} this count is the
+number of inversions plus the chain length minus the number of
+left-to-right minima, including the first key. If $k$ intervening keys
+lie strictly between $x$ and $y$, the inversion count increases by
+$2k+1$. Only these $k$ intervening keys can become new minima in the
+interior. The two endpoints gain at most one minimum in total, since a
+minimum at the second endpoint after the swap requires a minimum at the
+first before it. Later minima stay unchanged.
+
+Take two neighboring chains in a group. Replace them by their
+coordinatewise maximum on the left and minimum on the right, as
+in Figure~\ref{fig:exchange}. Both remain strictly increasing down the
+chains. Each swap is in a single $h$-chain, so the $h$ cost cannot fall,
+and the array after that pass is identical. No leading constraint or
+loss in Lemma~\ref{lem:initial} changes. Adjacent sorting sweeps on
+the list of chains sort every depth simultaneously. This preserves
+feasibility and proves the assertion.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.03cm,y=.57cm,every node/.style={font=\small}]
+  \foreach \x in {0,4.8} {
+    \node at (\x,3.15) {$4$};
+    \node at (\x+1.3,3.15) {$15$};
+    \draw[gray] (\x-.47,2.68) -- (\x+1.77,2.68);
+    \draw[gray!55] (\x,1.7) -- (\x,1.31) (\x,.69) -- (\x,.30)
+                   (\x+1.3,1.7) -- (\x+1.3,1.31) (\x+1.3,.69) -- (\x+1.3,.30);
+    \node at (\x,2) {9};
+    \node at (\x+1.3,2) {6};
+    \node at (\x,0) {51};
+    \node at (\x+1.3,0) {45};
+  }
+  \node[anchor=east] at (-.65,3.15) {Start};
+  \foreach \d in {0,1,2} \node[anchor=east] at (-.65,2-\d) {Depth \d};
+  \node at (0,1) {14}; \node at (1.3,1) {38};
+  \node at (4.8,1) {38}; \node at (6.1,1) {14};
+  \draw[<->] (.3,1) -- (1,1);
+  \draw[->] (2.1,1) -- node[above] {exchange} (4,1);
+\end{tikzpicture}
+\caption{Two chains for $B$ at $n=66$. Their starts differ by $h=11$.
+At depth one, positions 25 and 36 exchange keys. The columns remain
+ordered at $g=21$, and each row now decreases.}\label{fig:exchange}
+\end{figure}
+
+\subsection{Revealing positions by rank}
+
+Reveal the positions of $y$ in increasing order of key. A set $M$ of
+revealed positions contains each position required to be smaller
+than a member. The required inequalities are those for $g$, the
+leading gaps and Lemma~\ref{lem:group}. Conversely, every path from
+$\varnothing$ to the full set that adds one position at a time and
+respects these implications gives such an array, by assigning ranks
+in order of addition.
+
+Consider an edge $M'\to M=M'\cup\{p\}$, with $p\notin M'$.
+Set $r=p\bmod h$. For each residue $s$ modulo $h$, put
+\[
+ A_s=A_s(M)=\{i:s+ih\in M\},\qquad v_s=|A_s|,\qquad
+ \Pi(v)=\{s+ih:0\le s<h,\ 0\le i<v_s\}.
+\]
+Thus $A_s$ specifies the shape in one chain, whereas $\Pi(v)$ is
+the revealed set after sorting at $h$. Use the constant
+\begin{equation}\label{eq:baseline}
+ K=\sum_{d\in\D}(n-d)+
+ \sum_{i=0}^{n-1}\bigl(\floor{i/g}+\floor{i/h}\bigr)+
+ \sum_{d\in\E}(n-d).
+\end{equation}
+The edge weight will be
+\begin{equation}\label{eq:edge}
+  \wt(M,p)=c(v,r)-L(M,p)-J(M,p).
+\end{equation}
+
+\head{Loss at gap $h$.}
+By~\eqref{eq:insert}, $L(M,p)=(|A_r\cap[0,\floor{p/h})|-1)_+$.
+It counts the comparisons saved against the chain index of $p$.
+
+\head{Loss at gap $g$.}
+Take $J=0$ if $2g\ge n$. Otherwise for each target $Q$ with at least
+one required source, charge its loss on the edge revealing the last
+of its required heads. This event is visible in $M,p$ alone. Position
+$p$ is one of those heads and all of them are in $M$. Charge the
+number of nonhead positions of $Q$ in $M$. Exactly $j_Q$ members
+of $Q$ are present, filled from the head, so this charge is
+$(j_Q-1)_+$. Sum over the targets charged on the edge to get $J$.
+
+\head{Excess at the remaining gaps.}
+The newly revealed key is the largest revealed key. Just after gap
+$h$, it is at $i=r+(v_r-1)h$ in the set $\Pi(v)$. Start $c(v,r)$ at zero.
+For each $d\in\E$ in order, let $a$ count the revealed predecessors
+of $i$ in its $d$-chain and $b$ the revealed keys in the whole chain.
+Add
+\begin{equation}\label{eq:tip}
+ (\floor{i/d}-1)_+-(a-1)_+
+\end{equation}
+to $c$. Move the key to $(i\bmod d)+(b-1)d$. Pack the revealed set
+to the beginning of each $d$-chain, preserving all the chain counts.
+
+Indeed, \eqref{eq:tip} is the insertion cost minus $[i\ge d]$.
+After sorting, the key is last among the revealed keys in its chain.
+This tracks the position and set by induction~\cite[Lemma~1]{Dokken}.
+The subtracted indicators sum to the last term of~\eqref{eq:baseline}.
+
+\begin{proposition}\label{prop:path}
+For every table in Table~\ref{tab:results}, $W_n(H)$ equals $K$
+plus the maximum path weight from the empty to the full set.
+\end{proposition}
+\begin{proof}
+Each path gives a feasible $y$. The best cost through gap $g$ is
+attainable by Lemma~\ref{lem:initial}, or is fixed if $2g\ge n$.
+The losses and excesses above account for every remaining term.
+Conversely, Lemma~\ref{lem:group} permits a maximizing $y$ satisfying
+all the path constraints, so some path gives the maximum.
+\end{proof}
+
+For example, the supplied input for $57B$ at size 64 gives $K=406$.
+Its path after exchange has $\sum c=263$, $\sum L=37$ and $\sum J=1$,
+so its cost is $406+263-37-1=631$.
+
+\section{Bounding unfinished paths}\label{sec:bound}
+
+To avoid visiting all sets, remove the largest remaining rank at each
+step. We can discard a suffix if no compatible prefix scores enough.
+
+\subsection{Projection to chain counts}
+
+Call a vector $v$ admissible if $0\le v_r\le m_r$, where $m_r$ is
+the length of residue $r$ modulo $h$, and $\Pi(v)$ is closed under
+subtraction of $g$. For $56B$ at size 69 only, require closure also
+under subtraction of the \emph{guard} $d=56$. Every actual path
+projects to admissible vectors by Lemma~\ref{lem:preserve}. To reach
+any such vector in the projection, add the members of $\Pi(v)$ in
+increasing index order.
+
+Dropping both losses from \eqref{eq:edge}, compute in order of
+increasing $\sum_r v_r$
+\begin{equation}\label{eq:forward}
+ F(0)=0,\qquad F(v)=\max_r\{F(v-e_r)+c(v,r)\}\quad(v\ne0),
+\end{equation}
+where $e_r$ is the unit vector and $v-e_r$ must be admissible.
+A prefix ending at $M$ has weight at most $F(v)$, since each of
+its edges occurs in this calculation and both losses are nonnegative.
+
+\subsection{Pair potentials}
+
+Different shapes of an $h$-chain can give the same count and very
+different losses. We recover some of the loss by keeping track of
+the change in a sum of local potentials. This second bound is used
+for $B,C,D$, where $h=11$ and $2g\not\equiv0\pmod h$.
+
+In this subsection subscripts on residues are taken modulo $h$.
+A pair of shapes in residues $r,r+g$ is compatible if each marked
+position in the second residue has its predecessor at distance $g$
+marked in the first, whenever that predecessor exists. With the guard,
+also require the reverse implication at distance $d$, from the first
+residue to the second. This is a condition on just these residues since
+$d\equiv-g\pmod h$.
+
+Fix a positive integer scale $\lambda$. Take any integer functions
+$P_r(X,Y)$ on pairs of shapes, zero when both are empty or both full.
+Write
+\[
+              P(M)=\sum_r P_r(A_r,A_{r+g}).
+\]
+For an edge into $v$ in residue $r$, put $a=r-g$, $b=r+g$.
+Choose shapes $U,X,V$ of sizes $v_a,v_r,v_b$ in residues $a,r,b$,
+respectively. Choose $z\in X$ and put $X'=X\setminus\{z\}$. Require
+compatibility of $(U,X),(U,X'),(X,V),(X',V)$. Minimize
+\begin{equation}\label{eq:local}
+ \lambda (|X\cap[0,z)|-1)_+
+   + P_a(U,X)-P_a(U,X') + P_r(X,V)-P_r(X',V)
+\end{equation}
+over these choices, and call the minimum $w_r(v_a,v_r,v_b)$.
+There is a choice from the two packed sets on any admissible edge.
+For fixed $X,z$ the minimizations over $U$ and $V$ are independent,
+since $a,r,b$ are distinct.
+
+Let $F_P$ be given by~\eqref{eq:forward} with edge weights
+$\lambda c(v,r)-w_r(v_a,v_r,v_b)$ in place of $c(v,r)$.
+\begin{lemma}\label{lem:potential}
+Each prefix of weight $u$ ending at $M$ satisfies
+$\lambda u\le F_P(v)+P(M)$.
+\end{lemma}
+\begin{proof}
+On an actual edge $M'\to M$, take the three actual shapes and
+$z=\floor{p/h}$ in \eqref{eq:local}. Only two terms of $P$ change,
+so
+\[
+ w_r(v_a,v_r,v_b) \le \lambda L(M,p)+P(M)-P(M').
+\]
+Subtract from $\lambda c(v,r)$, use $J\ge0$, and sum along the
+prefix. The potential differences telescope from $P(\varnothing)=0$.
+The projected weight is at most $F_P(v)$.
+\end{proof}
+
+The potentials may be fitted by seeking large sums of local minima
+along sampled projected paths. For example, the coefficients of the
+minimizing expressions in~\eqref{eq:local} give a direction in which
+to adjust the entries. We concentrated later samples on paths with
+large scores after this adjustment and rounded the entries to integers.
+The verifier takes the integers as given and recomputes every minimum.
+No property of the fitting procedure enters Lemma~\ref{lem:potential}.
+
+\subsection{The reverse calculation}
+
+At each remaining mask $M$ retain the largest suffix score $s$ seen
+there. Keep the pair only if
+\begin{equation}\label{eq:cuts}
+ \begin{aligned}
+ K+s+F(v)&\ge t,\\
+ \lambda(K+s)+F_P(v)+P(M)&\ge\lambda t .
+ \end{aligned}
+\end{equation}
+For $A$ use only the first test. The threshold is $t$, one less than
+the exclusion threshold of Section~\ref{sec:lower}.
+
+\begin{center}
+\begin{minipage}{.94\linewidth}
+\small
+\begin{tabbing}
+\quad\=\quad\=\quad\=\quad\=\kill
+Initialize the layer with the full mask at score zero.\\
+\textbf{for} $k=n,n-1,\ldots,1$ \textbf{do}\\
+\>Initialize an empty next layer.\\
+\>\textbf{for each} $(M,s)$ in the layer and $p\in M$ \textbf{do}\\
+\>\>Set $U=M\setminus\{p\}$. Skip if $U$ violates a path constraint.\\
+\>\>Set $z=s+\wt(M,p)$. Skip if $(U,z)$ fails~\eqref{eq:cuts}.\\
+\>\>Insert $(U,z)$ in the next layer, taking the maximum on duplicates.\\
+\>Replace the layer by the next layer.\\
+If the layer is empty report $W_n(H)<t$. Otherwise return $K+s(\varnothing)$.
+\end{tabbing}
+\end{minipage}
+\end{center}
+
+\begin{proposition}\label{prop:reverse}
+The calculation returns $W_n(H)$ if $W_n(H)\ge t$ and reports
+$W_n(H)<t$ otherwise.
+\end{proposition}
+\begin{proof}
+Every retained score is the weight of an actual suffix. For any path
+worth at least $t$ including $K$, all its suffixes pass~\eqref{eq:cuts}
+by \eqref{eq:forward} and Lemma~\ref{lem:potential}. Replacing a suffix
+by a higher scoring one at the same mask preserves every available
+prefix. Inducting on the number of removals, each suffix of a maximizing
+path of value at least $t$ is represented by a score at least as high.
+At the empty mask this proves the equality by
+Proposition~\ref{prop:path}. A complete path worth less than $t$ fails
+the first test there because $F(0)=0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+Proposition~\ref{prop:tree} and the reported exceptions give $W_n(H)>t$
+for every unlisted $H$, and $W_n(H)\ge t$ for every listed $H$.
+For all 53 listed tables the reverse calculation returns $t$.
+Proposition~\ref{prop:reverse} gives the matching upper bounds. The
+data and reproduction procedure are specified in
+Section~\ref{sec:replay}.
+\end{proof}
+
+\head{Effect of the second test.}
+For $B$ at size 54, the projection has 19,293,552 admissible vectors.
+The first bound gives $K+F(v_{\rm full})=520$. Using it to cut
+the reverse calculation at $t=493$ expands 21,347,044 masks. Adding
+the second test reduces that count to 142,451. Both runs give the
+exact maximum 493. These counts omit the forward calculations.
+
+\section{A kernel proof for 48 keys}\label{sec:formal}
+
+We give a second proof of the first row. The Lean theorem
+\code{Shellsort.optimal48} asserts the validity of both tables and,
+for every reduced $H$, the conjunction
+\[
+\begin{gathered}
+ \exists x\in S_{48},\quad \mathcal C(H,x)\ge418,\\
+ \bigl(\forall x\in S_{48},\ \mathcal C(H,x)\le418\bigr)
+   \quad\Longleftrightarrow\quad H=A\ \text{or}\ H=47A .
+\end{gathered}
+\]
+The definition of cost sorts each residue by insertion into a reversed
+chain, interleaves the results, and sums the comparisons. The small
+theorem \code{Shellsort.Demo.optimalThree} illustrates the same two
+quantifiers by enumerating all six inputs and both tables. For 48 keys
+we replace both enumerations by certificates.
+
+\subsection{An interval proof of exclusion}
+
+Code the optional gaps by 46 bits, with gap 2 most significant and
+gap 47 least significant. The proof first shows that every reduced
+table is represented. The two winners have consecutive codes
+$10\,170\,484\,654\,080$ and $10\,170\,484\,654\,081$. Direct kernel
+evaluation on two permutations gives cost 418. The remaining codes
+are covered by 968,545 intervals, each with one input. We derived the
+intervals from the lower stream, but check their coverage and costs
+afresh.
+
+Consider the first differing bit of the two inclusive endpoints of
+an interval. The common more significant bits specify the same final
+passes. Require every possible earlier pass, from the differing bit
+through the least significant bit, to leave the input unchanged.
+Require at most one of these bits to be set at the left endpoint.
+If none is set, credit zero to this variable part. If one is set, say
+at gap $q$, credit $48-q$. Every code in the interval then selects a
+gap at most $q$ in this part, by comparison with the left endpoint.
+For a singleton the entire table is fixed. Simulate the common passes
+including gap 1, require total credit at least 419, and check the output
+is the list of ranks. Preservation of the multiset proves input validity.
+
+For example, the second interval of the certificate is $[2^{19},2^{21})$.
+Its input has span 26 and costs 404 at gap 1. The optional gaps all
+exceed 26, and at least one is 27 or 28. All leave that input unchanged.
+The credit is therefore at least $404+(48-28)=424$.
+
+Consecutive left endpoints specify half-open intervals, with a final
+endpoint supplied for each block. Coverage follows by crossing from
+an endpoint at most the desired code to one above it. In particular
+the proof need not trust a sort order or an external count. The Lean
+checker verifies 60 blocks, processing up to 16,384 intervals at once.
+
+\subsection{A single upper certificate for both minimizers}
+
+Gap 26 costs 22 comparisons and makes every pair $i,i+26$ increasing.
+The optional gap 47 costs one comparison and guarantees that after
+gap 26 the key at 0 is smaller than the key at 47. Call this last
+condition $E$. It suffices to bound the cost from gap 26 onwards by
+418 unconditionally and by 417 under $E$.
+
+Reveal the positions just after gap 26 in increasing rank order.
+For each residue $i$ modulo 9 let $x_i$ count revealed starts
+$p<26$ with $p\equiv i\pmod9$, and $y_i$ revealed targets $p+26$
+with $p<22$ and $p\equiv i\pmod9$. The projected state $s$ consists
+of these nine pairs. We have
+\[
+ 0\le y_i\le x_i\le 1+\floor{(25-i)/9},\qquad
+ y_i\le 1+\floor{(21-i)/9},\qquad v_i=x_i+y_{i+1},
+\]
+with residue subscripts modulo 9. Encode each pair as
+$x_i(x_i+1)/2+y_i$. The radices are $10,10,10,10,9,9,9,9,6$,
+giving $393\,660\,000$ states. One step increments one $x_i$ or
+one $y_i$. In reverse, the first option requires $x_i>y_i$ and
+the second $y_i>0$.
+
+Write $L$ for the actual gap-9 loss on this edge. Use the following
+lower bound $\ell$, evaluated in the destination state.
+\begin{itemize}
+\item On adding a start in residue $i$ take
+$\ell=[4\le i\le7\ \text{and}\ y_i=2]$.
+In the indicated case the targets of the first two starts were
+revealed earlier. Both starts therefore precede the new start and are
+smaller.
+\item On adding a target indexed by $i$, its position has residue
+$r=i-1$ modulo 9. Take $\ell=(x_r-1)_+$. All revealed starts of
+residue $r$ are predecessors.
+\end{itemize}
+For the later gaps $7,4,1$, let $f(v,r)$ be the \emph{full} charge
+of this key in its actual residue $r$, computed as in
+\eqref{eq:tip} with the subtracted indicators restored.
+
+\head{The comparison at gap 47.}
+Call a revealed set \emph{pending} when position 47 is still absent,
+$y_3>0$ and $v_2\ge2$. Two facts allow us to save the extra comparison.
+First, under $E$, the state condition
+\[
+                     \Phi(s):\quad x_0=0,\quad y_3>0,\quad v_2\ge2
+\]
+implies that the set is pending, because 0, and hence 47, is absent.
+Second, a pending set can cease to be pending only by revealing 47.
+At that step $L>\ell$. Indeed, 47 is last in residue 2, with at least
+two revealed predecessors, including at least one target. Thus the
+actual loss is at least one and strictly exceeds $(x_2-1)_+$.
+
+The certificate gives a nonnegative integer $R(s)$ at each state,
+with $R(\text{empty})=255$ and $R(\text{full})=836$. For every allowed
+transition from $s'$ to $s$ the checker verifies
+\begin{equation}\label{eq:bellman}
+ R(s')-[\Phi(s)]\bigl(R(s')\bmod 2\bigr)+2 f(v,r)
+                    \ \le\ R(s)+2\ell .
+\end{equation}
+No state or edge meeting the digit conditions is pruned. To generate
+the certificate, take states in mixed-radix order, starting with the
+empty state. Each predecessor has a smaller index. Maximize
+$R(s')+2f(v,r)-2\ell$ over all predecessors, then clear the low bit
+if $\Phi(s)$ holds. This computes the least label satisfying
+\eqref{eq:bellman} for those predecessors, since the increments are
+even.
+
+\begin{proposition}\label{prop:credit}
+These inequalities imply both required upper bounds.
+\end{proposition}
+\begin{proof}
+Let $U$ be the sum of full later charges and $V$ the sum of actual
+gap-9 losses so far. There are $\sum_{j=0}^{47}\floor{j/9}=105$
+gap-9 comparisons before losses. We maintain
+\[
+                  2(127+U)\le R(s)+2V,\qquad 127=22+105,
+\]
+strictly under $E$ when the set is not pending. Initially $254<255$.
+The weak inequality follows from~\eqref{eq:bellman} and $L\ge\ell$,
+since dropping the low bit on the right of the previous inequality
+is harmless for an even left side. Under $E$ with a nonpending
+destination, $\Phi(s)$ is false, so no bit is dropped. Either the previous
+inequality was strict or a pending set just ceased to be pending and
+$L>\ell$. This proves the induction. The full set is not pending,
+so $R=836$ gives at most 418 comparisons, strictly fewer under $E$.
+Adding the optional comparison proves the claim.
+\end{proof}
+
+\head{Kernel computation.}
+For both certificates a natural number stores a column of bits, one
+per simultaneous instance. Proofs by projection to any bit connect the
+parallel operations to scalar insertion, arithmetic and rank thresholds.
+The upper check uses 486 pages of 810,000 states and ten bit columns
+per page for $R$. The first six digits select a lane within a page.
+Decreasing $y_i$ by one decreases its digit by one. Decreasing $x_i$
+by one decreases its digit by $x_i$. Thus predecessor lookups for the
+first six digits are shifts within a page, masked by the allowed moves.
+For the last three digits we read the same lane of an earlier page.
+The kernel reduces the Boolean checks on the supplied data.
+The final theorem depends only on
+\code{propext}, \code{Classical.choice} and \code{Quot.sound}.
+The general pruning algorithm of Section~\ref{sec:bound} and the
+remaining 26 rows use external computations.
+
+\section{Reproducing the calculations}\label{sec:replay}
+
+The driver \code{verification/replay.py} matches \code{data/optima.tsv}
+with the \code{.exceptions} files and simulates all 53 attaining inputs.
+The \code{.upper} files list cost, gaps in increasing order and ranks
+in array order. The script \code{verification/tables.py} checks both
+printed tables and the three extra inputs at size 71.
+
+\head{Lower stream.}
+The detached file named by $n$ with extension \code{.bin} lists the
+roots in increasing mask order, with bit $j-2$ indicating gap $j$.
+Within each tree use preorder in the recursion of
+Section~\ref{sec:lower}, omitting excluded branches. At a visited node
+read one unsigned byte $k$ followed by $k$ permutations of $n$ unsigned
+bytes each, in array order. There are no other fields. The checker
+\code{check.cpp} verifies permutations, counts tables with a carry
+above 64 bits, and requires exact end of file. It computes all scores directly.
+The driver requires the entire exception list, the
+size, the SHA-256 digest and the counts in \code{data/certificates.tsv}
+to agree. There are 242,441,632 example occurrences. Together the
+streams cover
+\[
+ \sum_{n=48}^{74}2^{n-2}=2^{73}-2^{46}
+       =9\,444\,732\,895\,370\,546\,249\,728
+\]
+tables, excluding all but 53 at their respective strict thresholds.
+
+\head{Upper calculation.}
+Each file in \code{data/prices} is named by $n$, a hyphen and $g$.
+Its header gives
+$n,g,h$, the guard or zero, and $\lambda$. It then lists $P_r(X,Y)$
+in increasing order of $r$, mask $X$, mask $Y$, with $Y$ varying
+fastest. Bit $j$ represents chain index $j$. The CPU implementation
+in \code{bounded.cpp} and \code{prices.hpp} computes the bounds and
+the reverse maximum with integers. It checks that $0\le c<32$ and
+the packed fields fit. Potential entries have magnitude at most
+200,000 and $\lambda\le4096$. Each adjusted weight has magnitude
+below $800\,000+4096(31+8)<10^6$. With at most 74 edges the sums
+fit in signed 32-bit arithmetic.
+
+Both reverse implementations compare whole masks on hash collisions.
+The CUDA version recovers the new mask from a parent index and a
+removed position. An atomic operation claims a slot until the end of
+the layer. Other masks probe onward, so copies of one mask meet at one
+slot, updated by atomic maximum with the score in the high bits.
+Capacity failure gives no bound. CPU and CUDA agree on maxima, total
+state counts and peak layer sizes for $B,C,D$. Both use the CPU for $A$.
+
+\subsection{Size and cost}
+
+Let $Z=\prod_r(m_r+1)$ and $b=\max_r m_r$. In the size range here,
+a mask takes a bounded number of machine words. Directly evaluating
+each possible tip through the three remaining passes gives a bound
+of $O(n^2 Z)$ word operations for \eqref{eq:forward} and its adjusted
+version, with $O(hZ)$ words before compression. For the local minima,
+enumerating each middle shape and removed bit with one neighboring
+shape at a time takes $O(hb\,4^b)$ operations. Combining the two tables
+by neighbor sizes adds $O(hb^3 2^b)$ operations.
+
+Split the residues into two parts and discard masks violating internal
+$g$ implications. For masks $x\subseteq I$, $y\subseteq J$ on the
+resulting position sets, the remaining $g$ conditions are
+\[
+        I\cap(y-g)\subseteq x,\qquad
+        x\cap\bigl((J\setminus y)+g\bigr)=\varnothing,
+\]
+the implications crossing the split in either direction. Translations
+drop positions outside the array. Check the guard separately.
+
+Let $N$ count expanded reverse masks, including the full mask and
+excluding the empty mask, and $M_*$ be the largest layer. At most
+$nN$ removals are tried. Even linear search for duplicates gives
+$O(nN(n+M_*))$ word operations with $O(M_*)$ additional words.
+This can be exponential. Across the 53 calculations,
+$N$ sums to 3,769,887,256. The largest layer contains 118,737,234
+masks for $56B$ at size 69.
+
+\clearpage
+\subsection{Resources}
+
+\begin{table}[!ht]
+\centering
+\caption{Local checks on a shared machine. Each time is the sum of
+elapsed times for 27 separate size checks. Memory is the largest
+single host process resident set reported by GNU time.}\label{tab:costs}
+\smallskip
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Calculation & Seconds & Peak KiB\\
+\midrule
+Lower streams with hashes & 542.79 & 26,360\\
+Upper bounds, CPU & 4,957.77 & 9,379,248\\
+Upper bounds, CUDA except for $A$ & 36.67 & 208,732\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:costs} gives resource measurements on an Intel Core
+i9-12900K with 62 GiB of visible RAM and an NVIDIA GeForce RTX 3090
+with 24 GiB of device memory. The CPU and
+CUDA upper runs used six and two OpenMP threads respectively.
+The largest sampled device allocation was 10,570 MiB, which need
+not be the instantaneous peak. A combined CUDA replay including
+hashes and attaining inputs took 496.21 seconds. The raw files use
+16,513,898,138 bytes and their separate Zstandard archives
+9,221,548,325 bytes. Storing both needs 25.74 GB of payload.
+The reverse runs keep no disk traces.
+
+A second lower checker uses sets of earlier ranks to price insertions
+and checks the interval partition. Enumerating 21,628,160 local
+triples with a specified removal reproduces all 54,961 finite minima
+in~\eqref{eq:local}. CPU and GPU forward values agree cell by cell
+for $B,C,D$. An unpruned forward calculation verifies all four
+maxima for $A$.
+
+A clean Lean 4.37.0 build with three threads took 790 seconds.
+The largest sampled sum of resident sets was 10.01~GiB. Sampled
+project space stayed below 0.8~GB. The Lean project and the general upper
+checks need no detached data. The full exclusion proof through 74
+requires the detached streams. Outside size 48 the results depend
+on the external programs and their execution.
+
+\begin{thebibliography}{9}
+\small\setlength{\itemsep}{.4ex}
+\bibitem{Shell}
+D.~L. Shell.
+\href{https://doi.org/10.1145/368370.368387}{A high-speed sorting procedure}.
+\emph{Communications of the ACM} \textbf{2}(7), 30--32, July 1959.
+
+\bibitem{Pratt}
+V.~R. Pratt.
+\href{https://ftpmirror.your.org/pub/misc/bitsavers/pdf/stanford/Stanford_CS_TR_Collection_2025-12-12/OCR/CS-TR-72-260-ocr.pdf}{\emph{Shellsort and Sorting Networks}}.
+Stanford University, report STAN-CS-72-260, February 1972.
+
+\bibitem{PPS}
+C.~G. Plaxton, B.~Poonen and T.~Suel.
+\href{https://doi.org/10.1109/SFCS.1992.267769}{Improved lower bounds for Shellsort}.
+In \emph{33rd Annual Symposium on Foundations of Computer Science},
+226--235, October 1992.
+
+\bibitem{Lee}
+Y.~W. Lee.
+Optimal gap sequences in Shellsort for $n\le16$ elements.
+\href{https://arxiv.org/abs/2112.11127v1}{arXiv:2112.11127v1},
+21 December 2021.
+
+\bibitem{Dokken}
+M.~Dokken.
+Worst-case-optimal Shellsort gap sequences for up to 47 elements,
+and best-found sequences for up to 512.
+\href{https://hexagonmath.org/2612.00609v1}{Hexagon 2612.00609v1},
+6 December 2026.
+
+\bibitem{DokkenCode}
+M.~Dokken.
+\href{https://github.com/mkdokken/ShellSort/tree/main/worst_case}{Worst-case-optimal Shellsort gap sequences, code and data}.
+GitHub repository \code{mkdokken/ShellSort}, directory
+\code{worst_case}, accessed 18 December 2026.
+
+\bibitem{Kazeshima}
+Kazeshima.
+\href{https://github.com/Kazeshima/solved-problems/tree/main/problems/shellsort-minimax}{Exact Shellsort minimax}.
+GitHub repository \code{Kazeshima/solved-problems},
+directory \code{problems/shellsort-minimax}, accessed 18 December 2026.
+\end{thebibliography}
+
+\end{document}
