@@ -1,23 +1,63 @@
 # Algorithm proofs
 
-How many comparisons does sorting require? These six papers study three settings. In comparison sorting, each answer can change the next comparison. A sorting network fixes every comparison in advance. In Shellsort, the choice of gaps determines which keys are compared during each pass.
+[![49 inputs passing through 18 layers of a sorting network](https://iwiwi.github.io/algorithm-proofs/sorting-networks/cover.png)](https://iwiwi.github.io/algorithm-proofs/)
 
-## Results and verification
+### 01　[Comparison sorting with polynomially sublinear excess](01-Comparison-sorting-with-polynomially-sublinear-excess/)
 
-Open a project for the statement, prior bounds and reproduction instructions. Each PDF is built from the TeX source in its project directory.
+[PDF](01-Comparison-sorting-with-polynomially-sublinear-excess/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/comparison-sorting/) · [Lean proof](01-Comparison-sorting-with-polynomially-sublinear-excess/lean/Sorting/Live/Theorem.lean) · [Palomar](https://palomar-registry.org/entry?id=PALOMAR-2026-12-20-000013&version=1) · [Hexagon](https://hexagonmath.org/2612.04591v1)
 
-| Project | Main result | Machine verification | Palomar | Hexagon |
-| :--- | :--- | :--- | :--- | :--- |
-| [01 · Comparison sorting](01-Comparison-sorting-with-polynomially-sublinear-excess/) · [PDF](01-Comparison-sorting-with-polynomially-sublinear-excess/paper/main.pdf) | Polynomially sublinear excess over $\log_2(n!)$ in the worst case | [Lean proof](01-Comparison-sorting-with-polynomially-sublinear-excess/lean/Sorting/Live/Theorem.lean) | [Verification passed][pal] | [2612.04591v1][hex] |
-| [02 · Smaller networks](02-Smaller-sorting-networks-for-23-input-sizes/) · [PDF](02-Smaller-sorting-networks-for-23-input-sizes/paper/main.pdf) | Fewer comparators at 23 input sizes from 100 to 524,288 | [Finite checks](02-Smaller-sorting-networks-for-23-input-sizes/verify/finite.py) and [replay](02-Smaller-sorting-networks-for-23-input-sizes/verify/replay.py) | — | — |
-| [03 · Shallower networks](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/) · [PDF](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/paper/main.pdf) | One layer saved at 35, 36, 45 and 49 inputs | [BDD](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/verify/bdd.py) and [independent check](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/verify/images.py) | — | — |
-| [04 · Network size lower bound](04-Improved-lower-bound-on-the-size-of-sorting-networks/) · [PDF](04-Improved-lower-bound-on-the-size-of-sorting-networks/paper/main.pdf) | Leading coefficient raised from 1.4 to **1.4225** | [Lean proof](04-Improved-lower-bound-on-the-size-of-sorting-networks/lean/Coord/Bound.lean) | — | — |
-| [05 · Network size upper bound](05-Improved-upper-bound-on-the-size-of-sorting-networks/) · [PDF](05-Improved-upper-bound-on-the-size-of-sorting-networks/paper/main.pdf) | Leading coefficient reduced from 6.927805 to **6.67** | [Conditional Lean proof](05-Improved-upper-bound-on-the-size-of-sorting-networks/lean/Lift/GridBound.lean) and [interval checks](05-Improved-upper-bound-on-the-size-of-sorting-networks/verify/walk.cpp) | — | — |
-| [06 · Shellsort](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/) · [PDF](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/paper/main.pdf) · [Zenodo](https://doi.org/10.5281/zenodo.25436472) | All optimal reduced gap sequences for 48–74 keys | [Lean for 48](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/lean/Solution.lean) and [computational proofs for 48–74](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/verification/README.md) | — | — |
+For distinct keys, the worst-case comparison count is at most log₂(n!) + O(n<sup>1−1/40022</sup>).
 
-## License
+**Date:** 17 Dec 2026
 
-[Apache License 2.0](LICENSE). Individual projects include attribution and license notices for third-party material.
+**Verification:** The full theorem is proved in Lean.
 
-[pal]: https://github.com/PalomarRegistry/PalomarSubmission/actions/runs/50053062567
-[hex]: https://hexagonmath.org/2612.04591v1
+### 02　[Smaller sorting networks for 23 input sizes](02-Smaller-sorting-networks-for-23-input-sizes/)
+
+[PDF](02-Smaller-sorting-networks-for-23-input-sizes/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/sorting-networks/) · [Finite checks](02-Smaller-sorting-networks-for-23-input-sizes/verify/finite.py) · [Replay](02-Smaller-sorting-networks-for-23-input-sizes/verify/replay.py)
+
+We reduce the comparator count at 23 sizes from 100 to 524,288 inputs. At 128 inputs, it drops from 1,405 to 1,403.
+
+**Date:** 20 Dec 2026
+
+**Verification:** The proof combines structural arguments, finite checks and gate-by-gate replay.
+
+### 03　[Shallower sorting networks for 35, 36, 45, and 49 inputs](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/)
+
+[PDF](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/sorting-networks/) · [BDD](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/verify/bdd.py) · [Independent check](03-Shallower-sorting-networks-for-35-36-45-and-49-inputs/verify/images.py)
+
+Each network saves one layer. The four depths are 15, 15, 17 and 18, respectively.
+
+**Date:** 20 Dec 2026
+
+**Verification:** Two independent checkers cover all binary inputs using BDDs and reachable output sets.
+
+### 04　[An improved lower bound on the size of sorting networks](04-Improved-lower-bound-on-the-size-of-sorting-networks/)
+
+[PDF](04-Improved-lower-bound-on-the-size-of-sorting-networks/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/lower/) · [Lean proof](04-Improved-lower-bound-on-the-size-of-sorting-networks/lean/Coord/Bound.lean)
+
+The lower bound on the leading coefficient of n log₂ n rises from 1.4 to **1.4225**.
+
+**Date:** 20 Dec 2026
+
+**Verification:** The full theorem is proved in Lean.
+
+### 05　[An improved upper bound on the size of sorting networks](05-Improved-upper-bound-on-the-size-of-sorting-networks/)
+
+[PDF](05-Improved-upper-bound-on-the-size-of-sorting-networks/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/upper/) · [Conditional Lean](05-Improved-upper-bound-on-the-size-of-sorting-networks/lean/Lift/GridBound.lean) · [Interval checks](05-Improved-upper-bound-on-the-size-of-sorting-networks/verify/walk.cpp)
+
+The upper bound on the leading coefficient of n log₂ n falls from 6.927805 to **6.67**.
+
+**Date:** 20 Dec 2026
+
+**Verification:** Lean proves a conditional bound. Separate interval checks verify its numerical hypothesis.
+
+### 06　[Optimal Shellsort gap sequences for 48 to 74 keys](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/)
+
+[PDF](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/paper/main.pdf) · [Visualization](https://iwiwi.github.io/algorithm-proofs/shell/) · [Lean (48)](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/lean/Solution.lean) · [Certificate checks (48–74)](06-Optimal-Shellsort-gap-sequences-for-48-to-74-keys/verification/README.md) · [Zenodo](https://doi.org/10.5281/zenodo.25436472)
+
+We find all 53 optimal reduced gap sequences across 27 sizes. At 64 keys, four sequences tie at 631 comparisons.
+
+**Date:** 20 Dec 2026
+
+**Verification:** Lean proves optimality for 48 keys. Computational proofs cover all 27 sizes.
