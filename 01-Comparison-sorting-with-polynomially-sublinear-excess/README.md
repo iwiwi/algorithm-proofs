@@ -1,5 +1,8 @@
 # Comparison sorting with polynomially sublinear excess
 
+[![Palomar: verification passed](https://img.shields.io/badge/Palomar-verification%20passed-22863a)](https://github.com/PalomarRegistry/PalomarSubmission/actions/runs/50053062567)
+[![Hexagon: 2612.04591v1](https://img.shields.io/badge/Hexagon-2612.04591v1-4F46A5)](https://hexagonmath.org/2612.04591v1)
+
 **Deterministic comparison sorting takes at most $\log_2(n!)+o(n)$ comparisons in the worst case.** The proof gives a fixed power saving for every input size.
 
 [Read the paper](paper/main.pdf) · [TeX source](paper/main.tex) · [Lean statements and proofs](lean/Sorting/Live/Theorem.lean) · [Verification guide](lean/README.md#verify)
