@@ -1,4 +1,8 @@
-import RangeMode.AgBestEval
+module
+
+public import RangeMode.AgBestEval
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

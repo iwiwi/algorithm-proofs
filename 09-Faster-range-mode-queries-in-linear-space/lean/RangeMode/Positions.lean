@@ -1,5 +1,9 @@
-import RangeMode.Layout
-import RangeMode.Combine
+module
+
+public import RangeMode.Layout
+public import RangeMode.Combine
+
+@[expose] public section
 
 /-! A single occurrence array sorted by key and then by position. Each
 input position carries the original key, the base and length of its list,
@@ -28,7 +32,7 @@ theorem step {A : List Nat} {i : Nat} (hi : i < A.length) (x : Nat) :
 
 theorem ord_lt {A : List Nat} {i : Nat} (hi : i < A.length) : ord A i < A.count (key A i) := by
   have ht := (List.take_sublist (i+1) A).count_le (key A i)
-  rw [step hi,if_pos rfl] at ht
+  rw [step hi,ite_eq_left rfl] at ht
   exact ht
 
 theorem fits (A : List Nat) (x : Nat) : base A x + A.count x ≤ A.length := by
@@ -145,7 +149,7 @@ theorem behind_iff {A : List Nat} {a : Access} (ha : Correct A a) {i l : Nat}
     (hli : l ≤ i) (hi : i < A.length) (t : Nat) :
     behind a l i t = true ↔ t < (slice A l (i+1)).count (key A i) := by
   have ht := count_diff A (key A i) (show l ≤ i+1 by omega)
-  rw [step hi,if_pos rfl] at ht
+  rw [step hi,ite_eq_left rfl] at ht
   have hl : l ≤ A.length := by omega
   rw [behind,ha.idx i hi,ha.start i hi]
   split

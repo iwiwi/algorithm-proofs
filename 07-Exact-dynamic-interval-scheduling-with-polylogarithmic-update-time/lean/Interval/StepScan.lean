@@ -35,11 +35,11 @@ theorem point_ok (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) :
       split
       next yes =>
         enter_step
-        simp only [dispatch,op_point,e,yes,if_true]
+        simp only [dispatch,op_point,e,yes,ite_true]
         exact jump (ih l) (by arith_step) (Nat.le_refl _)
       next no =>
         enter_step
-        simp only [dispatch,op_point,e,if_neg no]
+        simp only [dispatch,op_point,e,ite_eq_right no]
         exact jump (ih r) (by arith_step) (Nat.le_refl _)
 
 theorem suffix_ok (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) (a : Tag τ) :
@@ -63,11 +63,11 @@ theorem suffix_ok (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) (a : Tag �
       split
       next yes =>
         enter_step
-        simp only [dispatch,op_suffix,e,yes,if_true]
+        simp only [dispatch,op_suffix,e,yes,ite_true]
         exact jump (ih l _) (by arith_step) (Nat.le_refl _)
       next no =>
         enter_step
-        simp only [dispatch,op_suffix,e,if_neg no]
+        simp only [dispatch,op_suffix,e,ite_eq_right no]
         exact jump (ih r a) (by arith_step) (Nat.le_refl _)
 
 theorem prefixPart_ok (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) (a : Tag τ) :
@@ -91,11 +91,11 @@ theorem prefixPart_ok (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) (a : T
       split
       next yes =>
         enter_step
-        simp only [dispatch,op_prefixPart,e,yes,if_true]
+        simp only [dispatch,op_prefixPart,e,yes,ite_true]
         exact jump (ih l a) (by arith_step) (Nat.le_refl _)
       next no =>
         enter_step
-        simp only [dispatch,op_prefixPart,e,if_neg no]
+        simp only [dispatch,op_prefixPart,e,ite_eq_right no]
         exact jump (ih r _) (by arith_step) (Nat.le_refl _)
 
 theorem inverse_ok (h : Heap τ) (k : Nat) (z : Point τ) (n : Nat) (p : Ptr τ) (a : Point τ) :
@@ -117,11 +117,11 @@ theorem inverse_ok (h : Heap τ) (k : Nat) (z : Point τ) (n : Nat) (p : Ptr τ)
       split
       next yes =>
         enter_step
-        simp only [dispatch,op_inverse,e,yes,if_true]
+        simp only [dispatch,op_inverse,e,yes,ite_true]
         exact jump (ih l a) (by arith_step) (Nat.le_refl _)
       next no =>
         enter_step
-        simp only [dispatch,op_inverse,e,if_neg no]
+        simp only [dispatch,op_inverse,e,ite_eq_right no]
         exact jump (ih r y) (by arith_step) (Nat.le_refl _)
 
 theorem locate_ok (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) :
@@ -149,11 +149,11 @@ theorem locate_ok (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) :
       split
       next yes =>
         enter_step
-        simp only [dispatch,op_locate,e,yes,if_true]
+        simp only [dispatch,op_locate,e,yes,ite_true]
         exact jump (ih l) (by arith_step) (Nat.le_refl _)
       next no =>
         enter_step
-        simp only [dispatch,op_locate,e,if_neg no]
+        simp only [dispatch,op_locate,e,ite_eq_right no]
         exact jump (ih r) (by arith_step) (Nat.le_refl _)
 
 theorem earlier_ok (h : Heap τ) (y : Point τ) (n : Nat) (p : Ptr τ) (a : Point τ) :
@@ -181,11 +181,11 @@ theorem earlier_ok (h : Heap τ) (y : Point τ) (n : Nat) (p : Ptr τ) (a : Poin
       split
       next yes =>
         enter_step
-        simp only [dispatch,op_earlier,e,yes,if_true]
+        simp only [dispatch,op_earlier,e,yes,ite_true]
         exact jump (ih r _) (by arith_step) (Nat.le_refl _)
       next no =>
         enter_step
-        simp only [dispatch,op_earlier,e,if_neg no]
+        simp only [dispatch,op_earlier,e,ite_eq_right no]
         exact jump (ih l a) (by arith_step) (Nat.le_refl _)
 
 

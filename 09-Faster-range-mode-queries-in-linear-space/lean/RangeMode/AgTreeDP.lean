@@ -1,4 +1,8 @@
-import RangeMode.AgTreeSize
+module
+
+public import RangeMode.AgTreeSize
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Rule Thin Bulk

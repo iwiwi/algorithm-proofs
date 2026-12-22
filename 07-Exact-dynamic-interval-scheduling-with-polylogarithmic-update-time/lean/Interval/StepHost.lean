@@ -12,8 +12,6 @@ variable {τ : Domain}
 
 namespace Engine
 
-def before (i j : J τ) := decide (finish i ≤ finish j)
-
 def op_lookup (s : Slots τ) (d : Nat) (k : Nat) :
     Instr τ .item :=
   match d with

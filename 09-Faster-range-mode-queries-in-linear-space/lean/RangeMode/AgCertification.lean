@@ -1,4 +1,8 @@
-import RangeMode.AgJudge
+module
+
+public import RangeMode.AgJudge
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -25,7 +29,7 @@ theorem approves_iff {q : Program} {A : List Nat} {m : Tape} {h t : Nat}
     | zero => omega
     | succ j =>
       have hh := ha l (by omega) j hz
-      rw [if_neg (by omega)] at hh
+      rw [ite_eq_right (by omega)] at hh
       exact (result_iff ht hl hz).mp hh
   intro ha l _ j hj
   split
@@ -74,10 +78,10 @@ theorem Bench.item (p : Bench e q A m h t d)
       s ha a.zero ((Know.bound ((e.cut P).showing (fun i => d i.val)) (fun i => l i.val)).next z)
       (Know.bound (((e.cut P).showing (fun i => d i.val)).next (fun i => l i.val)) z) (fun i => hs _) (fun i => Nat.le_succ_of_le i.property)
     apply Test.congr hb
-    intro i; simp only [inspect,if_neg (Nat.not_lt.mpr i.property),id_eq,z]
+    intro i; simp only [inspect,ite_eq_right (Nat.not_lt.mpr i.property),id_eq,z]
   apply ((p.area.room.one.cut _).eval _).congr
   intro i; change 1=Probe.bit (inspect q (A i.val) (m i.val) (h i.val) (t i.val) (l i.val) (j i.val))
-  rw [inspect,if_pos i.property]; rfl
+  rw [inspect,ite_eq_left i.property]; rfl
 
 theorem Bench.verify (p : Bench e q A m h t d) :
     Test e (fun i => approves q (A i) (m i) (h i) (t i))

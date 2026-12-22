@@ -252,7 +252,7 @@ theorem transition (x : Config τ .finished) :
       | more k s =>
         have z := (resume_ok k v).keep (stack s)
         obtain ⟨l,r⟩ := z
-        constructor <;> simp only [next,delivered,program,total,command,stack,Amount.add] at * <;> omega
+        constructor <;> simp only [next,delivered,fromTable,total,command,stack,Amount.add] at * <;> omega
 
 def start (n : Nat) := 200000000000000*n
 

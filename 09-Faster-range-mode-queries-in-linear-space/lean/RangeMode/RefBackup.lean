@@ -1,4 +1,8 @@
-import RangeMode.RefGraph
+module
+
+public import RangeMode.RefGraph
+
+@[expose] public section
 
 namespace RangeMode.Ref
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -51,7 +55,7 @@ theorem check_ok {a : Core} {P : Prefixes} {B i j : Nat} {m : Mem}
   | true =>
     have hb := right_part h
     rw [hf,show bit true = 1 by rfl,Nat.one_mul] at hb
-    simp only [if_neg (by decide : (↑(bit true) : Int) ≠ 0)]
+    simp only [ite_eq_right (by decide : (↑(bit true) : Int) ≠ 0)]
     rw [pack_at hb (Nat.mod_lt i a.b.hm) _ (Nat.mod_lt j a.b.hm)]
     simp only [Frame.anchor,Rule.pair_eta,Int.toNat_natCast]
     exact (Directory.champion_spec a.dp _).2

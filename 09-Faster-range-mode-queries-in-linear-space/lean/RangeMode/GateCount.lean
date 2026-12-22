@@ -1,5 +1,9 @@
-import RangeMode.GateLift
-import RangeMode.PackedContest
+module
+
+public import RangeMode.GateLift
+public import RangeMode.PackedContest
+
+@[expose] public section
 
 namespace RangeMode.Gate
 open Probe Packed Thin Digits Deep

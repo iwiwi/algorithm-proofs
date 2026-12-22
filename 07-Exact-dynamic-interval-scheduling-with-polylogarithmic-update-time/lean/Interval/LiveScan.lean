@@ -23,7 +23,7 @@ theorem output_ok {α : Type} (x : α) : Visits (output x) x 1 :=
 
 theorem Exact.down {α : Type} {r : Proc α} {x : α} {n : Nat} (p : Exact r x n 0) :
     Visits (descend r) x (1+n) :=
-  ⟨p.eq,by rw [← p.ticks]; rfl,by simpa [descend,Trace.high] using p.space⟩
+  ⟨p.eq,by rw [← p.ticks]; rfl,by simpa [descend,Trace.high] using! p.space⟩
 
 def point (x : Point τ) : Rope τ → Proc (Tag τ)
   | .run v => output v

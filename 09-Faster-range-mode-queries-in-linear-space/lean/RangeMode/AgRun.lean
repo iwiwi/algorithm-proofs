@@ -1,4 +1,8 @@
-import RangeMode.AgVisit
+module
+
+public import RangeMode.AgVisit
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

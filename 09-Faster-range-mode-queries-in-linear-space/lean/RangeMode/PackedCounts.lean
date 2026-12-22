@@ -1,4 +1,8 @@
-import RangeMode.PackedHitting
+module
+
+public import RangeMode.PackedHitting
+
+@[expose] public section
 
 /-! Compressed increments and the induced ranking for choosing a pivot.
 A large increment disqualifies a key as a pivot but includes that key
@@ -51,19 +55,19 @@ theorem rating_good {z : Plan} {P : Prefixes} (h : z.Counts P) {i j k : Nat}
   have hb := h.bound k hk i
   cases he : z.good P i j k with
   | false => simp [rating,he]
-  | true => rw [rating,if_pos he]; exact iff_of_true (by omega) rfl
+  | true => rw [rating,ite_eq_left he]; exact iff_of_true (by omega) rfl
 
 theorem rating_eq {z : Plan} {P : Prefixes} (h : z.Counts P) {i j k : Nat}
     (hk : k < z.D) (hf : z.good P i j k = true) :
     z.rating P i j k + P k i = z.N+1+P k j := by
   have hb := h.bound k hk i
-  rw [rating,if_pos hf]; omega
+  rw [rating,ite_eq_left hf]; omega
 
 theorem legal_rating {z : Plan} {P : Prefixes} (h : z.Counts P) {i j k : Nat}
     (hk : k < z.D) (hf : z.good P i j k = true) (hi : i ≤ j) :
     z.rating P i j k = z.N+1+score P i j k := by
   have hb := h.mono k hk i j hi
-  rw [rating,if_pos hf,score]; omega
+  rw [rating,ite_eq_left hf,score]; omega
 
 theorem bad_side {z : Plan} {P : Prefixes} (h : z.Counts P) (i : Nat) :
     total z.D (fun k => bit (decide (z.W < z.inc P i k))) ≤ z.B := by

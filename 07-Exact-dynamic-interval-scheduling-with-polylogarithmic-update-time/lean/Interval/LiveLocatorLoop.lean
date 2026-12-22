@@ -82,7 +82,7 @@ theorem high_ok (s : Locator τ) : Visits (high s) s.tall s.tallCost := by
   obtain ⟨a,b,c⟩ := locate_ok .bot s
   simp only [high,a,Locator.tall,Locator.tallCost]
   cases (s.find .bot).1 with
-  | none => exact ⟨rfl,by simpa using b,c⟩
+  | none => exact ⟨rfl,by simpa using! b,c⟩
   | some r =>
     obtain ⟨d,e,f⟩ := locate_ok r s
     exact ⟨by simp [d],by simp only [Trace.time,b,e],by simp only [Trace.high]; omega⟩

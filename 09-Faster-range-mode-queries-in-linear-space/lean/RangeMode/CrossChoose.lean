@@ -1,5 +1,9 @@
-import RangeMode.CrossQuery
-import RangeMode.DeepResult
+module
+
+public import RangeMode.CrossQuery
+public import RangeMode.DeepResult
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

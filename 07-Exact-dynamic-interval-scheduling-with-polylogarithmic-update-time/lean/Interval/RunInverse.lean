@@ -18,9 +18,6 @@ namespace Rope
 
 variable {τ : Domain}
 
-def past (k : Nat) (z : Point τ) (v : Value τ) : Bool :=
-  decide (v.count < k ∨ (v.count = k ∧ ¬v.last.lt z = true))
-
 def seek (k : Nat) (z : Point τ) : Rope τ → Point τ → Point τ
   | .run none, a => if k = 0 ∧ a.lt z then z else a
   | .run (some _), a => a

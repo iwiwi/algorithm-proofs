@@ -1,4 +1,8 @@
-import RangeMode.AgRecoverWord
+module
+
+public import RangeMode.AgRecoverWord
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -43,7 +47,7 @@ theorem PreparedTree.accum (h : PreparedTree e a)
   apply Writes.iterate (r:=fun i => dotTape (a i) (X i) (Y i))
     (τ:=fun i _ => thinWork (a i)) (b:=fun i => 6*(a i).W)
     h.d (Writes.constant h.table hz)
-    (fun i => by have := table_space (a i); have := Wp (a i); dsimp only; omega)
+    (fun i => by have := table_space (a i); have := Wp (a i); omega)
   intro J g f j hf hj _ hc
   exact (h.pull hf).step hj (hx.pull hf) (hy.pull hf) hc
 
@@ -70,7 +74,7 @@ theorem PreparedTree.write (h : PreparedTree e a)
     Writes e (fun i => (a i).H.table) (fun i => treeValues (a i) (X i) (Y i))
       (fun i => productWork (a i)) (fun i => 9*(a i).W) := by
   apply (h.accum hx hy).usingTable (b:=fun _ => 0) (fun _ => Nat.le_refl _)
-    (fun i => by have := table_space (a i); have := Wp (a i); dsimp only; omega)
+    (fun i => by have := table_space (a i); have := Wp (a i); omega)
     (fun _ => table_charge _) (fun _ => table_charge _)
   intro J g f hf hc
   exact (h.pull hf).emit (fun _ => hw _) hc
@@ -85,7 +89,7 @@ theorem Timing.writeTree (h : Timing e a)
   apply (h.nodeTable.mono (fun i => thin_product (a i))).usingTable
     (b:=fun i => 9*(a i).W)
     (fun i => by have := hs i; have := Wp (a i); omega)
-    (fun i => by have := hs i; have := Wp (a i); dsimp only; omega)
+    (fun i => by have := hs i; have := Wp (a i); omega)
     (fun _ => Nat.le_trans (thin_square _) (thin_product _)) (fun _ => table_charge _)
   intro J g f hf hc
   exact PreparedTree.write ⟨h.pull hf,hc⟩ (hx.pull hf) (hy.pull hf) (fun _ => hw _)

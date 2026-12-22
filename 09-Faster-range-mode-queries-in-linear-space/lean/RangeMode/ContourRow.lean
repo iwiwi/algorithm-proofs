@@ -1,4 +1,8 @@
-import RangeMode.ContourGroup
+module
+
+public import RangeMode.ContourGroup
+
+@[expose] public section
 
 namespace RangeMode.Contour
 open Thin Packed
@@ -24,7 +28,7 @@ theorem payload_at (f : Values) (w : Nat) {g b r : Nat} (hb : b < g) (hr : r < w
       simp [hr,show ¬offset f w g + r < offset f w g by omega]
     · have hd := ordered f w (b := b+1) (c := g) (by omega)
       rw [plus] at hd
-      rw [if_pos (by omega)]
+      rw [ite_eq_left (by omega)]
       exact ih (by omega)
 
 def rowWords (g : Nat) := g+(g+(g+(g+2*g)))

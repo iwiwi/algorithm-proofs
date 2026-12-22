@@ -80,7 +80,7 @@ theorem Correct.repair_ok (world : World w X) (ok : x.Ok X) (ord : Sorted p)
     Repaired X w p f A (x.val X) s.size why (repair w x test clock s) := by
   obtain ⟨small,room⟩ := world.width ok
   have o := cert.emit_ok price (x:=.bot) True.intro ok (Nat.zero_le _) (Nat.le_refl _)
-    (by simpa [Point.val] using room : x.val X < (Point.bot (τ:=τ)).val X + fuel w) []
+    (by simpa [Point.val] using! room : x.val X < (Point.bot (τ:=τ)).val X + fuel w) []
   let bc := emit test clock (fuel w) .bot x []
   obtain ⟨xs,span,len,e⟩ := o.body
   rw [List.append_nil] at e

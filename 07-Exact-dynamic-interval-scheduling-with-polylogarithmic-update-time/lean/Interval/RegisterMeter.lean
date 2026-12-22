@@ -51,9 +51,6 @@ theorem live_before {x y : CodeState τ} {p q : Banks τ} {i t h d : Nat}
 variable {w : Params} {a : Action τ} {xs : Jobs τ} {b : Nat}
    {c : Banks τ} {v : Done τ} {t h d i : Nat} {es : List (Edit τ.T)}
 
-def observedAt (w : Params) (a : Action τ) (i : Nat) :=
-  profile i (entry w a) (boot (entry w a))
-
 theorem as_expected (l : Device.Ledger w a v c t h d) (le : i ≤ t) :
     let x := entry w a
     observedAt w a i = (after x i,expected x i (high x i)) ∧ high x i ≤ h := by
@@ -68,15 +65,6 @@ theorem as_expected (l : Device.Ledger w a v c t h d) (le : i ≤ t) :
     dsimp only
     rw [e]
     rfl
-
-structure MeterFit (n : Nat) (m : Meter) : Prop where
-  steps : m.steps ≤ n
-  saved : m.saved ≤ n
-  peak : m.high ≤ n
-  made : m.made ≤ n
-  cleared : m.cleared ≤ n
-  leases : m.acquired ≤ n
-  free : m.released ≤ n
 
 theorem fits_meter (cur : Device.Current w xs a b es)
     (l : Device.Ledger w a v c t h d) (le : i ≤ t) :

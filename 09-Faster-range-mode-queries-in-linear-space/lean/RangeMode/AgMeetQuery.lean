@@ -1,4 +1,8 @@
-import RangeMode.AgCopy
+module
+
+public import RangeMode.AgCopy
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

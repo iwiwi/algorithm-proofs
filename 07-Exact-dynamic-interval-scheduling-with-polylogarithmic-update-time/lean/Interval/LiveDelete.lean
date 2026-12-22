@@ -62,8 +62,8 @@ theorem update_correct {fresh : DecideAt τ}
     unfold Jump
     omega
   rename_i high'
-  rw [shadow_eq,if_neg high] at i
-  rw [shadow_eq,if_neg high'] at j
+  rw [shadow_eq,ite_eq_right high] at i
+  rw [shadow_eq,ite_eq_right high'] at j
   have inv := prior.old_first (a := a.val X) ch.prior bb (Nat.not_lt.mp high')
   simp only [i.count, j.count, Point.lt_iff real.low.ok i.ok,
     Point.lt_iff j.ok real.low.ok, Point.eq_iff i.ok j.ok, i.last, j.last, Nat.not_lt]

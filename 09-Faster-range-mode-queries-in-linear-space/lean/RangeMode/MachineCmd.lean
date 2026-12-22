@@ -1,4 +1,8 @@
-import RangeMode.MachineExp
+module
+
+public import RangeMode.MachineExp
+
+@[expose] public section
 
 namespace RangeMode.Machine
 open RAM

@@ -11,40 +11,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-def twist (h : Heap τ) (x y z : Point τ) (a b c d : Ptr τ) :=
-  let left := fork h x a b
-  let right := fork left.mem z c d
-  fork right.mem y left.value right.value
-
-def rotateL (h : Heap τ) (k : Point τ) (p q : Ptr τ) :=
-  match peek h p with
-  | .run _ => fork h k p q
-  | .node _ _ _ x a b =>
-    if ht h b ≤ ht h a then
-      let s := fork h k b q
-      fork s.mem x a s.value
-    else
-      match peek h b with
-      | .node _ _ _ y c d => twist h x y k a c d q
-      | _ => fork h k p q
-
-def rotateR (h : Heap τ) (k : Point τ) (p q : Ptr τ) :=
-  match peek h q with
-  | .run _ => fork h k p q
-  | .node _ _ _ x a b =>
-    if ht h a ≤ ht h b then
-      let s := fork h k p a
-      fork s.mem x s.value b
-    else
-      match peek h a with
-      | .node _ _ _ y c d => twist h k y x p c d b
-      | _ => fork h k p q
-
-def balance (h : Heap τ) (k : Point τ) (p q : Ptr τ) :=
-  if ht h q+1 < ht h p then rotateL h k p q
-  else if ht h p+1 < ht h q then rotateR h k p q
-  else fork h k p q
-
 variable {B d : Nat} {h : Heap τ} {p q a b : Ptr τ} {l r i j : Rope τ} {x y k : Point τ}
 
 theorem twist_ok (ok : Clean B h) (le : d ≤ B) (u : Side x) (v : Side y) (w : Side k)

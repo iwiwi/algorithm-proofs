@@ -1,4 +1,8 @@
-import RangeMode.PackedExceptions
+module
+
+public import RangeMode.PackedExceptions
+
+@[expose] public section
 
 namespace RangeMode.Packed.Plan
 open Thin Fringe

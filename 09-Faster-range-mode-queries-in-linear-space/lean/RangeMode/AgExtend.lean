@@ -1,4 +1,8 @@
-import RangeMode.AgEmission
+module
+
+public import RangeMode.AgEmission
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

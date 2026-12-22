@@ -31,7 +31,7 @@ theorem dyeL_ok (h : Heap τ) (p : Two τ) (v : Value τ) :
     refine invoke (border_ok ..) ?_ (by arith_step) (by arith_step)
     simp only [resume,k_fill,e]
     refine invoke (cutL_ok ..) ?_ (by arith_step) (by arith_step)
-    simp only [resume,k_dyed,Bool.false_eq_true,if_false,meter]
+    simp only [resume,k_dyed,Bool.false_eq_true,ite_false,meter]
     refine invoke (merge_ok ..) ?_ (by arith_step) (by arith_step)
     rw [resume,k_increase]
     stop_step
@@ -53,7 +53,7 @@ theorem dyeR_ok (h : Heap τ) (p : Two τ) (v : Value τ) :
     refine invoke (border_ok ..) ?_ (by arith_step) (by arith_step)
     simp only [resume,k_fill,e]
     refine invoke (cutR_ok ..) ?_ (by arith_step) (by arith_step)
-    simp only [resume,k_dyed,if_true,meter]
+    simp only [resume,k_dyed,ite_true,meter]
     refine invoke (merge_ok ..) ?_ (by arith_step) (by arith_step)
     rw [resume,k_increase]
     stop_step

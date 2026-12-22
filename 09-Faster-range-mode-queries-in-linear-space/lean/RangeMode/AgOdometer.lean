@@ -1,4 +1,8 @@
-import RangeMode.AgUnbounded
+module
+
+public import RangeMode.AgUnbounded
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -16,7 +20,7 @@ theorem candidate_small (w h j : Nat) : Small w (candidate w h j) := by
   exact Nat.pow_pos (by decide)
 
 theorem candidate_pad (w h j i : Nat) (hi : h≤i) :
-    candidate w h j i=0 := if_neg (Nat.not_lt.mpr hi)
+    candidate w h j i=0 := ite_eq_right (Nat.not_lt.mpr hi)
 
 theorem candidate_zero (w h i : Nat) : candidate w h 0 i=0 := by
   simp [candidate,lane]
@@ -27,7 +31,7 @@ theorem represents {m : Tape} {w h : Nat} (hh : Small w m) (hp : ∀ i, h≤i �
   refine ⟨_,encode_lt hf,?_⟩
   funext i
   rcases Nat.lt_or_ge i h with hi|hi
-  · exact (if_pos hi).trans (read_lane hf hi)
+  · exact (ite_eq_left hi).trans (read_lane hf hi)
   exact (candidate_pad _ _ _ i hi).trans (hp i hi).symm
 
 theorem roll (b j n : Nat) :
@@ -57,8 +61,8 @@ theorem tick_digit (w h j i : Nat) (hi : i<h) :
   have he : carryIn w h j i ↔ (2^w)^i∣j+1 := by
     rw [carryIn,every_iff,←roll]
     exact forall_congr' fun k => forall_congr' fun hk => by
-      rw [decide_eq_true_eq,candidate,if_pos (Nat.lt_trans hk hi)]
-  simp only [he,candidate,if_pos hi,lane,Nat.succ_div]
+      rw [decide_eq_true_eq,candidate,ite_eq_left (Nat.lt_trans hk hi)]
+  simp only [he,candidate,ite_eq_left hi,lane,Nat.succ_div]
   split
   · simp [Op.apply,Nat.mod_add_mod]
   simp

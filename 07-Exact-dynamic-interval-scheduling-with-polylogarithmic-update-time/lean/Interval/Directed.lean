@@ -109,7 +109,7 @@ structure Repaired (d B : Nat) (goal : Rule) (issue : Nat → Prop) (a b : Nat)
 theorem use_cut {issue : Nat → Prop} (ax : a ≤ x) (xb : x < b) (hit : issue x) :
     tally issue a b = tally issue a x + 1 + tally issue (x+1) b := by
   rw [Score.split issue (show a ≤ x+1 by omega) (show x+1 ≤ b from xb),
-    Score.step issue ax, if_pos hit]
+    Score.step issue ax, ite_eq_left hit]
 
 variable {goal : Rule} {issue : Nat → Prop} {test : DecideRange}
 
@@ -128,7 +128,7 @@ theorem Correct.repair_ok (ok : Correct B (u.cell d B) (base.readAt d B) goal is
       refine ⟨mix_valid _ _ old (painted_valid _ src), ?_, Nat.le_add_right ..⟩
       intro x ax xb
       dsimp only
-      rw [mix_cell _ _ a b w (Nat.le_trans xb bb), if_pos ⟨ax, xb⟩, painted_cell]
+      rw [mix_cell _ _ a b w (Nat.le_trans xb bb), ite_eq_left ⟨ax, xb⟩, painted_cell]
       exact h x ax xb
     case cut y =>
       obtain ⟨ay, yb, reason⟩ := h

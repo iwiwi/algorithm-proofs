@@ -1,4 +1,8 @@
-import RangeMode.AgSort
+module
+
+public import RangeMode.AgSort
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -11,7 +15,7 @@ def isLast (A : List Nat) (i : Nat) := decide (ord A i+1=A.count (key A i))
 theorem last_iff {A : List Nat} {i : Nat} (hi : i<A.length) :
     isLast A i ↔ key A i ∉ A.drop (i+1) := by
   have h := List.count_append (a:=key A i) (l₁:=A.take (i+1)) (l₂:=A.drop (i+1))
-  rw [List.take_append_drop,Positions.step hi,if_pos rfl] at h
+  rw [List.take_append_drop,Positions.step hi,ite_eq_left rfl] at h
   rw [isLast,decide_eq_true_eq,ord,←List.count_eq_zero]; omega
 
 theorem last_suffix (A : List Nat) (i : Nat) (xs : List Nat) (he : A.drop i=xs) :
@@ -30,9 +34,9 @@ theorem last_suffix (A : List Nat) (i : Nat) (xs : List Nat) (he : A.drop i=xs) 
     have hh := last_iff hi
     rw [hx,he.2] at hh
     by_cases h : x∈xs
-    · rw [if_neg (by exact fun t => hh.mp t h),if_neg (by simp [h])]
+    · rw [ite_eq_right (by exact fun t => hh.mp t h),ite_eq_right (by simp [h])]
       exact ih _ he.2
-    rw [if_pos (hh.mpr h),if_pos ⟨hm,h⟩,List.map_cons,hx,ih _ he.2]
+    rw [ite_eq_left (hh.mpr h),ite_eq_left ⟨hm,h⟩,List.map_cons,hx,ih _ he.2]
 
 theorem last_heavy (A : List Nat) :
     ((List.range A.length).filter (isLast A)).map (key A)=heavy A 0 A := by
@@ -58,6 +62,6 @@ theorem leaders_order (A : List Nat) : (leaders A).map (key A)=Ladder.order A :=
   intro x _ y _
   have h₁ : A.count (key A x)≤A.length := List.count_le_length
   have h₂ : A.count (key A y)≤A.length := List.count_le_length
-  simp only [compareKey,lessCommon,decide_eq_decide]; omega
+  unfold compareKey lessCommon; apply decide_eq_decide.mpr; omega
 
 end RangeMode.AG

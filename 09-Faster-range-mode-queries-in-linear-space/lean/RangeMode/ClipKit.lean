@@ -1,4 +1,8 @@
-import RangeMode.ClipPrice
+module
+
+public import RangeMode.ClipPrice
+
+@[expose] public section
 
 namespace RangeMode.Clip
 open Probe Packed Thin Digits Deep Fringe Ladder Meet

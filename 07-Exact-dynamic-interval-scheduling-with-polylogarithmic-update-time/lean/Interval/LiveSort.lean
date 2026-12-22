@@ -76,7 +76,7 @@ theorem sorting_ok (cmp : α → α → Bool) (d : Nat) (xs : List α)
       rw [se]
       simp only [le,re]
       refine ⟨ze.trans eq.symm,?_,?_⟩
-      · rw [Meter.sortTicks,if_neg (by omega)]
+      · rw [Meter.sortTicks,ite_eq_right (by omega)]
         simp only [call_time,Trace.time,scan_time,zt,List.length_mergeSort,a,b] at *
         simp only [k,n,xs] at *
         omega

@@ -1,4 +1,8 @@
-import RangeMode.Asymptotic
+module
+
+public import RangeMode.Asymptotic
+
+@[expose] public section
 
 /-! Main high-space theorem, in the array-and-charged-word-operations model.
 For any u>0 and any sufficiently small positive rational δ=a/K,
@@ -10,7 +14,7 @@ open Shape Thin Plan
 def Truncate (size : Nat) (m : Mem) : Mem := fun i => if i < size then m i else 0
 
 theorem truncate_agrees (size : Nat) (m : Mem) : Agrees size (Truncate size m) m :=
-  fun _ hi => if_pos hi
+  fun _ hi => ite_eq_left hi
 
 def CertifiedQuery (z : Shape) (n : Nat) : Prop :=
   ∀ (A : List Nat), A.length = n → ∀ l r, l < r → r ≤ n →

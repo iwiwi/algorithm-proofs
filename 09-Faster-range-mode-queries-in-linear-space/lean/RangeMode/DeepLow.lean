@@ -1,4 +1,8 @@
-import RangeMode.DeepConfig
+module
+
+public import RangeMode.DeepConfig
+
+@[expose] public section
 
 namespace RangeMode.Deep.Config
 open Probe Packed Thin Fringe
@@ -21,7 +25,9 @@ theorem path_ok (z : Config) (A : List Nat) (x : Nat) : Contour.Row z.Q (path z 
     apply count_le
     intro b _ hb
     have hu := Contour.peak_left A (Nat.mul_le_mul_right (2^z.b) hij) (b*2^z.b)
-    simp only [decide_eq_true_eq,Interior.raw] at *
+    replace hb := of_decide_eq_true hb
+    apply decide_eq_true
+    simp only [Interior.raw] at *
     omega
   · exact fun _ => threshold_le _ _ _
 def lc (z : Config) := z.frame.shelfSize z.F
@@ -51,7 +57,7 @@ theorem step_ok {z : Config} {A : List Nat} {m : Mem}
     have he : Interior.raw A z.a z.b i j < f := Nat.lt_of_le_of_lt
       (Nat.min_le_left _ _) (by omega)
     simp [step,h0,h1,he]
-  simp only [step,if_neg h0,if_neg h1,low_ok hm hi (by omega : 0 < f)
+  simp only [step,ite_eq_right h0,ite_eq_right h1,low_ok hm hi (by omega : 0 < f)
     (by omega : f ≤ z.F)]
   have ht := first_spec (A := A) (i := i) hj f
   have hv : j < z.first A i f ↔ Interior.raw A z.a z.b i j < f := by omega

@@ -1,4 +1,8 @@
-import RangeMode.BalanceResult
+module
+
+public import RangeMode.BalanceResult
+
+@[expose] public section
 
 namespace RangeMode.Balance
 open Probe Packed Thin Digits Deep

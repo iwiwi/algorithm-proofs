@@ -1,4 +1,8 @@
-import RangeMode.AgRapid
+module
+
+public import RangeMode.AgRapid
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Probe Packed Deep Fringe Ladder

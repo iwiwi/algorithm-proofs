@@ -9,8 +9,6 @@ open Direct
 open Retention Score
 variable {τ : Domain}
 
-abbrev Commands (τ : Domain) := List (Point τ × Action τ)
-
 inductive Spans (X : Times τ) (p : Pool) (f : Fresh) (A : List Nat)
     (F M : Rope.Picture) : Nat → Nat → Commands τ → Prop where
   | nil (a : Nat) : Spans X p f A F M a a []
@@ -38,11 +36,6 @@ theorem Spans.split (s : Spans X p f A F M a c (xs++ys)) :
     | cons h e le act tail =>
       obtain ⟨b,left,right⟩ := ih tail
       exact ⟨_,.cons h e le act left,right⟩
-
-structure Batch (τ : Domain) where
-  actions : Commands τ
-  leaves : Nat
-  time : Nat
 
 /-- Emit the right half first so that a left leaf can prepend one entry. -/
 def emit (test : DecideAt τ) (clock : Tick.Price τ) :

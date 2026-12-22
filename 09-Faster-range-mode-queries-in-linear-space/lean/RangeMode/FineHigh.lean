@@ -1,4 +1,8 @@
-import RangeMode.FineResult
+module
+
+public import RangeMode.FineResult
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete

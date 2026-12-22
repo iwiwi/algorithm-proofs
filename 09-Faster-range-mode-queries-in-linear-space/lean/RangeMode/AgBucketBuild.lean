@@ -1,4 +1,8 @@
-import RangeMode.AgPatternCode
+module
+
+public import RangeMode.AgPatternCode
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -46,7 +50,7 @@ theorem SurveyGrid.bucketRow (h : SurveyGrid e a A z) (r : Bool)
   · intro i
     exact Nat.le_trans (scale_by _ (z i).D_d (Nat.le_of_eq (Nat.pow_one _).symm))
       (edge_mono _ (by decide))
-  · intro i; dsimp
+  · intro i
     have := Nat.le_trans (z i).D_d (dW _); have := Wp (a i); omega
   intro J g f hf hv
   have p := h.pull hf

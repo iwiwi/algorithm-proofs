@@ -1,5 +1,9 @@
-import RangeMode.DeepWindow
-import RangeMode.FamilyResult
+module
+
+public import RangeMode.DeepWindow
+public import RangeMode.FamilyResult
+
+@[expose] public section
 
 namespace RangeMode.Gate
 open Probe Packed Thin Digits Deep
@@ -25,7 +29,7 @@ theorem total_map {d U : Nat} {a : Menu} (h : Good d U a) (Z : VectorI) :
       apply sumI_congr
       intro x hx
       by_cases hk : a.inv x < d
-      · rw [if_pos hk,← Euclid.sum_single hk (Z (a.inv x))]
+      · rw [ite_eq_left hk,← Euclid.sum_single hk (Z (a.inv x))]
         apply sumI_congr
         intro k hk'
         have he : a.inv x = k ↔ a.key k = x := by
@@ -34,13 +38,13 @@ theorem total_map {d U : Nat} {a : Menu} (h : Good d U a) (Z : VectorI) :
           · intro e; rw [← e,h.left _ hk']
         unfold v
         by_cases hm : a.inv x = k
-        · rw [if_pos hm,if_pos (he.mp hm),hm]
-        · rw [if_neg hm,if_neg (mt he.mpr hm)]
+        · rw [ite_eq_left hm,ite_eq_left (he.mp hm),hm]
+        · rw [ite_eq_right hm,ite_eq_right (mt he.mpr hm)]
       · have hz : sumI d (v x) = sumI d (fun _ => 0) := by
           apply sumI_congr; intro k hk'
-          apply if_neg; intro e
+          apply ite_eq_right; intro e
           apply hk; rw [← e,h.left k hk']; exact hk'
-        rw [if_neg hk,hz,Euclid.sum_const,Int.mul_zero]
+        rw [ite_eq_right hk,hz,Euclid.sum_const,Int.mul_zero]
     _ = _ := by
       rw [Euclid.sum_flip]
       exact sumI_congr (fun k hk => Euclid.sum_single (h.bound k hk) _)

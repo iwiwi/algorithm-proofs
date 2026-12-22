@@ -1,5 +1,9 @@
-import RangeMode.AgSimTape
-import RangeMode.AgReadList
+module
+
+public import RangeMode.AgSimTape
+public import RangeMode.AgReadList
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -58,6 +62,7 @@ theorem RandomList.hits (p : RandomList e A) (he : Room e)
   apply (ha.add (Flag.eq (he.pull hf) hr (hx.pull hf)) _).congr
   · intro i
     unfold r; rw [Positions.step (hl i)]; simp [bit,nth,Positions.key]
+    exact ite_congr decide_eq_true_eq (fun _ => rfl) (fun _ => rfl)
   apply (hw.pull hf).le
   intro i
   have hh := List.count_le_length (a:=x (f i)) (l:=(A (f i)).take (j i))

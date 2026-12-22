@@ -1,4 +1,8 @@
-import RangeMode.PackedGain
+module
+
+public import RangeMode.PackedGain
+
+@[expose] public section
 
 /-! The same index with a larger frequency cap than the number
 of heavy coordinates. -/

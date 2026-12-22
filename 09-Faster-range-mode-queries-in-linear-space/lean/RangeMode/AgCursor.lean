@@ -1,4 +1,8 @@
-import RangeMode.AgSegments
+module
+
+public import RangeMode.AgSegments
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Rule Bulk Digits
@@ -68,7 +72,7 @@ theorem walk_done (q : Cursor) (P : Product) (n : Nat) (h : q.t=0 ∨ q.s=0) :
   | succ n ih =>
     rw [walk,ih]
     rcases h with h|h
-    · rw [advance,if_pos h]
+    · rw [advance,ite_eq_left h]
     simp [advance,h]
 
 theorem pick_own {q : Cursor} {j : Nat} (P : Product) (ht : 0<q.t) (hs : 0<q.s)
@@ -77,7 +81,7 @@ theorem pick_own {q : Cursor} {j : Nat} (P : Product) (ht : 0<q.t) (hs : 0<q.s)
   have ht' : (q.putRank j).t≠0 := Nat.ne_of_gt ht
   have hs' : (q.putRank j).s≠0 := Nat.ne_of_gt hs
   have hl : (q.putRank j).rank<(q.putRank j).pCount := hj
-  rw [advance,if_neg ht',if_neg hs',if_pos hl]
+  rw [advance,ite_eq_right ht',ite_eq_right hs',ite_eq_left hl]
   rfl
 
 theorem pick_shared {q : Cursor} {a b j : Nat} (P : Product) (ht : 0<q.t) (hs : 0<q.s)
@@ -88,7 +92,7 @@ theorem pick_shared {q : Cursor} {a b j : Nat} (P : Product) (ht : 0<q.t) (hs : 
   have ht' : (q.putRank r).t≠0 := Nat.ne_of_gt ht
   have hs' : (q.putRank r).s≠0 := Nat.ne_of_gt hs
   have hl : ¬ (q.putRank r).rank<(q.putRank r).pCount := Nat.not_lt.mpr (Nat.le_add_right ..)
-  rw [advance,if_neg ht',if_neg hs',if_neg hl]
+  rw [advance,ite_eq_right ht',ite_eq_right hs',ite_eq_right hl]
   have h1 : (3*a+b)/3=a := by rw [Nat.mul_comm]; exact pair_fst hb _
   have h2 : (3*a+b)%3=b := by rw [Nat.mul_comm]; exact pair_snd hb _
   have hw : (r-q.pCount)/q.sCount=3*a+b := by

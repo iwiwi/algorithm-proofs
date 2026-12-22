@@ -1,4 +1,8 @@
-import RangeMode.RunChoose
+module
+
+public import RangeMode.RunChoose
+
+@[expose] public section
 
 /-! Verification of the floor-difference potential. The value lists
 are for proof only. The builder evaluates the floor expressions. -/

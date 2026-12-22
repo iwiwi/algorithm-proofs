@@ -1,4 +1,8 @@
-import RangeMode.AgScanMask
+module
+
+public import RangeMode.AgScanMask
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

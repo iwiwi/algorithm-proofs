@@ -1,5 +1,9 @@
-import RangeMode.ConcreteOrder
-import RangeMode.MachineRepeat
+module
+
+public import RangeMode.ConcreteOrder
+public import RangeMode.MachineRepeat
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -13,7 +17,7 @@ theorem Seg.snoc {b xs m} (h : Seg b xs m) (x : Nat) :
     Seg b (xs++[x]) (put m (b+xs.length) x) := by
   intro i hi
   by_cases hx : i < xs.length
-  · rw [List.getElem_append_left hx,put,if_neg (by omega),h i hx]
+  · rw [List.getElem_append_left hx,put,ite_eq_right (by omega),h i hx]
   · have he : i = xs.length := by simp at hi; omega
     subst i
     rw [List.getElem_append_right (Nat.le_refl _)]
@@ -34,7 +38,7 @@ theorem Raw.keep {A m n v} (h : Raw A m) (hk : Keep n m v) (he : A.length ≤ n)
 theorem Seg.after {b xs m j x} (h : Seg b xs m) (hj : j < b) :
     Seg b xs (put m j x) := by
   intro i hi
-  rw [put,if_neg (by omega)]
+  rw [put,ite_eq_right (by omega)]
   exact h i hi
 
 /-- Source positions while sorting. -/

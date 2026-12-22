@@ -35,13 +35,13 @@ theorem span_ok (h : Heap τ) (x y : Point τ) (n : Nat) (p : Ptr τ) :
       split
       next a =>
         enter_step
-        simp only [dispatch,op_span,e,a,if_true]
+        simp only [dispatch,op_span,e,a,ite_true]
         exact jump (ih l) (by arith_step) (Nat.le_refl _)
       next a =>
         split
         next b =>
           enter_step
-          simp only [dispatch,op_span,e,if_neg a,b,if_true]
+          simp only [dispatch,op_span,e,ite_eq_right a,b,ite_true]
           refine invoke (suffix_ok ..) ?_ (by arith_step) (by arith_step)
           rw [resume,k_suffix]
           refine invoke (prefixPart_ok ..) ?_ (by arith_step) (by arith_step)
@@ -49,7 +49,7 @@ theorem span_ok (h : Heap τ) (x y : Point τ) (n : Nat) (p : Ptr τ) :
           stop_step
         next b =>
           enter_step
-          simp only [dispatch,op_span,e,if_neg a,if_neg b]
+          simp only [dispatch,op_span,e,ite_eq_right a,ite_eq_right b]
           exact jump (ih r) (by arith_step) (Nat.le_refl _)
 
 theorem pair_ok (h : Heap τ) (p q : Ptr τ) (x : Point τ) :

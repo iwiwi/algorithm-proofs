@@ -1,4 +1,8 @@
-import RangeMode.AgDirectory
+module
+
+public import RangeMode.AgDirectory
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Rule Digits
@@ -35,6 +39,6 @@ def negate (negative : Bool) (x : Int) := if negative then -x else x
 theorem negate_fork (neg : Bool) (p : Int) (v : Nat → Nat → Int) :
     negate (!neg) p + six (fun a b => negate neg (v a b)) = negate neg (six v-p) := by
   cases neg <;> simp only [six,negate,Bool.not_true,Bool.not_false,Bool.false_eq_true,
-    if_true,if_false] <;> omega
+    ite_true,ite_false] <;> omega
 
 end RangeMode.AG

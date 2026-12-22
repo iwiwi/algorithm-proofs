@@ -97,7 +97,7 @@ theorem scan_after {s : Pool} {x : Nat} (se : Ends x s) : scan s x = ⟨0, x⟩ 
   | cons j js ih =>
     have h := se j (by simp)
     have := j.pos
-    rw [scan, if_neg (show ¬x ≤ j.l by omega)]
+    rw [scan, ite_eq_right (show ¬x ≤ j.l by omega)]
     exact ih (fun i hi => se i (List.mem_cons_of_mem _ hi))
 
 theorem scan_upper {s : Pool} (ord : Sorted s) (x : Nat) {xs : Pool}
@@ -156,9 +156,9 @@ theorem scan_band {s : Pool} {b : Nat} (ord : Sorted s) (lo : Starts b s)
     have tl : Starts b js := fun i hi => lo i (List.mem_cons_of_mem _ hi)
     simp only [scan]
     by_cases hz : z ≤ j.l
-    · rw [if_pos hz, if_pos (Nat.le_trans xz hz)]
+    · rw [ite_eq_left hz, ite_eq_left (Nat.le_trans xz hz)]
       exact .inl ⟨rfl, Nat.le_refl _⟩
-    rw [if_neg hz]
+    rw [ite_eq_right hz]
     split
     · have alt := ih st (show Starts j.r js from fj) (Nat.le_trans zb bj) (Nat.le_refl _)
       simp only [Band, Out.add] at *

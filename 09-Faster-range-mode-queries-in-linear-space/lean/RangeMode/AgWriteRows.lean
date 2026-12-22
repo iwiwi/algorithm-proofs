@@ -1,4 +1,8 @@
-import RangeMode.AgWriteEach
+module
+
+public import RangeMode.AgWriteEach
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -38,7 +42,7 @@ theorem Zone.start (p : Zone e l h d z) :
 theorem Zone.started (p : Zone e l h d z) :
     Zone (e.replace (fun i => put (e.m i) (h i) 0)) l h d z :=
   p.safe (fun i => EqTo.after (p.frozen i) _ _)
-    (fun i _ _ => if_neg (by have := p.before i; omega))
+    (fun i _ _ => ite_eq_right (by have := p.before i; omega))
 
 def Pieces (e : Env I) (n : I → Nat) (w : I → Tape) (v : I → Nat → Mem)
     (τ : I → Tape) (s : I → Nat) :=

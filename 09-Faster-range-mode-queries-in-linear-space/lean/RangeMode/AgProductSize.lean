@@ -1,4 +1,8 @@
-import RangeMode.AgLeafPlan
+module
+
+public import RangeMode.AgLeafPlan
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Rule Bulk Packet

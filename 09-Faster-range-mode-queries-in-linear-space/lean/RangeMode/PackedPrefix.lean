@@ -1,4 +1,8 @@
-import RangeMode.PackedWord
+module
+
+public import RangeMode.PackedWord
+
+@[expose] public section
 
 /-! Random access to an individual exact prefix count and to a packed
 word of bounded increments at the same endpoint. -/

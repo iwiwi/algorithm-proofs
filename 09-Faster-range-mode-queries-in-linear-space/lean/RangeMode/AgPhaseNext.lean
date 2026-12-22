@@ -1,4 +1,8 @@
-import RangeMode.AgPairBuild
+module
+
+public import RangeMode.AgPairBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -35,7 +39,7 @@ theorem PoolValues.shortTest (h : PoolValues e a p) (u : Picks e a p (fun i => (
     (((h.lit 8 (by decide)).mul h.dsize (h.broad ?_)).eval _)).mono ?_
   · intro i; rw [Nat.pow_two]; exact Nat.mul_le_mul
       (Nat.le_trans (w_Z _) (ZN _)) (Nat.le_trans (weight_length ..) (hd i))
-  · intro i; dsimp; have := hd i; omega
+  · intro i; have := hd i; omega
   intro i; exact scale_by _ (h.depth i) (Nat.le_refl _)
 
 theorem PhaseData.dropTest (h : PhaseData e a p) (u : Picks e a p (fun i => (a i).w))
@@ -59,7 +63,7 @@ theorem PhaseData.next (h : PhaseData e a p) :
   intro J g f hf hc
   have z := h.pull hf
   have hm := hc.resize (m:=fun i => (a (f i)).w*recordSize (p (f i)))
-    (fun i => by dsimp; rw [z.size_eq]; rfl)
+    (fun i => by rw [z.size_eq]; rfl)
   have u : Picks g (fun i => a (f i)) (fun i => p (f i)) (fun i => (a (f i)).w) :=
     ⟨z.toPoolShape,hm.rows z.room z.w z.length⟩
   apply z.printPairs 10

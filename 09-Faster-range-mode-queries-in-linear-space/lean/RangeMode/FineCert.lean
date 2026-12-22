@@ -1,4 +1,8 @@
-import RangeMode.ConcreteResult
+module
+
+public import RangeMode.ConcreteResult
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -44,7 +48,7 @@ theorem advance (h : Filled A s p B j m) (hj : j<A.length)
   subst f
   rw [h₂ hf]
   refine ⟨rfl,by omega,?_,hs⟩
-  rw [freq_step hs hj,if_pos rfl]; omega
+  rw [freq_step hs hj,ite_eq_left rfl]; omega
 
 def addr (n B i : Nat) := 6*n+i*B*3
 

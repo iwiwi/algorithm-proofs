@@ -1,4 +1,8 @@
-import RangeMode.Reversal
+module
+
+public import RangeMode.Reversal
+
+@[expose] public section
 
 namespace RangeMode.Patch
 open Probe

@@ -1,4 +1,8 @@
-import RangeMode.FineBuild
+module
+
+public import RangeMode.FineBuild
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -22,7 +26,7 @@ theorem probe (hr : Ready A s p B m) (hm : Positions.Correct A (occ A.length m))
   have ht := hr.last
   have hx := peak_mono A s hl
   by_cases he : peak A s A.length≤f
-  · exact ⟨r,Keep.self _ _,h14,by rw [if_neg (by omega)],
+  · exact ⟨r,Keep.self _ _,h14,by rw [ite_eq_right (by omega)],
       (takeYes (by unfold cap; msimp <;> omega) .skip).le (by decide)⟩
   have hp := hr.filled f hf (by omega)
   have h₁ : LTtest (cap A.length) r m (R 14) (W (R 7+K 2*R 6)) := by
@@ -63,7 +67,7 @@ theorem seek_spec (hr : Ready A s p B m) (hm : Positions.Correct A (occ A.length
     obtain ⟨u,ku,hu,hy,eu⟩ := probe hr hm hb hl hf ((k.eq 6).trans h6)
       ((k.eq 7).trans h7) ((k.eq 11).trans h11) e
     refine ⟨put u 14 (f+1),⟨(k.chain ku).edit _ _,by simp [put],?_⟩,eu.seq (assign ?_)⟩
-    · simp only [put,show (13:Nat)≠14 by decide,show (12:Nat)≠14 by decide,if_false]
+    · simp only [put,show (13:Nat)≠14 by decide,show (12:Nat)≠14 by decide,ite_false]
       split at hy
       · exact ⟨by omega,by omega⟩
       rw [hy]; exact ⟨by omega,hs⟩

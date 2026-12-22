@@ -36,7 +36,7 @@ theorem sparse_bound (reg : Regular (scan p) B) (h : Closed B p f G u) :
   by_cases yes : Retention.high p
   · have t := sparse_runs reg hz (within _ B) (alternate _ _) (separated _ _)
     rw [starts,List.length_cons] at t
-    rw [cuts_agree eq,outputs,if_pos yes]
+    rw [cuts_agree eq,outputs,ite_eq_left yes]
     omega
   · have none (i : Nat) (le : i ≤ B) : u.mark i = Option.none := by
       have ok := good.mark i le
@@ -96,7 +96,7 @@ theorem deletion_bill {ks ts : List Nat} {before now : Transition}
   have := hn.jump_le
   have := ho.jump_le
   have := ho.across_le y
-  simp only at h₁ h₂ h₃
+  try simp only at h₁ h₂ h₃
   unfold deleteCuts
   omega
 
@@ -107,7 +107,7 @@ theorem build_bill (hl : Regular g B) (hn : Regular (scan p) B) :
   have h₂ := Score.union (Jump (scan p)) (tallCut (scan p) (imageOf p A)) (Nat.zero_le B)
   have := hl.jump_le
   have := hn.jump_le
-  simp only at h₁
+  try simp only at h₁
   unfold freshCuts Phi
   omega
 

@@ -18,18 +18,6 @@ namespace Census
 
 variable {x y : View τ} {n d : Nat}
 
-/-- The new spatial record, if any, points only to old subtrees. -/
-def linked (ts : List (Tree τ)) : Tree τ → Prop
-  | .empty => False
-  | .node _ _ l r => spatial l ++ spatial r ⊆ ts
-
-/-- A slot transition has a common part with unchanged denotations,
-and at most one new or rewritten head. We count a reservation for
-the parent as a head until the corresponding child returns. -/
-def Rewrite (xs ys : List (Row τ)) (k : Nat) :=
-  ∃ rest old fresh, xs.Perm (old ++ rest) ∧ ys.Perm (fresh ++ rest) ∧
-    fresh.length + k ≤ 1
-
 theorem Rewrite.hold {xs ys : List (Row τ)} (h : Rewrite xs ys n) (zs : List (Row τ)) :
     Rewrite (xs++zs) (ys++zs) n := by
   obtain ⟨r,a,b,x,y,k⟩ := h
@@ -37,7 +25,7 @@ theorem Rewrite.hold {xs ys : List (Row τ)} (h : Rewrite xs ys n) (zs : List (R
       by rw [← List.append_assoc]; exact y.append_right _,k⟩
 
 theorem unchanged {xs ys : List (Row τ)} (h : xs.Perm ys) (p : n ≤ 1) :
-    Rewrite xs ys n := ⟨ys,[],[],h,List.Perm.refl _,by simpa using p⟩
+    Rewrite xs ys n := ⟨ys,[],[],h,List.Perm.refl _,by simpa using! p⟩
 
 /-- No access to a new host record without a matching allocation or
 the rewriting of one trie head. This is a relation on actual roots. -/
@@ -72,7 +60,7 @@ theorem Move.hold (h : Move x y n) (a : View τ) :
 theorem Held.next (h : Held x n) (m : Move x y d) : Held y (n+d) := by
   obtain ⟨a,v,seen,c⟩ := h
   obtain ⟨l,z,_,p,b,_⟩ := m
-  refine ⟨by simpa using l [] (by simpa using a),z++v,?_,?_⟩
+  refine ⟨by simpa using! l [] (by simpa using! a),z++v,?_,?_⟩
   · exact fun _ k => (List.mem_append.mp (p k)).elim
       (fun e => List.mem_append.mpr (.inl e)) (fun e => List.mem_append.mpr (.inr (seen e)))
   · rw [List.length_append]; omega

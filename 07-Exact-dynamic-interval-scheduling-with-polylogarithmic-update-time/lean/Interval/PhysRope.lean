@@ -11,33 +11,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-/-- A bounded, single-cell view. In particular its children are
-addresses or literals, never recursively unfolded values. -/
-inductive Branch (τ : Domain) where
-  | run (v : Tag τ)
-  | node (ht : Nat) (edge sample : Tag τ) (k : Point τ) (l r : Ptr τ)
-
-def peek (h : Heap τ) : Ptr τ → Branch τ
-  | .flat v => .run v
-  | .addr i =>
-    match h[i]? with
-    | some ⟨.rope ht e s k,q⟩ => .node ht e s k q.a q.b
-    | _ => .run none
-  | _ => .run none
-
-def ht (h : Heap τ) (p : Ptr τ) : Nat :=
-  match peek h p with
-  | .run _ => 0
-  | .node n .. => n
-
-def edge (h : Heap τ) (p : Ptr τ) : Tag τ :=
-  match peek h p with
-  | .run v | .node _ v .. => v
-
-def sample (h : Heap τ) (p : Ptr τ) : Tag τ :=
-  match peek h p with
-  | .run v | .node _ _ v .. => v
-
 variable {B d k : Nat} {h : Heap τ} {p q : Ptr τ} {l r t : Rope τ}
 
 theorem ht_eq (a : NamesR h p t) : ht h p = t.height := by
@@ -80,10 +53,6 @@ theorem Wrote.le {z : Op τ (Ptr τ)} {i j : Nat} (a : Wrote B d h z t i) (n : i
 theorem Wrote.pre {g : Heap τ} {z : Op τ (Ptr τ)} {i j r : Nat}
     (a : Wrote B d g z t j) (grows : Grows B h g i) (n : i+j ≤ r) :
     Wrote B d h z t r := ⟨(grows.add a.grow).le n,a.root,a.page⟩
-
-def fork (h : Heap τ) (x : Point τ) (p q : Ptr τ) :=
-  push h (.rope (max (ht h p) (ht h q)+1) (edge h q)
-    (Rope.pick (sample h p) (sample h q)) x) {a:=p,b:=q}
 
 theorem fork_ok (ok : Clean B h) (le : d ≤ B) {x : Point τ} (key : Side x)
     (a : NamesR h p l) (b : NamesR h q r)

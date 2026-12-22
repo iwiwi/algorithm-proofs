@@ -1,5 +1,9 @@
-import RangeMode.Boolean
-import RangeMode.Totals
+module
+
+public import RangeMode.Boolean
+public import RangeMode.Totals
+
+@[expose] public section
 
 /-! A memory produced by independent components with unrestricted
 adaptive access to whole blocks. Components may be combined by any
@@ -51,7 +55,7 @@ theorem owner_local {a b : Nat} {D E : Data}
     · simp [owns,h]
     by_cases g : i = b
     · simp [owns,g]
-    rw [owns,owns,if_neg h,if_neg h,if_neg g,if_neg g,he i h g,ih]
+    rw [owns,owns,ite_eq_right h,ite_eq_right h,ite_eq_right g,ite_eq_right g,he i h g,ih]
 
 theorem path_local {b : Nat} {D E : Data} (he : Away b D E) (T : Component) :
     b ∈ T.path D ↔ b ∈ T.path E := by
@@ -85,7 +89,7 @@ theorem owns_in {a b : Nat} {D : Data} {T : Component} (ho : T.owns a b D = true
     by_cases h : a = i
     · exact Or.inl h
     right
-    rw [owns,if_neg (Ne.symm h)] at ho
+    rw [owns,ite_eq_right (Ne.symm h)] at ho
     split at ho
     · contradiction
     · exact ih _ ho
@@ -101,7 +105,7 @@ theorem both {a b : Nat} {D : Data} {T : Component}
     · left; simp [owns,h]
     by_cases g : i = b
     · right; simp [owns,g]
-    rw [owns,owns,if_neg h,if_neg h,if_neg g,if_neg g]
+    rw [owns,owns,ite_eq_right h,ite_eq_right h,ite_eq_right g,ite_eq_right g]
     simp only [path,List.mem_cons,Ne.symm h,Ne.symm g,false_or] at ha hb
     exact ih _ ha hb
 
@@ -114,7 +118,7 @@ theorem left_if_only {a b : Nat} {D : Data} {T : Component}
     · simp [owns,h]
     rw [path,List.mem_cons] at ha hb
     have g : i ≠ b := fun he => hb (Or.inl he.symm)
-    rw [owns,if_neg h,if_neg g]
+    rw [owns,ite_eq_right h,ite_eq_right g]
     exact ih _ (ha.resolve_left (Ne.symm h)) (fun he => hb (Or.inr he))
 
 end Component
@@ -161,11 +165,11 @@ theorem splice {ps : Parts} {a b : Nat} {D : Data} {x y u v : Nat}
   cases he : T.owns a b D with
   | true =>
     have ho := (one_side hX ht).1 ((fixed_owner T _ _ _ _ _).symm.trans he)
-    simp only [if_true]
+    simp only [ite_true]
     symm; exact Component.value_local (by intro k g; simp [plant,edit,g]) ho
   | false =>
     have ho := (one_side hY ht).2 ((fixed_owner T _ _ _ _ _).symm.trans he)
-    simp only [Bool.false_eq_true,if_false]
+    simp only [Bool.false_eq_true,ite_false]
     symm; exact Component.value_local (by intro k g; simp [plant,edit,g]) ho
 
 end RangeMode.Mix

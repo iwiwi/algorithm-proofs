@@ -1,4 +1,8 @@
-import RangeMode.AgPatchTest
+module
+
+public import RangeMode.AgPatchTest
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -53,7 +57,7 @@ theorem Directed.patchCodes (h : Directed e a A z r)
     exact (h.pull hf).patch (hl.pull hf) (fun _ => hu _) (hx.pull hf) (fun _ => hi _) hk
   · intro i
     exact Nat.le_trans (scale_by _ (Nat.le_refl _) (Nat.le_refl _)) (edge_mono _ (by decide))
-  · intro i; dsimp; have := dW (a i); have := (a i).QW; have := Wp (a i); omega
+  · intro i; have := dW (a i); have := (a i).QW; have := Wp (a i); omega
   intro J g f hf hb
   exact ((h.pull hf).codes hb).mono (fun _ => list_edge _)
 

@@ -1,4 +1,8 @@
-import RangeMode.AgCentered
+module
+
+public import RangeMode.AgCentered
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -11,7 +15,7 @@ theorem past_put (v : Tape) (j k : Nat) :
     (if k=j then v j else past v j k)=past v (j+1) k := by
   by_cases h : k=j
   · subst k; simp [past]
-  rw [if_neg h]; unfold past
+  rw [ite_eq_right h]; unfold past
   simp only [show k<j+1 ↔ k<j from by omega]
 
 theorem history_rate {n t : Nat} (hn : n≤t) :
@@ -43,7 +47,7 @@ theorem Writes.history (hn : Know e n) (ht : ∀ i, n i≤t i)
       constructor
       intro K l u k hu hk hl
       apply ((hc.pull hu).at hk (fun i => Nat.lt_trans (hl i) (hi _))).congr
-      intro i; rw [past,if_pos (hl i)]
+      intro i; rw [past,ite_eq_left (hl i)]
     apply Writes.pin (run hf hj hi hp)
     intro K l u hu hv
     apply (Writes.constant (r:=fun i => past (v (f (u i))) (j (u i)+1))
@@ -52,6 +56,6 @@ theorem Writes.history (hn : Know e n) (ht : ∀ i, n i≤t i)
     intro L r w k hw hk hl
     have hx := (hc.pull (hu.trans hw)).at hk hl
     exact (hk.eqIf (hj.pull (hu.trans hw)) (hv.pull hw) hx).congr (fun _ => past_put ..)
-  intro i k hk; simp only [past,if_pos hk]
+  intro i k hk; simp only [past,ite_eq_left hk]
 
 end RangeMode.AG

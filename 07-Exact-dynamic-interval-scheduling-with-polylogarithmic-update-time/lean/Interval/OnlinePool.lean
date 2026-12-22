@@ -16,30 +16,13 @@ set_option Elab.async false
 
 namespace Online
 
-/-- Pool representation. Only two words are needed at the root.
-There is no scan or initialization of unused positions. -/
-structure PoolState where
-  top : Nat
-  free : List Nat
-
-def issue (p : PoolState) : Nat × PoolState :=
-  match p.free with
-  | [] => (p.top,⟨p.top+1,[]⟩)
-  | k::ks => (k,⟨p.top,ks⟩)
-
-def release (p : PoolState) (i : Nat) : PoolState := ⟨p.top,i::p.free⟩
-
-structure PoolOk (n : Nat) (p : PoolState) (live : List Nat) : Prop where
-  high : p.top ≤ n
-  cover : (p.free ++ live).Perm (List.range p.top)
-
 variable {n i : Nat} {p : PoolState} {xs ys : List Nat}
 
 theorem vacant (n : Nat) : PoolOk n ⟨0,[]⟩ [] :=
   ⟨Nat.zero_le _,List.Perm.refl _⟩
 
 theorem PoolOk.length (ok : PoolOk n p xs) : p.free.length + xs.length = p.top := by
-  simpa only [List.length_append,List.length_range] using ok.cover.length_eq
+  simpa only [List.length_append,List.length_range] using! ok.cover.length_eq
 
 theorem PoolOk.live (ok : PoolOk n p xs) : xs.Nodup ∧ xs.length ≤ n ∧ ∀ k ∈ xs, k < n := by
   have cover := ok.cover

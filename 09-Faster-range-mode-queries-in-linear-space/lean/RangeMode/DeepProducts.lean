@@ -1,4 +1,8 @@
-import RangeMode.DeepTypes
+module
+
+public import RangeMode.DeepTypes
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -95,7 +99,7 @@ theorem eligible {b : Frame} {u : Source} {mem : Mem} {i j c m k a : Nat}
       (one_term hk (fun k => bit (b.validKey u i j m c a k)))
   have hb : v < b.num := hv
   specialize hh a ha
-  rw [score_eq hf hi hj hp hm hmem ha,if_pos hs,
+  rw [score_eq hf hi hj hp hm hmem ha,ite_eq_left hs,
       score_eq hf hi hj hp hm hmem hv] at hh
   split at hh
   · rename_i hn

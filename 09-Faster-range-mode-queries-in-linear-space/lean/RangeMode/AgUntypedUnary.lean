@@ -1,4 +1,8 @@
-import RangeMode.AgMenuWrite
+module
+
+public import RangeMode.AgMenuWrite
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -14,7 +18,6 @@ theorem rank_general (he : Room e) (hs : Know e s) (hn : Know e n)
   apply (sweep (a:=fun i => rank (s i) (v i)) (t:=fun _ => 0) he hn (Know.zero _) _).mono
     (fun i => by simp [steps])
   intro J g f j hf hj hi hk
-  dsimp only at hk ⊢
   apply Know.casesLE hk (hs.pull hf)
   · let P := fun i => rank (s (f i)) (v (f i)) (j i)≤s (f i)
     have hh := hf.trans (g.on_refines (Subtype.val (p:=P)))
@@ -29,7 +32,7 @@ theorem rank_general (he : Room e) (hs : Know e s) (hn : Know e n)
     rw [rank]; simp only [show rank _ _ _≤_ from i.property,true_and]
     split <;> split <;> first | rfl | omega
   apply (hk.cut _).congr
-  intro i; rw [rank]; simp only [Nat.not_le_of_lt i.property,false_and,if_false]
+  intro i; rw [rank]; simp only [Nat.not_le_of_lt i.property,false_and,ite_false]
 
 theorem chunk_general (he : Room e) (hs : Know e s) (hw : Know e w)
     (hx : Word e (fun i => 2*s i+1)) (hb : Word e (fun i => 2^w i)) (hl : Word e w)

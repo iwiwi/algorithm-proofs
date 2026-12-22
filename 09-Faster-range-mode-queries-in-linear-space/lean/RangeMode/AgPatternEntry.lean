@@ -1,4 +1,8 @@
-import RangeMode.AgThreshold
+module
+
+public import RangeMode.AgThreshold
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

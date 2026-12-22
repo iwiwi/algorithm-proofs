@@ -21,16 +21,6 @@ variable [LT K] [DecidableLT K] {cpu : CPU K}
 
 variable {s s' : Stage K} {mode : Frame K}
 
-/-- Append one all-zero pair to a fresh bank. -/
-def Blank.grow (P : Blank K) : Blank K :=
-  ⟨⟨P.mem.cells.push nullCell,0,Nat.zero_le _⟩,by
-    simp only [Buffer.view,Region.fresh,Heap.mk.injEq,true_and]
-    funext j
-    simp only [Buffer.read,Array.getElem?_push]
-    split
-    · rfl
-    · exact congrArg (fun h => h.read j) P.empty⟩
-
 theorem Blank.grow_allocate (i : Nat) :
     (Blank.allocate (K:=K) i).grow=Blank.allocate (i+1) := by
   simp only [grow,allocate,Buffer.zero,Array.replicate_succ]

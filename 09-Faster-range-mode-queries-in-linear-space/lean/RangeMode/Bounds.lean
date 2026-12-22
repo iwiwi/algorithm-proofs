@@ -1,4 +1,8 @@
-import RangeMode.Layout
+module
+
+public import RangeMode.Layout
+
+@[expose] public section
 
 /-! Weighted recurrences for online query time and permanent storage.
 All inequalities are finite, over natural numbers. -/

@@ -180,4 +180,12 @@ open Interval Interval.Live
 #check Engine.Census.serve
 #check Engine.Census.resident
 
+#print Engine.WordLimits
+#print Engine.ReplyFits
+#print Engine.Accounted
+#print Engine.Audit
+#check Engine.fromTable
+#check Scheduling.fromCall
+#check Scheduling.fromHistory
+#check Scheduling.openingBound
 #check Scheduling.checked

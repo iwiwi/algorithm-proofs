@@ -1,4 +1,8 @@
-import RangeMode.AgBlock
+module
+
+public import RangeMode.AgBlock
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -10,13 +14,13 @@ theorem test_yes (h : r i ≤ r j) (src : p[pc]? = some (.branchLE i j dest)) :
     Trace a p ⟨pc,r,m⟩ ⟨dest,r,m⟩ 1 := by
   have ht : Trace a p ⟨pc,r,m⟩ (exec a.w ⟨pc,r,m⟩ (.branchLE i j dest)) 1 :=
     Trace.step src trivial (EqTo.refl _ _)
-  rwa [exec,if_pos h] at ht
+  rwa [exec,ite_eq_left h] at ht
 
 theorem test_no (h : r j < r i) (src : p[pc]? = some (.branchLE i j dest)) :
     Trace a p ⟨pc,r,m⟩ ⟨pc+1,r,m⟩ 1 := by
   have ht : Trace a p ⟨pc,r,m⟩ (exec a.w ⟨pc,r,m⟩ (.branchLE i j dest)) 1 :=
     Trace.step src trivial (EqTo.refl _ _)
-  rwa [exec,if_neg (Nat.not_le.mpr h)] at ht
+  rwa [exec,ite_eq_right (Nat.not_le.mpr h)] at ht
 
 theorem Goes.yes (h : r i ≤ r j) (g : Goes a b r m x y t) :
     Goes a (Block.branch i j b c) r m x y (1+t) := by

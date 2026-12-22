@@ -11,7 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 MODULES = ROOT / "DynamicLIS"
-SOURCES = sorted(MODULES.rglob("*.lean")) + [ROOT / "DynamicLIS.lean"]
+SOURCES = sorted(MODULES.rglob("*.lean")) + [ROOT / "DynamicLIS.lean", ROOT / "Solution.lean"]
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -61,7 +61,32 @@ def reports(s, names):
         raise ValueError("unexpected axioms " + str(used - ALLOWED))
 
 
+def statement():
+    # Check the separate statement file as text. Comparator independently
+    # compares the elaborated types, dependencies and proof closure.
+    c = (ROOT / "Challenge.lean").read_text()
+    if len(c.splitlines()) > 1000 or len(c.encode()) > 100 * 1024:
+        raise ValueError("Challenge size")
+    if not c.startswith("module\n\npublic import Std\n"):
+        raise ValueError("Challenge header")
+    prefix = "/-- The reported number"
+    boundary = "/-- One layout and one constant"
+    body = c[c.index(prefix):c.index(boundary)]
+    model = (MODULES / "Model.lean").read_text()
+    if model[model.index(prefix):model.rindex("end RAM")] != body:
+        raise ValueError("numeric definitions differ")
+    sol = (ROOT / "Solution.lean").read_text()
+    ty = c[c.index(boundary):c.index("\n  sorry\n")]
+    if sol[sol.index(boundary):sol.rindex(" := by")+6] != ty:
+        raise ValueError("statement differs")
+    tokens = re.findall(r"\b(?:sorry|admit|axiom|unsafe|opaque|native_decide|sorryAx)\b", c)
+    if tokens != ["sorry"]:
+        raise ValueError("unexpected statement holes")
+    print("PASS independent statement source and shared numeric definitions")
+
+
 def main():
+    statement()
     out = ROOT / ".lake" / "reports"
     out.mkdir(parents=True, exist_ok=True)
     names, inventory = declarations(SOURCES)
@@ -71,11 +96,11 @@ def main():
         raise ValueError("missing main theorem")
     (out/"inventory.txt").write_text("\n".join(inventory)+"\n")
     ax = out/"Axioms.lean"
-    ax.write_text("module\n\nimport DynamicLIS\n\n" +
+    ax.write_text("module\n\nimport DynamicLIS\nimport Solution\n\n" +
                   "".join(f"#print axioms {name}\n" for name,_ in names))
     for path in (ROOT/"Audit.lean", ax):
         selected = re.findall(r"^#print axioms (\S+)", path.read_text(), re.M)
-        if key not in selected:
+        if key not in selected or "DynamicLIS.Square.RAM.uniform_dynamic_lis" not in selected:
             raise ValueError("missing theorem check")
         log = out / (path.stem + ".txt")
         result = subprocess.run(["lake","env","lean","-DwarningAsError=true",

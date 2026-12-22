@@ -1,4 +1,8 @@
-import RangeMode.MachineProgram
+module
+
+public import RangeMode.MachineProgram
+
+@[expose] public section
 
 namespace RangeMode.Machine
 open RAM
@@ -62,7 +66,7 @@ theorem Keep.chain {r u v j k} (h : Keep j r u) (g : Keep k u v) (hk : j ≤ k :
 theorem Keep.edit {r u j} (h : Keep j r u) (k x : Nat) (hk : j ≤ k := by decide) :
     Keep j r (put u k x) := by
   intro i hi
-  rw [put, if_neg (show i ≠ k by omega), h i hi]
+  rw [put, ite_eq_right (show i ≠ k by omega), h i hi]
 
 theorem Keep.eq {r u j} (h : Keep j r u) (i : Nat) (hi : i < j := by decide) :
     u i = r i := h i hi

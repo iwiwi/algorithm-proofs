@@ -1,5 +1,9 @@
-import RangeMode.RunInterp
-import RangeMode.Digits
+module
+
+public import RangeMode.RunInterp
+public import RangeMode.Digits
+
+@[expose] public section
 
 /-! Tensor powers of the small interpolation rule. Digits of the
 *sum* need not be normalized. The final weight receives the actual

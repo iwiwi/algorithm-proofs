@@ -1,4 +1,8 @@
-import RangeMode.Bucket
+module
+
+public import RangeMode.Bucket
+
+@[expose] public section
 
 /-! Reduction to entry queries in ordinary integer products. Both input
 matrices are indexed with the outer dimension first. -/

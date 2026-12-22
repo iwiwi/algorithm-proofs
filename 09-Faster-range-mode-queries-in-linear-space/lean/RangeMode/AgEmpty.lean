@@ -1,4 +1,8 @@
-import RangeMode.AgCapped
+module
+
+public import RangeMode.AgCapped
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -9,7 +13,7 @@ theorem const_rank (t : Nat) {j : Nat} (hj : j≤2*t) : rank t (fun _ => t) j=j-
   induction j with
   | zero => simp [rank]
   | succ j ih =>
-    rw [rank,ih (by omega)]; split <;> omega
+    rw [rank,ih (by omega)]; dsimp only; split <;> omega
 
 theorem ones_chunk (t k j : Nat) (hj : t≤j) (hk : j+k≤2*t) :
     chunk t (fun _ => t) k j=2^k-1 := by

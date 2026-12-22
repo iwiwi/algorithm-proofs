@@ -1,4 +1,8 @@
-import RangeMode.Spec
+module
+
+public import RangeMode.Spec
+
+@[expose] public section
 
 /-!
 The cost attached to a computation counts sequential word operations.

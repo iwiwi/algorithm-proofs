@@ -1,4 +1,8 @@
-import RangeMode.BandSpeed
+module
+
+public import RangeMode.BandSpeed
+
+@[expose] public section
 
 namespace RangeMode.Band
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep
@@ -8,7 +12,7 @@ set_option exponentiation.threshold 1024
 
 theorem enough (a : Params) {i : Nat} (hi : i < a.u) :
     8*(a.common.Q*a.common.B) ≤ (a.level i).D*(a.level i).F := by
-  rw [a.covered,a.level_freq (Nat.le_of_lt hi),level,dif_pos hi,← a.peak]
+  rw [a.covered,a.level_freq (Nat.le_of_lt hi),level,dite_eq_left hi,← a.peak]
   have hh : a.freq 0=a.V*a.t^2 := by simpa using a.freq_eq (Nat.zero_le _)
   rw [hh,← a.freq_eq (Nat.le_of_lt hi)]
   change 8*(a.w^2*a.slab*(a.freq i*2^(2*i))) ≤ a.w^2*a.blockWidth i*a.freq i
@@ -16,7 +20,7 @@ theorem enough (a : Params) {i : Nat} (hi : i < a.u) :
 
 theorem start (a : Params) : (a.level 0).p.u = a.t := by
   by_cases h : 0 < a.u
-  · rw [level,dif_pos h]
+  · rw [level,dite_eq_left h]
     change 2^(a.r-0)=a.t; rw [Nat.sub_zero,a.eq]
   rw [show 0=a.u by omega,a.last_eq]
   change a.stride a.u=a.t

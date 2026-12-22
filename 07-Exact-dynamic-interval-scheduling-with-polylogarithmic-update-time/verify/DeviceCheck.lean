@@ -139,7 +139,7 @@ def main : IO Unit := do
   repeat
     let line ← src.getLine
     if line.isEmpty then break
-    let args := (line.trim.splitOn " ").filter (· != "")
+    let args := (line.trimAscii.toString.splitOn " ").filter (· != "")
     if !args.isEmpty then
       let (w,a) ← handleLine state args
       let (r,extra) ← replay w a

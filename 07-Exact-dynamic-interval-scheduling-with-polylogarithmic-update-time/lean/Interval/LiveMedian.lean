@@ -8,10 +8,6 @@ namespace Interval.Live
 open Direct
 variable {τ : Domain}
 
-inductive Plan (τ : Domain) where
-  | page (cmd : Action τ)
-  | node (cut : Point τ) (l r : Plan τ)
-
 inductive Divides (X : Times τ) (p : Pool) (f : Fresh) (A : List Nat)
     (F M : Rope.Picture) : Nat → Nat → Nat → Plan τ → Prop where
   | page {a b : Nat} {cmd : Action τ}
@@ -28,13 +24,6 @@ variable {X : Times τ} {a b n fuel : Nat} {p : Pool} {f : Fresh} {A : List Nat}
 
 theorem Divides.pos (s : Divides X p f A F M a b n t) : 1 ≤ n ∧ a < b := by
   induction s <;> omega
-
-structure Median (τ : Domain) where
-  plan : Plan τ
-  rest : Commands τ
-  ticks : Nat
-
-def firstKey (xs : Commands τ) := (xs.head?.map Prod.fst).getD .bot
 
 def gather : Nat → Nat → Commands τ → Median τ
   | 0, _, xs => ⟨.page .clear,xs,1⟩
@@ -64,7 +53,7 @@ theorem Spans.median (s : Spans X p f A F M a b xs) (len : xs.length = n)
       cases s with
       | nil => contradiction
       | @cons a b c z cmd ys _ _ h act t =>
-        have eq : ys = [] := by simpa using len
+        have eq : ys = [] := by simpa using! len
         subst ys
         cases t
         exact ⟨.page h act,rfl,rfl⟩
@@ -77,7 +66,7 @@ theorem Spans.median (s : Spans X p f A F M a b xs) (len : xs.length = n)
     have ⟨ok,k⟩ := right.first (by omega) tail
     have ⟨lp,le,lc⟩ := ih left sl (by omega) (by omega) (r++tail)
     have ⟨rp,re,rc⟩ := ih right sr (by omega) (by omega) tail
-    rw [← eq,List.append_assoc,gather,if_neg one]
+    rw [← eq,List.append_assoc,gather,ite_eq_right one]
     dsimp only
     rw [le]
     refine ⟨?_,re,by omega⟩

@@ -38,11 +38,6 @@ def returned (s : Machine.State K) : Region K :=
   | .ret p => ⟨s.mem,p⟩
   | _ => ⟨s.mem,.num 0⟩
 
-def Region.asNat (R : Region K) : Nat :=
-  match R.root with
-  | .num k => k.toNat
-  | _ => 0
-
 def finalize (D : Store K) := Phase.done D D.report
 
 def promote (R S : Region K) (last : Bool) : Store K :=

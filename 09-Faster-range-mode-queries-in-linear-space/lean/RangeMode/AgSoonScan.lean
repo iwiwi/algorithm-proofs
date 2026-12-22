@@ -1,4 +1,8 @@
-import RangeMode.AgEarliestPath
+module
+
+public import RangeMode.AgEarliestPath
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -21,9 +25,9 @@ theorem Dataset.finishAt (p : Dataset e a A) (hf : Know e f)
       ord (A i) (j i)+f i≤(A i).count (Positions.key (A i) (j i)))))
     apply (hh.reach (hj.cut _) (fun _ => hi _) (ht.cut _)
       (fun i => by have := hpos i.val; omega) (fun i => i.property)).congr
-    intro i; rw [AG.finishAt,if_pos i.property]
+    intro i; rw [AG.finishAt,ite_eq_left i.property]
   apply ((p.n.add p.room.one (p.nat (fun i => link_small (p.link i)))).cut _).congr
-  intro i; rw [AG.finishAt,if_neg (Nat.not_le_of_lt i.property)]
+  intro i; rw [AG.finishAt,ite_eq_right (Nat.not_le_of_lt i.property)]
 
 def roundTime (a : Band.Params) := a.N*(a.L+1)
 
@@ -54,8 +58,8 @@ theorem Dataset.soon (p : Dataset e a A) (hf : Know e f)
   apply (ht.at hk hl).min
   apply Know.casesLE pp.n hu'
   · apply ((pp.n.add pp.room.one (pp.nat (fun i => link_small (pp.link i)))).cut _).congr
-    intro i; rw [if_neg (Nat.not_lt_of_le i.property)]
+    intro i; rw [ite_eq_right (Nat.not_lt_of_le i.property)]
   apply ((ht.pull (g.on_refines _)).at (hu'.cut _) (fun i => i.property)).congr
-  intro i; rw [if_pos i.property]
+  intro i; rw [ite_eq_left i.property]
 
 end RangeMode.AG

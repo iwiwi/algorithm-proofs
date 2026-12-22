@@ -12,11 +12,6 @@ variable {τ : Domain}
 
 namespace Engine
 
-def stamp (a : Op τ (Ptr τ)) (n : Nat) : Stamped τ (Ptr τ) := ⟨a.mem,a.value,n⟩
-
-def join (h : Heap τ) (k : Point τ) (p q : Ptr τ) : Req τ .rope :=
-  .meld h k (Phys.ht h p + Phys.ht h q + 1) p q
-
 def op_first (h : Heap τ) (n : Nat) (p : Ptr τ) (a : Nat) :
     Instr τ .first :=
   match n with

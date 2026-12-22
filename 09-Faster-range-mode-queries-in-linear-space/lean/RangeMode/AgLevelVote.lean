@@ -1,4 +1,8 @@
-import RangeMode.AgSeekEnds
+module
+
+public import RangeMode.AgSeekEnds
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -26,7 +30,7 @@ theorem QueryRange.levelVote (h : QueryRange e a A l x y)
   · let P i := (a i).u≤j i
     have hf := e.on_refines (Subtype.val : Subtype P → I)
     have he (i : Subtype P) : (a i.val).level (j i.val)=(a i.val).last.layer := by
-      rw [Band.Params.level,dif_neg (Nat.not_lt.mpr i.property)]
+      rw [Band.Params.level,dite_eq_right (Nat.not_lt.mpr i.property)]
     apply ((h.pull hf).rim (hm.pull (h.short hf)) (fun i => by
       have hh := ha i.val
       rw [he i] at hh
@@ -38,7 +42,7 @@ theorem QueryRange.levelVote (h : QueryRange e a A l x y)
   have hg := h.pull hf
   let z (i : Subtype P) := (a i.val).strip (j i.val) i.property
   have he (i : Subtype P) : (a i.val).level (j i.val)=(z i).layer := by
-    rw [Band.Params.level,dif_pos i.property]
+    rw [Band.Params.level,dite_eq_left i.property]
   have hc := hg.toQueryContext.catalog (hj.pull hs) (fun i => i.property)
   apply (hg.stripVote (z:=z) hc (hm.pull hs) (fun i => by
     have hh := ha i.val

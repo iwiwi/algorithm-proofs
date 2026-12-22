@@ -1,4 +1,8 @@
-import RangeMode.AgShapeFields
+module
+
+public import RangeMode.AgShapeFields
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

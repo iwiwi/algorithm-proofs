@@ -1,4 +1,8 @@
-import RangeMode.AgAggregate
+module
+
+public import RangeMode.AgAggregate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

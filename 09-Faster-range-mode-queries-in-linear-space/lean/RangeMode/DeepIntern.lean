@@ -1,5 +1,9 @@
-import RangeMode.DeepMini
-import RangeMode.PackedWord
+module
+
+public import RangeMode.DeepMini
+public import RangeMode.PackedWord
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -91,8 +95,8 @@ theorem access_spec {b w r : Nat} {f data : Vec} {mem : Mem}
     | none => ∀ j < r, f j ≠ key)
   rw [he,hv]
   by_cases hne : f k = key
-  · rw [if_pos hne,hne]
-  · rw [if_neg hne]
+  · rw [ite_eq_left hne,hne]
+  · rw [ite_eq_right hne]
     intro j hj hj'
     let g := fun i => bit (decide (localHash b w (magic b w r f) (f i) = a))
     obtain ⟨hk,ho⟩ := Directory.champion_spec (Nat.zero_lt_of_lt hj) g

@@ -1,4 +1,8 @@
-import RangeMode.CrossFloors
+module
+
+public import RangeMode.CrossFloors
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

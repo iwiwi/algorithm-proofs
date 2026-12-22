@@ -29,7 +29,7 @@ theorem move_ok (w : Params) (z : Fence τ) (path : Path) (t : Tree τ) (h : Hea
   | nil =>
     obtain ⟨len,r⟩ := enumerate_ok h (h.length+1) u.bag
     obtain ⟨pos,room⟩ := Fires.starts r
-    rw [Req.buffers] at room
+    change 1+0 ≤ _ at room
     rw [Phys.moving]
     enter_step
     rw [dispatch,op_move]
@@ -61,11 +61,11 @@ theorem sweep_ok (g : Heap τ) (t : Tree τ) (h : Heap τ) (u : Rgn τ) (s : Bas
     split
     next zero =>
       enter_step
-      simp only [dispatch,op_sweep,zero,if_true]
+      simp only [dispatch,op_sweep,zero,ite_true]
       stop_step
     next pos =>
       enter_step
-      simp only [dispatch,op_sweep,if_neg pos]
+      simp only [dispatch,op_sweep,ite_eq_right pos]
       refine invoke (il _ _ _) ?_ (by arith_step) (by arith_step)
       simp only [resume,k_sweepL,erase]
       refine invoke (ir _ _ _) ?_ (by arith_step) (by arith_step)

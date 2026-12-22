@@ -1,5 +1,9 @@
-import RangeMode.LadderQuery
-import RangeMode.DeepResult
+module
+
+public import RangeMode.LadderQuery
+public import RangeMode.DeepResult
+
+@[expose] public section
 
 namespace RangeMode.Ladder
 open Probe Packed Thin Digits Deep Fringe

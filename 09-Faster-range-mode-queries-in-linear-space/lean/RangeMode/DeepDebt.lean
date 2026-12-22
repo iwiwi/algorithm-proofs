@@ -1,4 +1,8 @@
-import RangeMode.DeepScatter
+module
+
+public import RangeMode.DeepScatter
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

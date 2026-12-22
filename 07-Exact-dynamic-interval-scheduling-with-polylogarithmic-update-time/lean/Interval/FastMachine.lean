@@ -68,13 +68,13 @@ theorem advance_ok {e : Edit} (inv : Invariant p xs s c) (a : Allowed p xs e) :
   simp only [advance]
   split
   next young =>
-    simp only
+    try simp only
     refine ⟨r.answer, by omega, cn + budget p.w * (s.age+1),
       ⟨v', b', young, cn, r, rfl⟩, ?_⟩
     rw [Nat.mul_succ]
     omega
   next turn =>
-    simp only
+    try simp only
     have eq : p.n = s.age + 1 := by omega
     obtain ⟨cr, reset, pay, temp⟩ := rebase_ok (word_of_valid v' b') (Nat.le_trans len p.fits) r
     have wider : scale p.w (applyEdit xs e).length ≤ scale p.w p.n :=

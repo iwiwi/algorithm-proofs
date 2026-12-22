@@ -1,4 +1,8 @@
-import RangeMode.AgRender
+module
+
+public import RangeMode.AgRender
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Packet Bulk

@@ -1,4 +1,8 @@
-import RangeMode.MeetBundle
+module
+
+public import RangeMode.MeetBundle
+
+@[expose] public section
 
 namespace RangeMode.Meet
 open Probe Packed Thin Digits Deep Fringe Ladder

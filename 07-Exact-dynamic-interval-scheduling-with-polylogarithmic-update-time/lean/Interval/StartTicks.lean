@@ -18,7 +18,7 @@ decreasing_by all_goals omega
 
 theorem sort_le {d m : Nat} (room : m ≤ 2^d) : sortTicks m ≤ 1+5*d*m := by
   induction d generalizing m with
-  | zero => rw [sortTicks,if_pos (by rw [Nat.pow_zero] at room; omega)]; omega
+  | zero => rw [sortTicks,ite_eq_left (by rw [Nat.pow_zero] at room; omega)]; omega
   | succ d ih =>
     rw [sortTicks]
     split

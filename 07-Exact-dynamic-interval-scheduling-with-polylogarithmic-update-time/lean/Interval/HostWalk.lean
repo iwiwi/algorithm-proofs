@@ -56,14 +56,6 @@ theorem chain (r : Trip (program τ) cmd v n h) (inbound : Safe cmd)
     have second := ir (resume_ok k v result).nextSafe s outbound
     exact ((Each.one (callSite q k s)).add first).add second
 
-def made (x : Config τ .finished) : Nat → Nat
-  | 0 => 0
-  | j+1 => made x j + fresh (after x j)
-
-def cleared (x : Config τ .finished) : Nat → Nat
-  | 0 => 0
-  | j+1 => cleared x j + release (after x j)
-
 structure Census (x : Config τ .finished) (n : Nat) : Prop where
   live : (total x).live+made x n = (total (after x n)).live+cleared x n
   pending : (total (after x n)).due+cleared x n ≤ (total x).due

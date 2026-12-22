@@ -1,4 +1,8 @@
-import RangeMode.JumpWeight
+module
+
+public import RangeMode.JumpWeight
+
+@[expose] public section
 
 namespace RangeMode.Jump
 open Probe Packed Thin Digits Deep
@@ -58,8 +62,8 @@ theorem entry_eq {n q t i : Nat} {tab m : Mem} {f : Vec}
   change refineAt _ _ _ _ _ y = _
   dsimp only [refineAt]
   by_cases hh : n ≤ y
-  · rw [if_pos hh]; omega
-  rw [if_neg hh]
+  · rw [ite_eq_left hh]; omega
+  rw [ite_eq_right hh]
   have ha0 : (view m (y*3) 0).toNat = owner q t f y := by
     rw [hm' y (by omega) 0 (by decide)]; exact Int.toNat_natCast _
   rw [ha0]

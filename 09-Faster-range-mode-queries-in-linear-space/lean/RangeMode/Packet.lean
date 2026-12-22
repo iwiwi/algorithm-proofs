@@ -1,4 +1,8 @@
-import RangeMode.Stage
+module
+
+public import RangeMode.Stage
+
+@[expose] public section
 
 /-! One packet. The digit belonging to a requested row is zeroed.
 The parity for its former value includes the desired output and a
@@ -89,9 +93,9 @@ theorem addend_form {b : Base} {h t v : Nat} (hh : h < b.r) (ht : t < b.Z)
     (hv : v ≤ b.m) : IsForm b.raw (b.addend t h v) := by
   unfold addend
   by_cases he : get b.r v t = 0
-  · simp only [he,if_true]
+  · simp only [he,ite_true]
     exact lane_form hv (put_lt hh hv ht)
-  · simp only [he,if_false]
+  · simp only [he,ite_false]
     exact linear_const _
 
 theorem parity_ok (b : Base) : OK b.parity := by
@@ -156,8 +160,8 @@ theorem repair_ok {b : Base} {u : Nat} (hu : u ≤ b.m) : OK (b.repair u) := by
   apply linear_total
   intro v hv
   by_cases h : v = u
-  · simp only [h,if_true]; exact linear_const _
-  · simp only [h,if_false]
+  · simp only [h,ite_true]; exact linear_const _
+  · simp only [h,ite_false]
     exact linear_pre (addend_form (Nat.mod_lt _ b.hr) (put_lt b.hr hu ha) (by omega))
       (fun _ hi => inflate_form hu hi)
 
@@ -186,12 +190,11 @@ theorem repair_identity {b : Base} {u a : Nat} (hu : u ≤ b.m) (ha : a < b.Z) (
     (g := fun v => if v = u then 0 else b.addend t h v y)
     (by omega) (by
       intro v hv he
-      dsimp only
-      rw [if_neg he]
+      rw [ite_eq_right he]
       exact noninterference hu (by omega) he ha hh x)
   have eq : b.addend t h u x = b.atLane u x a := by
-    rw [addend,if_pos (get_put b.hr u a),restore b.hr]
-  simp only [eq,if_true] at e
+    rw [addend,ite_eq_left (get_put b.hr u a),restore b.hr]
+  simp only [eq,ite_true] at e
   change (0 - sumI (b.m+1) (fun v => if v = u then 0 else b.addend t h v y)) +
     b.parity.op x (pair b.Z h t) = b.atLane u x a
   simp only [parity,pair_fst ht,pair_snd ht]

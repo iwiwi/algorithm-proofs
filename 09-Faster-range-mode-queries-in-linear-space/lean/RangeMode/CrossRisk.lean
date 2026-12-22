@@ -1,4 +1,8 @@
-import RangeMode.CrossEuclidean
+module
+
+public import RangeMode.CrossEuclidean
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -55,7 +59,7 @@ theorem countBox_ok (s : Spec) (t o n : Nat) (x y : Strip) (k : Nat) :
   unfold countBox loss visit
   split
   · rename_i h
-    simp only [h,if_true,pieces,box]
+    simp only [h,ite_true,pieces,box]
     apply collect_eq; intro a _
     apply collect_eq; intro b _
     exact countRisk_ok _ _ _ _ _ _

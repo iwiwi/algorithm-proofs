@@ -14,21 +14,26 @@ if [[ "$*" == --fresh ]]; then
   cp -R Interval *.lean lakefile.toml lean-toolchain lake-manifest.json audit.py "$out/check/"
   cd "$out/check"
 fi
-if grep -nwE 'sorry|admit|unsafe|axiom|native_decide|implemented_by|extern|skipKernelTC' *.lean Interval/*.lean; then
+forbidden='sorry|sorryAx|admit|unsafe|axiom|native_decide|implemented_by|extern|skipKernelTC|ofReduceBool|ofReduceNat'
+hole='  sorry'
+if [[ $(grep -Fxc "$hole" Challenge.lean) != 1 ]] ||
+   grep -nwE "$forbidden" Audit.lean Solution.lean Interval.lean Interval/*.lean ||
+   grep -Fvx "$hole" Challenge.lean | grep -nwE "$forbidden"; then
   echo "Review proof bypasses" >&2; exit 1
 fi
 lake build
-flags=(-Dexperimental.module=true --trust=0 -j2 -M4096 -DwarningAsError=true)
+flags=(--trust=0 -j2 -M4096 -DwarningAsError=true)
 if [[ "$*" == --fresh ]]; then
   export LEAN_PATH="$PWD/.lake/build/lib/lean"
-  for f in Interval/*.lean Interval.lean Challenge.lean Solution.lean; do
+  lean --trust=0 -j2 -M4096 Challenge.lean
+  for f in Interval/*.lean Interval.lean Solution.lean; do
     echo "Checking $f"
     lean "${flags[@]}" "$f"
   done
   unset LEAN_PATH
 fi
 lake env lean "${flags[@]}" Audit.lean | tee "$out/selected"
-# Lean 4.24 requires a separate non-module driver for #print axioms.
+# A temporary non-module driver can inspect the complete proof bodies.
 {
   echo 'import Solution'
   echo 'open Interval Interval.Live'

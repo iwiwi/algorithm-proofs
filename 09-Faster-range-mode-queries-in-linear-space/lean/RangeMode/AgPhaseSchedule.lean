@@ -1,4 +1,8 @@
-import RangeMode.AgPhaseRows
+module
+
+public import RangeMode.AgPhaseRows
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -61,7 +65,7 @@ theorem Schedule.table (h : Schedule e a p) :
     (t:=fun i => graphBill (a i) 10) (b:=fun i => 24*(a i).W)
     (fun _ => phaseTable_time _ _) ?_ (fun hf hj _ u => (h.pull hf).row hj u)).mono ?_
   · intro i; rw [Nat.pow_succ' (n:=2)]; exact Nat.mul_le_mul (phaseN _) (pair_NN _)
-  · intro i; dsimp
+  · intro i
     have := phaseTable_W (a i); have := pair_W (a i); have := Wp (a i); omega
   intro i
   rw [Nat.mul_comm]

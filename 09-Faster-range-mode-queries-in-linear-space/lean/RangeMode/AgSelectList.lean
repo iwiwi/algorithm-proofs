@@ -1,4 +1,8 @@
-import RangeMode.AgVoteBuilder
+module
+
+public import RangeMode.AgVoteBuilder
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -20,11 +24,11 @@ theorem whereAt_eq (n : Nat) (S : Deep.Mask) (r : Nat) :
       simp only [positionsOf,List.range_succ,List.filter_append,List.filter_cons,List.filter_nil]
     rw [hr]
     by_cases hh : S n ∧ Deep.weight n S=r
-    · rw [if_pos hh.1,←hh.2,whereAt_ok (Nat.lt_succ_self n) hh.1,←hw,nth_last]
+    · rw [ite_eq_left hh.1,←hh.2,whereAt_ok (Nat.lt_succ_self n) hh.1,←hw,nth_last]
     have he : whereAt (n+1) S r=whereAt n S r := by
       unfold whereAt
       rw [Directory.champion]
-      simp only [bit,Bool.and_eq_true,decide_eq_true_eq,if_neg hh,Nat.not_lt_zero,if_false]
+      simp only [bit,Bool.and_eq_true,decide_eq_true_eq,ite_eq_right hh,Nat.not_lt_zero,ite_false]
     rw [he,ih]
     split
     · by_cases hs : r<(positionsOf n S).length

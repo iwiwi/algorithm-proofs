@@ -1,7 +1,11 @@
-import RangeMode.AgBankBuild
-import RangeMode.AgEngineBuild
-import RangeMode.AgMenuWrite
-import RangeMode.AgRimLists
+module
+
+public import RangeMode.AgBankBuild
+public import RangeMode.AgEngineBuild
+public import RangeMode.AgMenuWrite
+public import RangeMode.AgRimLists
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

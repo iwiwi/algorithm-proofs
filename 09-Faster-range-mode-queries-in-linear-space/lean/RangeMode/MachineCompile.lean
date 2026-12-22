@@ -1,4 +1,8 @@
-import RangeMode.MachineTest
+module
+
+public import RangeMode.MachineTest
+
+@[expose] public section
 
 namespace RangeMode.Machine
 open RAM
@@ -27,7 +31,7 @@ theorem Exec.compile {M c r m u v t} (h : Exec M c r m u v t) {w p}
   | @yes x y c d _ _ _ _ t hx hy hxy _ ih =>
     rw [Cmd.code] at atc
     obtain ⟨a,pa,ea,sa⟩ := check hx hy hw hs hv atc.left
-    rw [if_pos hxy] at ea
+    rw [ite_eq_left hxy] at ea
     have rest := atc.right.right
     rw [test_length,List.length_append,Cmd.length,show [jump _].length = 1 from rfl,
       ← ea] at rest
@@ -38,7 +42,7 @@ theorem Exec.compile {M c r m u v t} (h : Exec M c r m u v t) {w p}
   | @no x y c d _ _ _ _ t hx hy hxy _ ih =>
     rw [Cmd.code] at atc
     obtain ⟨a,pa,ea,sa⟩ := check hx hy hw hs hv atc.left
-    rw [if_neg (Nat.not_le.mpr hxy)] at ea
+    rw [ite_eq_right (Nat.not_le.mpr hxy)] at ea
     have rest := atc.right.left
     rw [test_length,← ea] at rest
     obtain ⟨b,ib,pb,eb,sb,bb⟩ := ih sa (pa.valid hv) rest.left
@@ -51,13 +55,13 @@ theorem Exec.compile {M c r m u v t} (h : Exec M c r m u v t) {w p}
   | done hx hy hyx =>
     rw [Cmd.code] at atc
     obtain ⟨a,pa,ea,sa⟩ := check hy hx hw hs hv atc.left
-    rw [if_pos hyx] at ea
+    rw [ite_eq_left hyx] at ea
     exact ⟨a,_,pa,by rw [Cmd.cost]; omega,sa,by rw [Cmd.cost,Nat.one_mul]; omega⟩
   | @more x y c _ _ _ _ _ _ t k hx hy hxy _ _ ic id =>
     have parts := atc
     rw [Cmd.code] at parts
     obtain ⟨a,pa,ea,sa⟩ := check hy hx hw hs hv parts.left
-    rw [if_neg (Nat.not_le.mpr hxy)] at ea
+    rw [ite_eq_right (Nat.not_le.mpr hxy)] at ea
     have rest := parts.right
     rw [test_length,← ea] at rest
     obtain ⟨b,ib,pb,eb,sb,bb⟩ := ic sa (pa.valid hv) rest.left

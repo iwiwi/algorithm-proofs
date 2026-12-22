@@ -1,5 +1,9 @@
-import RangeMode.Directory
-import RangeMode.Layout
+module
+
+public import RangeMode.Directory
+public import RangeMode.Layout
+
+@[expose] public section
 
 /-! Store one thin product for each pivot, threshold scale and
 challenger prefix. The table family itself has a fixed-stride layout. -/
@@ -82,7 +86,7 @@ theorem access_ok {z : Shape} {n l r : Nat} {P : Prefixes} {mem : Mem}
     rw [N, ← Nat.log2_lt (Nat.ne_of_gt ha), Nat.log2_two_pow]
     exact hh
   have ok : p < z.d ∧ 2^h < z.N ∧ 0 < 2^h ∧ e ≤ z.d := ⟨hp,hv,ha,he⟩
-  simp only [access, if_pos ok, Nat.log2_two_pow, Work.charge, fits.dim]
+  simp only [access, ite_eq_left ok, Nat.log2_two_pow, Work.charge, fits.dim]
   exact query_eq (family_block hmem hp hh he)
     (Nat.lt_of_lt_of_le hl fits.left) (Nat.lt_of_lt_of_le hr fits.right)
 

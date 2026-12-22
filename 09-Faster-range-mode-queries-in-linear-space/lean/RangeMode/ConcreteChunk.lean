@@ -1,4 +1,8 @@
-import RangeMode.ConcreteRanks
+module
+
+public import RangeMode.ConcreteRanks
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

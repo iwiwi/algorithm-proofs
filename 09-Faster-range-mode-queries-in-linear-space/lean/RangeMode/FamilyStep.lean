@@ -1,4 +1,8 @@
-import RangeMode.DeepDebt
+module
+
+public import RangeMode.DeepDebt
+
+@[expose] public section
 
 namespace RangeMode.Family
 open Probe Packed Thin Digits Deep
@@ -49,7 +53,7 @@ theorem test_ok {p : Sim} {C w i j r s : Nat} {X Y X' Y' : Book} {pick : Vec} {m
   have hd : dist p.t s ((pool p C).piece w z (pick r) X' i)
       ((pool p C).piece w z (pick r) Y' j) = dist p.t s a b := by
     apply total_congr; intro k hk
-    dsimp only [neqMask,fill]
+    dsimp +instances only [neqMask,fill]
     rw [tag_eq hx' hi hr _ _ hk, tag_eq hy' hj hr _ _ hk]
   exact ⟨hh.1.trans ht,Nat.le_trans hh.2 (Nat.le_of_eq (by rw [hd]))⟩
 

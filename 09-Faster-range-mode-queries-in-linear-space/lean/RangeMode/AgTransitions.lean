@@ -1,4 +1,8 @@
-import RangeMode.AgFocus
+module
+
+public import RangeMode.AgFocus
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Bulk Rule
@@ -62,13 +66,13 @@ theorem Focus.fork (h : Focus e a l q) (ht : ∀ i, 0<(q i).t) (hs : ∀ i, 0<(q
   · have hu := g.on_refines (Subtype.val (p:=fun i => (q i).pCount≤(q i).rank))
     apply ((hh.pull hu).arm (fun _ => ht _) (fun _ => hs _)).congr
     intro i
-    rw [Cursor.advance,if_neg (Nat.ne_of_gt (ht _)),if_neg (Nat.ne_of_gt (hs _)),
-      if_neg (Nat.not_lt.mpr i.property)]; rfl
+    rw [Cursor.advance,ite_eq_right (Nat.ne_of_gt (ht _)),ite_eq_right (Nat.ne_of_gt (hs _)),
+      ite_eq_right (Nat.not_lt.mpr i.property)]; rfl
   have hu := g.on_refines (Subtype.val (p:=fun i => (q i).rank<(q i).pCount))
   apply ((hh.pull hu).own (fun _ => ht _) (fun _ => hs _) (fun i => i.property)).congr
   intro i
-  rw [Cursor.advance,if_neg (Nat.ne_of_gt (ht _)),if_neg (Nat.ne_of_gt (hs _)),
-    if_pos i.property]
+  rw [Cursor.advance,ite_eq_right (Nat.ne_of_gt (ht _)),ite_eq_right (Nat.ne_of_gt (hs _)),
+    ite_eq_left i.property]
 
 theorem Focus.advance (h : Focus e a l q) :
     SnapEval e (fun i => (q i).advance (a i).H) (fun i => costSquare (a i)) := by
@@ -76,13 +80,13 @@ theorem Focus.advance (h : Focus e a l q) :
   · have hf := e.on_refines (Subtype.val (p:=fun i => (q i).t≤0))
     apply ((h.regs.pull hf).eval _).congr
     intro i
-    rw [Cursor.advance,if_pos (Nat.eq_zero_of_le_zero i.property)]
+    rw [Cursor.advance,ite_eq_left (Nat.eq_zero_of_le_zero i.property)]
   have hf := e.on_refines (Subtype.val (p:=fun i => 0<(q i).t))
   apply SnapEval.split (h.regs.s.pull hf) (Know.zero _)
   · have hu := (e.cut (fun i => 0<(q i).t)).on_refines (Subtype.val (p:=fun i => (q i.val).s≤0))
     apply ((h.regs.pull (hf.trans hu)).eval _).congr
     intro i
-    rw [Cursor.advance,if_neg (Nat.ne_of_gt i.val.property),if_pos (Nat.eq_zero_of_le_zero i.property)]
+    rw [Cursor.advance,ite_eq_right (Nat.ne_of_gt i.val.property),ite_eq_left (Nat.eq_zero_of_le_zero i.property)]
   have hu := (e.cut (fun i => 0<(q i).t)).on_refines (Subtype.val (p:=fun i => 0<(q i.val).s))
   exact (h.pull (hf.trans hu)).fork (fun i => i.val.property) (fun i => i.property)
 

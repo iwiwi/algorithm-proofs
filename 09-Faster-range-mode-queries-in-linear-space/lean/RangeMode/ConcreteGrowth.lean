@@ -1,4 +1,8 @@
-import RangeMode.ConcreteTick
+module
+
+public import RangeMode.ConcreteTick
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -13,7 +17,7 @@ theorem bigger_spec {A : List Nat} {r m : Tape} (hm : Positions.Correct A (occ A
     have he : Positions.behind (occ A.length m) q t (peak A q t) = true ↔
         peak A q t < freq A q (t+1) (Positions.key A t) :=
       Positions.behind_iff hm hq ht _
-    rw [freq_step hq ht,if_pos rfl] at he
+    rw [freq_step hq ht,ite_eq_left rfl] at he
     have hl : LEtest (cap A.length) r m (R 16) (R 14) :=
       ⟨trivial,trivial,by change r 16 ≤ r 14; omega⟩
     have hh := upper A q t (Positions.key A t)
@@ -24,11 +28,11 @@ theorem bigger_spec {A : List Nat} {r m : Tape} (hm : Positions.Correct A (occ A
         up (m := m) (r := r) (show 0 < A.length by omega) (by omega)
       refine ⟨u,ku,by omega,hv,hw,takeYes (t := 3) hl ?_⟩
       apply use_bwd hm h0 h14 h13 h16 ht hb (k := 1)
-      rwa [if_pos hx]
+      rwa [ite_eq_left hx]
     · have h' := mt he.mpr hx
       refine ⟨r,Keep.self _ _,by omega,rfl,rfl,takeYes (t := 3) hl ?_⟩
       apply use_bwd hm h0 h14 h13 h16 ht hb (k := 1)
-      rw [if_neg hx]
+      rw [ite_eq_right hx]
       exact Exec.skip.le (by decide)
   · rw [empty_peak A (show t ≤ q by omega)] at h13
     rw [empty_peak A (show t+1 ≤ q by omega)]

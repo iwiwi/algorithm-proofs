@@ -1,4 +1,8 @@
-import RangeMode.AgContourRead
+module
+
+public import RangeMode.AgContourRead
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,7 +1,6 @@
 name = "interval"
 version = "0.1.0"
-defaultTargets = ["Interval", "Solution"]
-moreLeanArgs = ["-Dexperimental.module=true"]
+defaultTargets = ["Interval", "Challenge", "Solution"]
 
 [[lean_lib]]
 name = "Interval"

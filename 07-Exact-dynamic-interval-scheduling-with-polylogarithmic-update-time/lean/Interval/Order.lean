@@ -56,7 +56,7 @@ theorem ordered_zone (h : FitsWord d p) :
   unfold Unique at keys
   rw [List.nodup_iff_pairwise_ne, List.pairwise_map] at keys
   have sorted : (orderByEnd d p).Pairwise (fun i j => addr d i ≤ addr d j) := by
-    have h := List.sorted_mergeSort (le := fun i j => decide (addr d i ≤ addr d j))
+    have h := List.pairwise_mergeSort (le := fun i j => decide (addr d i ≤ addr d j))
       (by intro i j k; simp; omega) (by intro i j; simp; omega) p
     simpa [orderByEnd] using h
   refine ⟨by simp [height, Nat.pow_add], ?_, ?_⟩

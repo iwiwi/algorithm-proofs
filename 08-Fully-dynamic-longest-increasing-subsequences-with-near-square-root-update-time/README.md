@@ -2,7 +2,7 @@
 
 **Each insertion, deletion or substitution returns the exact length of a longest strictly increasing subsequence in $O(\sqrt{n}\log^2 n)$ deterministic worst-case time** for capacity $n\ge 2$. The uniform bound $O(\sqrt{n+1}\log^2(n+2))$ also covers capacities zero and one.
 
-[Read the paper](paper/main.pdf) · [TeX source](paper/main.tex) · [Lean statement and proof](lean/DynamicLIS/RamMain.lean#L98) · [Verification guide](lean/README.md#verify)
+[Read the paper](paper/main.pdf) · [TeX source](paper/main.tex) · [Lean statement and proof](lean/DynamicLIS/RamMain.lean#L110) · [Verification guide](lean/README.md#verify)
 
 ## Problem and result
 
@@ -33,6 +33,8 @@ A block stores profiles that count tops at or below each threshold. Subtracting 
 ## Lean verification
 
 [Theorem 1.1](paper/main.pdf#page=1) is proved as `DynamicLIS.Square.RAM.exact_dynamic_lis`. Lean checks the numeric instruction program, cold initialization, exact answers, worst-case transition counts and peak RAM words. The constants are large. The optional native tests use smaller arrays and an [independent quadratic algorithm](verification/oracle.py).
+
+[Challenge](lean/Challenge.lean) states the result using only Std. [Solution](lean/Solution.lean) proves the matching `uniform_dynamic_lis` from the same construction. The [comparison guide](lean/README.md#independent-statement) explains the numeric guards and adaptive quantifiers.
 
 From this directory, with the [pinned Lean toolchain](lean/lean-toolchain), Python 3.10 or later and pdfLaTeX installed, run
 

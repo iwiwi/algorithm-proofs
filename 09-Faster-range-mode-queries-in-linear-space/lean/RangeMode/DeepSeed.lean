@@ -1,4 +1,8 @@
-import RangeMode.DeepHash
+module
+
+public import RangeMode.DeepHash
+
+@[expose] public section
 
 /-! Fixed seeds, chosen over all coordinates of an endpoint pair.
 The same finite averaging argument builds one-probe dictionaries. -/
@@ -22,7 +26,7 @@ theorem seed_min {b z : Nat} (hz : z < 2^(2*b)) (w d : Nat) (X Y : Vec) :
   have he : d-errors b w d X Y z ≤ d-errors b w d X Y (seed b w d X Y) :=
     (Directory.champion_spec (Nat.pow_pos (by decide)) (fun u => d-errors b w d X Y u)).2 z hz
   have hu (a : Nat) : errors b w d X Y a ≤ d := by
-    simpa only [Nat.mul_one] using total_bound (n := d) (fun k _ =>
+    simpa only [Nat.mul_one] using! total_bound (n := d) (fun k _ =>
       bit_le (agreeErr b w X Y a k))
   have := hu (seed b w d X Y)
   omega

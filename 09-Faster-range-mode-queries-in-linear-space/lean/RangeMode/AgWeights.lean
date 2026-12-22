@@ -1,4 +1,8 @@
-import RangeMode.AgUnitTile
+module
+
+public import RangeMode.AgUnitTile
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

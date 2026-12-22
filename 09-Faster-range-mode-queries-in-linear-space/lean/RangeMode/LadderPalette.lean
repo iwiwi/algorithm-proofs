@@ -1,5 +1,9 @@
-import RangeMode.LadderFirst
-import RangeMode.JumpIndex
+module
+
+public import RangeMode.LadderFirst
+public import RangeMode.JumpIndex
+
+@[expose] public section
 
 namespace RangeMode.Ladder
 open Probe Packed Thin Digits Deep Fringe
@@ -15,7 +19,7 @@ theorem ordered (A : List Nat) : (order A).Pairwise (fun x y => A.count y ≤ A.
     simp only [decide_eq_true_eq]; intro a b c h₁ h₂; omega
   have hv : ∀ a b : Nat, decide (A.count b ≤ A.count a) || decide (A.count a ≤ A.count b) := by
     simp only [Bool.or_eq_true,decide_eq_true_eq]; intro a b; omega
-  simpa [order] using List.sorted_mergeSort (le := fun a b => decide (A.count b ≤ A.count a))
+  simpa [order] using List.pairwise_mergeSort (le := fun a b => decide (A.count b ≤ A.count a))
     ht hv (heavy A 0 A)
 
 theorem unique (A : List Nat) : (order A).Nodup :=

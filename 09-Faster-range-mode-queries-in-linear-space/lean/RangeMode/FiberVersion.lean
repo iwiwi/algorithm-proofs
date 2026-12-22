@@ -1,5 +1,9 @@
-import RangeMode.FiberLayout
-import RangeMode.Rule
+module
+
+public import RangeMode.FiberLayout
+public import RangeMode.Rule
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits
@@ -24,7 +28,7 @@ noncomputable def panel (z : Layout) : Panel where
     have hb (i : Nat) : y i < z.u := (hy i).1
     have hm : z.Uses x (z.loc x J y) := ⟨J,y,hl,hb,fun i _ => (hy i).2,rfl⟩
     refine ⟨_,location x hl hb,?_,?_⟩
-    · rw [entry,if_pos hm]; split <;> simp
+    · rw [entry,ite_eq_left hm]; split <;> simp
     · intro v _ hv i hi
       apply specific hl hb hv
       exact List.mem_filter.mpr ⟨List.mem_range.mpr (hu i hi),by

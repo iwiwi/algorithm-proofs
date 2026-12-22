@@ -1,4 +1,8 @@
-import RangeMode.AgJumpPage
+module
+
+public import RangeMode.AgJumpPage
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -62,13 +66,13 @@ theorem JumpData.record (p : JumpData e a n v) (hq : Know e q)
   have hk := hj.pull hf
   apply Eval.casesLE hk (Know.zero _)
   · apply ((hu.cut _).eval _).congr
-    intro i; unfold y; rw [if_pos (show j i.val=0 from Nat.eq_zero_of_le_zero i.property)]
+    intro i; unfold y; rw [ite_eq_left (show j i.val=0 from Nat.eq_zero_of_le_zero i.property)]
   apply Eval.casesLE (hk.cut _) (hg.room.one.cut _)
   · apply (hm.cut _ |>.cut _).congr
     intro i; have ha : j i.val.val≤1 := i.property; have hb : 0<j i.val.val := i.val.property
-    unfold y; rw [if_neg (by omega),if_pos (by omega)]; rfl
+    unfold y; rw [ite_eq_right (by omega),ite_eq_left (by omega)]; rfl
   apply (ha.cut _ |>.cut _).congr
   intro i; have hh : 1<j i.val.val := i.property
-  unfold y; rw [if_neg (by omega),if_neg (by omega)]; rfl
+  unfold y; rw [ite_eq_right (by omega),ite_eq_right (by omega)]; rfl
 
 end RangeMode.AG

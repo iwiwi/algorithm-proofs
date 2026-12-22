@@ -1,4 +1,8 @@
-import RangeMode.AgGeometry
+module
+
+public import RangeMode.AgGeometry
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

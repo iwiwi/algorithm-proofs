@@ -169,7 +169,7 @@ theorem Represents.stage_ok {w : Params} {e : Edit}
     have := Nat.mul_le_mul_left (factor w.w) (show s.length ≤ w.w+2 by omega)
     have := (rates w.w).2.2.1
     simp only [List.length_nil, Nat.mul_zero, shr.length] at amount
-    simp only
+    try simp only
     omega
 
 end Interval.Fast

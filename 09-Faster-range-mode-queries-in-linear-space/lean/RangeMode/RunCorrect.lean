@@ -1,4 +1,8 @@
-import RangeMode.RunForest
+module
+
+public import RangeMode.RunForest
+
+@[expose] public section
 
 namespace RangeMode.Run
 open Probe
@@ -11,7 +15,7 @@ theorem floor_split (x y c : Nat) {m : Nat} (hm : 0 < m) :
       ↑(x/m)*(m : Int) + ↑(y/m)*(m : Int) := by
     have h1 := congrArg (Int.ofNat) (Nat.div_add_mod' x m)
     have h2 := congrArg (Int.ofNat) (Nat.div_add_mod' y m)
-    simp only [Int.ofNat_eq_coe,Int.natCast_add,Int.natCast_mul] at h1 h2
+    simp only [Int.ofNat_eq_natCast,Int.natCast_add,Int.natCast_mul] at h1 h2
     omega
   rw [he,Int.add_mul_ediv_right _ _ hn,Int.add_mul_ediv_right _ _ hn]
 

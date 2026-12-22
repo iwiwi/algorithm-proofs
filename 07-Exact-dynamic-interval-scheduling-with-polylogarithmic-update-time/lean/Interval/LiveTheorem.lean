@@ -92,7 +92,7 @@ theorem measured (w : Params) (xs : Pool τ.T) (es : List (Edit τ.T))
   obtain ⟨v,out,t,p⟩ := start_ok w xs valid
   have limit := allowance_start w xs.length
   refine ⟨?_,continue_run w xs (start w xs) es c _ ?_ ?_ ?_ (Nat.le_trans p space) legal ?_⟩
-  · dsimp only; rw [v,out]; exact (enter_ok w xs valid.2.1).eq
+  · rw [v,out]; exact (enter_ok w xs valid.2.1).eq
   · rw [v]; exact i
   · rw [v]; exact shape_init ..
   · rw [v,out]; exact rd

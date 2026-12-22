@@ -1,4 +1,8 @@
-import RangeMode.AgAppend
+module
+
+public import RangeMode.AgAppend
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -34,8 +38,8 @@ theorem Integer.signed (h : Integer e x) (he : Room e) (t : I → Nat) : Signed 
 theorem Signed.word (h : Signed e x t) (he : Room e) (hj : Know e j) :
     Eval e (fun i => if j i%2=0 then (x i).natAbs else sign (x i)) t := by
   apply Eval.casesLE (hj.mod he.two) (Know.zero _)
-  · exact (h.abs.cut _).congr (fun p => (if_pos (Nat.eq_zero_of_le_zero p.property)).symm)
-  exact (h.neg.cut _).congr (fun p => (if_neg (Nat.ne_of_gt p.property)).symm)
+  · exact (h.abs.cut _).congr (fun p => (ite_eq_left (Nat.eq_zero_of_le_zero p.property)).symm)
+  exact (h.neg.cut _).congr (fun p => (ite_eq_right (Nat.ne_of_gt p.property)).symm)
 
 theorem total_double (n : Nat) (t : Tape) :
     total (2*n) (fun j => t (j/2))=2*total n t := by

@@ -18,14 +18,6 @@ namespace Scratch
 
 open Storage (after entry Account)
 
-def acquired (x : Config τ .finished) : Nat → Nat
-  | 0 => scratch x
-  | n+1 => acquired x n + reserve (after x n)
-
-def released (x : Config τ .finished) : Nat → Nat
-  | 0 => 0
-  | n+1 => released x n + free (after x n)
-
 theorem totals (x : Config τ .finished) (n : Nat) :
     acquired x n = scratch (after x n) + released x n ∧
     acquired x n + debt x ≤ scratch x + 7*n + debt (after x n) := by

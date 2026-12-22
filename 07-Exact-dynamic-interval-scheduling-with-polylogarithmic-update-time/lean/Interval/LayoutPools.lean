@@ -18,25 +18,6 @@ namespace Layout
 
 open Storage (entry after Banks)
 
-/-- Individual physical pools. A freed host record need not be reused
-before the end of the call. Scratch uses its free list throughout. -/
-structure During (w : Params) (a : Action τ) (i : Nat) : Prop where
-  arrays : ∃ q, Storage.valid q (after (entry w a) i) ∧
-    q.live.length + 5 ≤ blocks w.n ∧ q.cold.length ≤ blocks w.n
-  scratch : let y := after (entry w a) i
-    Engine.scratch y + Scratch.reserve y ≤ blocks w.n
-  host : a.prior + Host.made (entry w a) (i+1) ≤ blocks w.n
-
-structure Pools (w : Params) (a : Action τ) (v : Done τ) (c : Banks τ) (t : Nat) : Prop where
-  localRoom : 32 ≤ blocks w.n
-  incoming : a.input ≤ blocks w.n
-  bumped : a.old ≤ c.count ∧ c.count + 5 ≤ blocks w.n
-  both : v.state.mem.length + v.dropped + 5 ≤ blocks w.n
-  host : a.prior + Host.made (entry w a) t ≤ blocks w.n
-  terminal : Phys.host v.state.ctl + retired v ≤ blocks w.n
-  cleared : Scratch.acquired (entry w a) t = Scratch.released (entry w a) t
-  every : ∀ i, i < t → During w a i
-
 variable {w : Params} {a : Action τ} {v : Done τ} {c : Banks τ} {t h d : Nat}
 
 theorem fits_during (peak : (Device.run w a).peak ≤ Device.limit*w.n)

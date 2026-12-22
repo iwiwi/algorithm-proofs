@@ -13,8 +13,6 @@ variable {τ : Domain}
 
 def depth (w : Params) := w.w+6
 
-def fuel (w : Params) := 16*(w.n+1)
-
 def World (w : Params) (X : Times τ) := X.length ≤ 4*w.n
 
 def fix (w : Params) (b : Point τ) (test : Test τ) := repair test (fuel w) .bot b

@@ -1,4 +1,8 @@
-import RangeMode.AgClipTransition
+module
+
+public import RangeMode.AgClipTransition
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -52,10 +56,10 @@ theorem LocalClip.mapCell (h : LocalClip e a p s) (v : ItemData e a l)
     refine ((h.pull hf).outputCell (v.pull hf) ((hk.sub ht).pull hf) (fun i =>
       Nat.lt_of_le_of_lt (Nat.sub_le ..) (hi i.val))).congr ?_
     intro i _ _
-    rw [Clip.Panel.Map.table,append,if_neg (Nat.not_lt_of_le i.property)]
+    rw [Clip.Panel.Map.table,append,ite_eq_right (Nat.not_lt_of_le i.property)]
   refine (Writes.single (h.room.cut _) ((h.leading v hk hi).cut _)).congr ?_
   intro i _ _
-  rw [Clip.Panel.Map.table,append,if_pos i.property]
+  rw [Clip.Panel.Map.table,append,ite_eq_left i.property]
 
 theorem LocalClip.table (h : LocalClip e a p s) (v : ItemData e a l) :
     Writes e (fun i => (a i).Z^18) (fun i => ((p i).map (l i) (s i)).table)

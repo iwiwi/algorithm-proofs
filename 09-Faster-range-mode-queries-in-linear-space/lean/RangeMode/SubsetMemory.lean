@@ -1,4 +1,8 @@
-import RangeMode.SubsetBack
+module
+
+public import RangeMode.SubsetBack
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep
@@ -44,7 +48,7 @@ theorem forward_eq {p : Shape} {m tab : Mem} {S : Mask}
     (ht : Agrees p.tableSize tab p.table) (h : Agrees p.length m (p.write S))
     {k : Nat} (hk : k < p.D) : p.forward tab m k = p.key S k := by
   have ha := (Nat.div_lt_iff_lt_mul p.ht).mpr hk
-  rw [forward,if_pos hk,code_eq h ha]
+  rw [forward,ite_eq_left hk,code_eq h ha]
   dsimp only [readLane]
   rw [get_at ht (Nat.mod_lt _ p.pp) (Nat.mod_lt _ p.ht)]
   rfl
@@ -56,20 +60,20 @@ theorem read_eq {p : Shape} {m tab : Mem} {S : Mask}
   congr 1
   · funext k
     by_cases hk : k < p.D
-    · rw [if_pos hk,forward_eq ht h hk]
-    · rw [if_neg hk,forward,if_neg hk]
+    · rw [ite_eq_left hk,forward_eq ht h hk]
+    · rw [ite_eq_right hk,forward,ite_eq_right hk]
   · funext x
     unfold reverse back
     by_cases hx : x < p.U
     · have he := right_part h _ ((Nat.div_lt_iff_lt_mul p.np).mpr hx)
-      simp only [if_pos hx,he,Int.toNat_natCast,place]
-    · rw [if_neg hx,if_neg hx]
+      simp only [ite_eq_left hx,he,Int.toNat_natCast,place]
+    · rw [ite_eq_right hx,ite_eq_right hx]
       by_cases he : p.pad ≤ x ∧ x-p.pad < p.D
-      · rw [if_pos he,if_pos he,forward_eq ht h he.2]
-      · rw [if_neg he,if_neg he]
+      · rw [ite_eq_left he,ite_eq_left he,forward_eq ht h he.2]
+      · rw [ite_eq_right he,ite_eq_right he]
 
 theorem entry_key {p : Shape} (S : Mask) {k : Nat} (hk : k < p.D) :
-    (p.entry S).key k = p.key S k := if_pos hk
+    (p.entry S).key k = p.key S k := ite_eq_left hk
 
 theorem entry_good {p : Shape} {S : Mask} (h : p.Fits S) {Q : Nat} (hq : p.pad+p.D ≤ Q) :
     Gate.Good p.D Q (p.entry S) := by

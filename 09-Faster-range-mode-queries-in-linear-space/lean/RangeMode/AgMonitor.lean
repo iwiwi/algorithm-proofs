@@ -1,4 +1,8 @@
-import RangeMode.AgQueryTheorem
+module
+
+public import RangeMode.AgQueryTheorem
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -49,7 +53,7 @@ theorem safe_iff :
     rcases Nat.lt_or_ge (s.reg a) h with hu|hu
     case inr => exact Or.inl hu
     have := hh (s.reg a) hu
-    simp only [put,if_true] at this
+    simp only [put,ite_true] at this
     exact Or.inr this.symm
   | load => simp [safe,Machine.Access,exec,EqTo.refl]
   | _ => simp [safe,Machine.Access,exec,EqTo.refl]
@@ -60,15 +64,15 @@ theorem lockstep (hs : Within U q w s t)
   induction j with
   | zero => rfl
   | succ j ih =>
-    rw [play,ih (by omega),tick,run]
+    rw [play,ih (by omega),tick,run]; dsimp only
     cases he : q[(run q w s j).pc]? with
     | none => rfl
     | some i =>
       have hh := hm (j+1) hj
-      rw [run,he] at hh
+      rw [run] at hh; dsimp only at hh; rw [he] at hh
       have hv : safe h U (run q w s j) i := (safe_iff (w:=w)).mpr
         ⟨hs j hj i he, fun k hk => (hh k hk).trans (hm j (by omega) k hk).symm⟩
-      simp only [turn,hv,if_true]
+      simp only [turn,hv,ite_true]
 
 theorem play_tail (q : Program) (h U w : Nat) (s : State) (j t : Nat) :
     play q h U w s (j+t)=play q h U w (play q h U w s j) t := by
@@ -108,7 +112,7 @@ theorem accepts (he : stopped q (play q h U w s t)) :
     obtain ⟨i,hi,hv⟩ := hg
     have hh := (safe_iff (w:=w)).mp hv
     have hx : Trace ⟨w,h,U⟩ q s (tick q h U w s) 1 := by
-      simp only [tick,hi,turn,hv,if_true]
+      simp only [tick,hi,turn,hv,ite_true]
       exact Trace.step hi hh.1 hh.2
     exact hx.thenDo (ih he)
 

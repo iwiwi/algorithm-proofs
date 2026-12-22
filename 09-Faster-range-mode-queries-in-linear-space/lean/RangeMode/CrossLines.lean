@@ -1,4 +1,8 @@
-import RangeMode.CrossJoin
+module
+
+public import RangeMode.CrossJoin
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -35,10 +39,11 @@ theorem monotone (p : Grid) (A : List Nat) (r : Bool) (f : Nat) :
     cases r
     · apply count_le; intro k _ h
       have hu := Contour.peak_left A hh (k*p.s.B)
-      simp only [Spec.top,decide_eq_true_eq] at *; omega
+      replace h := of_decide_eq_true h; apply decide_eq_true; unfold Spec.top at h ⊢; omega
     · apply count_le; intro k _ h
       have hu := peak_mono A (k*p.s.B) hh
-      simp only [Spec.top,decide_eq_true_eq] at *
+      replace h := of_decide_eq_true h; apply decide_eq_true; unfold Spec.top at h ⊢
+      dsimp +instances only at h ⊢
       split at h <;> split <;> omega
   · intro g; unfold destination; split <;> exact threshold_le _ _ _
 
@@ -51,14 +56,14 @@ theorem last_ok {p : Grid} {A : List Nat} {i g f : Nat} (hi : i < p.Q) :
   let v := fun i => if f ≤ p.s.top A i (g*p.s.w) then 0 else 1
   have hv (a b : Nat) (h : a ≤ b) : v a ≤ v b := by
     have hm := Contour.peak_left A (Nat.mul_le_mul_right p.s.B h) (g*p.s.w*p.s.B)
-    dsimp only [v,Spec.top]
+    dsimp +instances only [v,Spec.top]
     split <;> split <;> omega
   have hh := threshold_spec hv hi 1
   change i < threshold p.Q v 1 ↔ _
   by_cases he : f ≤ p.s.top A i (g*p.s.w)
-  · have ht : v i = 0 := if_pos he
+  · have ht : v i = 0 := ite_eq_left he
     omega
-  · have ht : v i = 1 := if_neg he
+  · have ht : v i = 1 := ite_eq_right he
     omega
 
 def upperPart (p : Grid) (f : Vec) := fun i => f i/p.s.w

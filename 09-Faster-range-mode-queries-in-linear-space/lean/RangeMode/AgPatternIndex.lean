@@ -1,4 +1,8 @@
-import RangeMode.AgDeskSeed
+module
+
+public import RangeMode.AgDeskSeed
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

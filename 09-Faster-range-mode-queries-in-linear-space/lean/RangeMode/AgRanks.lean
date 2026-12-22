@@ -1,4 +1,8 @@
-import RangeMode.AgCursor
+module
+
+public import RangeMode.AgCursor
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Rule Bulk Digits

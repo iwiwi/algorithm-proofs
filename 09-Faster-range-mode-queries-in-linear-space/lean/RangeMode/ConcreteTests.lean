@@ -1,4 +1,8 @@
-import RangeMode.ConcreteImage
+module
+
+public import RangeMode.ConcreteImage
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -45,7 +49,7 @@ theorem use_fwd {A : List Nat} {r m : Tape} {i t q : Nat}
     split at h
     · exact takeYes (by msimp <;> omega) h
     · exact takeNo (by msimp <;> omega) h
-  · simp only [Bool.false_eq_true,if_false] at h
+  · simp only [Bool.false_eq_true,ite_false] at h
     exact (takeYes (by msimp <;> omega) h).le (by omega)
 
 theorem use_bwd {A : List Nat} {r m : Tape} {i t q : Nat}
@@ -73,7 +77,7 @@ theorem use_bwd {A : List Nat} {r m : Tape} {i t q : Nat}
     split at h
     · exact takeNo (by msimp <;> omega) h
     · exact takeYes (by msimp <;> omega) h
-  · simp only [Bool.false_eq_true,if_false] at h
+  · simp only [Bool.false_eq_true,ite_false] at h
     exact (takeNo (by msimp <;> omega) h).le (by omega)
 
 theorem use_branch (fwd : Bool) {A : List Nat} {r m : Tape} {i t q : Nat}

@@ -1,4 +1,8 @@
-import RangeMode.RunPotential
+module
+
+public import RangeMode.RunPotential
+
+@[expose] public section
 
 /-! A level can use different partitions for different coordinates.
 After the last real block, constant dummy endpoints are harmless. -/

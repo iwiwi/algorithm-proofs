@@ -1,4 +1,8 @@
-import RangeMode.ConcreteMarks
+module
+
+public import RangeMode.ConcreteMarks
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -25,17 +29,17 @@ theorem checkMark_spec {A : List Nat} {g b L} (h : Linear.Scale A.length g b L)
     have ht : m (32*A.length+j) = f j := hm j (by omega)
     have hl := hf.small j hj
     rcases Nat.lt_trichotomy (j+f j) p with lt | eq | gt
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
       refine ⟨r,Keep.self _ _,h12,(takeYes h1 (takeYes ?_ (takeNo ?_ .skip))).le (by decide)⟩
       all_goals unfold cap; msimp <;> omega
-    · rw [if_pos ⟨hj,eq⟩]
+    · rw [ite_eq_left ⟨hj,eq⟩]
       refine ⟨put r 12 (j+1),(Keep.self _ _).edit _ _,by simp [put],
         takeYes h1 (takeYes ?_ (takeYes ?_ (assign ?_)))⟩
       all_goals unfold cap; msimp <;> omega
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
       refine ⟨r,Keep.self _ _,h12,(takeYes h1 (takeNo ?_ .skip)).le (by decide)⟩
       unfold cap; msimp <;> omega
-  · rw [if_neg (by omega)]
+  · rw [ite_eq_right (by omega)]
     exact ⟨r,Keep.self _ _,h12,(takeNo (by msimp <;> omega) .skip).le (by decide)⟩
 
 theorem logRank_spec {n p j} {r m : Tape} (hn : 0 < n) (hp : p ≤ 6*n)

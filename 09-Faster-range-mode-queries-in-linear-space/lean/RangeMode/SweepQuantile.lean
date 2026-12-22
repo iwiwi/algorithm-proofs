@@ -1,4 +1,8 @@
-import RangeMode.SweepPhase
+module
+
+public import RangeMode.SweepPhase
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -27,7 +31,7 @@ theorem pass {k d B : Nat} {f : Nat → Int} {u : Int} (hk : k < d) (h : f k < u
     bucket d B f k ≤ threshold d B f u := by
   have hh := (Directory.champion_spec (Nat.zero_lt_of_lt hk) (mark d B f u)).2 k hk
   change mark d B f u k ≤ threshold d B f u at hh
-  rwa [mark,if_pos h] at hh
+  rwa [mark,ite_eq_left h] at hh
 
 theorem rounded {k d B : Nat} {f : Nat → Int} {u : Int} (hk : k < d)
     (h : bucket d B f k < threshold d B f u) : f k < u := by

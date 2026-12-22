@@ -1,4 +1,8 @@
-import RangeMode.Packets
+module
+
+public import RangeMode.Packets
+
+@[expose] public section
 
 /-! Iterated rectangular tiles and grouping consecutive low digits.
 An input to the product is always indexed outer coordinate first. -/

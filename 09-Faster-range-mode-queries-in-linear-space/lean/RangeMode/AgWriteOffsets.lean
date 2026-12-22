@@ -1,4 +1,8 @@
-import RangeMode.AgWriteRows
+module
+
+public import RangeMode.AgWriteRows
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -22,8 +26,8 @@ theorem offsets_even (w : Tape) (j : Nat) : coded (offsets w) (2*j)=total j w :=
 
 theorem offsets_odd (w : Tape) (j : Nat) : coded (offsets w) (2*j+1)=0 := by
   unfold coded
-  rw [if_neg (by omega)]
-  simp [sign,offsets]
+  rw [ite_eq_right (by omega)]
+  simp [sign,offsets]; exact ite_eq_right (by omega)
 
 theorem directory_push (m : Tape) (d j : Nat) (w : Tape) (hz : m (d+(2*j+1))=0) :
     put (directory m d j w) (d+2*j) (total j w) = directory m d (j+1) w := by
@@ -31,8 +35,8 @@ theorem directory_push (m : Tape) (d j : Nat) (w : Tape) (hz : m (d+(2*j+1))=0) 
   rw [← offsets_even w j,paint_succ,show 2*(j+1)=2*j+1+1 by omega,← paint_succ m _ d (2*j+1),offsets_odd]
   funext b
   by_cases hb : b=d+(2*j+1)
-  · subst b; rw [put,if_pos rfl,paint,if_neg (by omega),hz]
-  rw [put,if_neg hb]
+  · subst b; rw [put,ite_eq_left rfl,paint,ite_eq_right (by omega),hz]
+  rw [put,ite_eq_right hb]
 
 theorem growing_push (m : Tape) {h d n j : Nat} (hd : h<d) (hj : j<n)
     (w : Tape) (v : Nat → Mem) (hz : m (d+(2*j+1))=0) :
@@ -43,9 +47,9 @@ theorem growing_push (m : Tape) {h d n j : Nat} (hd : h<d) (hj : j<n)
   unfold growing outcome put paint
   by_cases hb : b=d+2*j
   · subst b
-    simp only [if_true,if_neg (show d+2*j ≠ h by omega)]
-    rw [if_neg (by omega)]
-  simp only [if_neg hb]
+    simp only [ite_true,ite_eq_right (show d+2*j ≠ h by omega)]
+    rw [ite_eq_right (by omega)]
+  simp only [ite_eq_right hb]
 
 theorem growing_end (m : Tape) {h d : Nat} (hd : h<d) (n : Nat) (w : Tape) (v : Nat → Mem) :
     put (growing m h d n w v n) h (storage n w) =
@@ -58,6 +62,6 @@ theorem growing_end (m : Tape) {h d : Nat} (hd : h<d) (n : Nat) (w : Tape) (v : 
   unfold growing outcome directory paint put
   by_cases hb : b=h
   · simp [hb]
-  simp only [if_neg hb]
+  simp only [ite_eq_right hb]
 
 end RangeMode.AG

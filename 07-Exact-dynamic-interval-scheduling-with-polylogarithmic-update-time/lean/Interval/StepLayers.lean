@@ -12,11 +12,6 @@ variable {τ : Domain}
 
 namespace Engine
 
-def returnStack (h : Heap τ) (rank : Nat) (a : Rgn τ) (p : Ptr τ) (d : Nat) :
-    Instr τ .stack :=
-  let m := Phys.save h rank a p
-  .ret ⟨m.mem,⟨m.value,d⟩⟩
-
 def op_owns (h : Heap τ) (i : J τ) (t : Tree τ) (p : Ptr τ) :
     Instr τ .flag :=
   match t with

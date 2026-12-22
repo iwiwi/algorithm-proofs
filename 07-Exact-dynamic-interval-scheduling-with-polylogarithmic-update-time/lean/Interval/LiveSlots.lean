@@ -18,11 +18,6 @@ inductive Shape : Nat → Slots τ → Prop where
   | item (v) : Shape 0 (.item v)
   | fork {d l r} : Shape d l → Shape d r → Shape (d+1) (.fork l r)
 
-def nodes : Slots τ → Nat
-  | .nil => 0
-  | .item _ => 1
-  | .fork l r => 1 + nodes l + nodes r
-
 variable {s : Slots τ} {d : Nat}
 
 theorem Shape.nodes_le (ok : Shape d s) : nodes s+1 ≤ 2*2^d := by

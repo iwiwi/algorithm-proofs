@@ -25,7 +25,7 @@ theorem merge_ok (h : Heap τ) (k : Point τ) (p q : Ptr τ) :
       enter_step
       rw [dispatch,op_merge]
       refine invoke (first_ok ..) ?_ (by arith_step) (by arith_step)
-      simp only [resume,k_seam,same,if_true]
+      simp only [resume,k_seam,same,ite_true]
       refine invoke (border_ok ..) ?_ (by arith_step) (by arith_step)
       simp only [resume,k_cross,e]
       stop_step
@@ -33,7 +33,7 @@ theorem merge_ok (h : Heap τ) (k : Point τ) (p q : Ptr τ) :
       enter_step
       rw [dispatch,op_merge]
       refine invoke (first_ok ..) ?_ (by arith_step) (by arith_step)
-      simp only [resume,k_seam,same,if_true]
+      simp only [resume,k_seam,same,ite_true]
       refine invoke (border_ok ..) ?_ (by arith_step) (by arith_step)
       simp only [resume,k_cross,e]
       refine invoke (cutR_ok ..) ?_ (by arith_step) (by arith_step)
@@ -45,7 +45,7 @@ theorem merge_ok (h : Heap τ) (k : Point τ) (p q : Ptr τ) :
     enter_step
     rw [dispatch,op_merge]
     refine invoke (first_ok ..) ?_ (by arith_step) (by arith_step)
-    simp only [resume,k_seam,if_neg same]
+    simp only [resume,k_seam,ite_eq_right same]
     refine invoke (join_ok ..) ?_ (by arith_step) (by arith_step)
     rw [resume,k_increase]
     stop_step

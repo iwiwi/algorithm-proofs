@@ -1,4 +1,8 @@
-import RangeMode.AgAxes
+module
+
+public import RangeMode.AgAxes
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -64,7 +68,7 @@ theorem Pivot.evaluate (h : Pivot e L P t x) (hj : Know e j)
   intro g hf hw
   apply RingEval.splitLE hw (hj.pull hf)
   · apply ((RingKnow.zero _).eval _).congr
-    intro i; exact (if_neg (Nat.not_lt.mpr i.property)).symm
+    intro i; exact (ite_eq_right (Nat.not_lt.mpr i.property)).symm
   have hu := hf.trans (g.on_refines (Subtype.val (p:=fun i => j i<span (L i) (x i))))
   exact (h.pull hu).cell (hj.pull hu) (fun i => i.property) (hv.pull hu) (fun _ => hn _)
 

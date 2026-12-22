@@ -28,11 +28,11 @@ theorem owns_ok (h : Heap τ) (i : J τ) (t : Tree τ) (p : Ptr τ) :
     split
     next a =>
       enter_step
-      simp only [dispatch,op_owns,a,if_true]
+      simp only [dispatch,op_owns,a,ite_true]
       exact jump (il _) (by arith_step) (Nat.le_refl _)
     next a =>
       enter_step
-      simp only [dispatch,op_owns,if_neg a]
+      simp only [dispatch,op_owns,ite_eq_right a]
       exact jump (ir _) (by arith_step) (Nat.le_refl _)
 
 theorem collect_ok (h : Heap τ) (n : Nat) (p : Ptr τ) :

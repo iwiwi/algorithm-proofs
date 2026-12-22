@@ -11,12 +11,6 @@ variable {τ : Domain}
 
 namespace Eval
 
-/-- Count the spatial records themselves, independently of the size
-cached in each one. Empty children are inline. -/
-def vertices : Tree τ → Nat
-  | .empty => 0
-  | .node _ _ l r => vertices l + 1 + vertices r
-
 def outsideCore (u : Core τ) := vertices u.tree + nodes u.slots
 
 theorem vertices_length (t : Tree τ) : vertices t = t.elements.length := by

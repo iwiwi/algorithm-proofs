@@ -95,10 +95,10 @@ theorem Fits.items (h : Fits t p u) (o : InOrder p) : u.jobs = p := by
       · rw [none]; rfl
       have en : u.left.count + u.right.count = 0 :=
         (congrArg count eq).symm.trans zero
-      rw [eq, Owner.pair, jobs, if_pos en]
+      rw [eq, Owner.pair, jobs, ite_eq_left en]
     have eq := h.1.resolve_left fun e => zero (e ▸ rfl)
     have en : u.left.count + u.right.count ≠ 0 := fun e => zero ((congrArg count eq).trans e)
-    rw [eq, Owner.pair, jobs, if_neg en, il h.left (o.filter _), ir h.right (o.filter _),
+    rw [eq, Owner.pair, jobs, ite_eq_right en, il h.left (o.filter _), ir h.right (o.filter _),
       o.parts]
 
 theorem Fits.bill (h : Fits t p u) : u.cost ≤ 1 + 3*(t.height+1)*p.length := by

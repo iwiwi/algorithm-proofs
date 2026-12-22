@@ -1,6 +1,10 @@
-import RangeMode.PatchCost
-import RangeMode.Footprint
-import RangeMode.Digits
+module
+
+public import RangeMode.PatchCost
+public import RangeMode.Footprint
+public import RangeMode.Digits
+
+@[expose] public section
 
 /-! A finite forbidden-rectangle bound, with a lossless decomposition
 of the full grid into pairs of digit fibers. -/
@@ -35,11 +39,11 @@ theorem collision {m : Nat} {F : Nat → Nat → Bool} (h : Free m F) :
       total m (fun y => bit (F x y)*bit (F u y)) ≤ 1 + if u = x then m else 0 := by
     intro x hx u hu
     by_cases e : u = x
-    · rw [if_pos e]
+    · rw [ite_eq_left e]
       have ha : total m (fun y => bit (F x y)*bit (F u y)) ≤ m*1 :=
         total_bound (fun y _ => by cases hb : F x y <;> cases hd : F u y <;> decide)
       omega
-    rw [if_neg e,Nat.add_zero]
+    rw [ite_eq_right e,Nat.add_zero]
     simp only [← bit_and]
     apply total_single
     intro y hy v hv ha hb

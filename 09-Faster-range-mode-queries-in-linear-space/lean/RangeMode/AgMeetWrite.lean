@@ -1,4 +1,8 @@
-import RangeMode.AgMeetStart
+module
+
+public import RangeMode.AgMeetStart
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -7,7 +11,7 @@ open Meet Thin
 
 theorem Ends.append {n m : Nat} {v w : Mem} (h : Ends n w) :
     Ends (m+n) (Thin.append m v w) := by
-  intro i hi; rw [Thin.append, if_neg (by omega)]
+  intro i hi; rw [Thin.append, ite_eq_right (by omega)]
   apply h; omega
 
 def extendedSize (p : Meet.Shape) (l : Items) (s : Nat) :=

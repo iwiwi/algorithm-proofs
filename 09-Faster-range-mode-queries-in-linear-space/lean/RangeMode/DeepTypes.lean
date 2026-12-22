@@ -1,6 +1,10 @@
-import RangeMode.DeepDebt
-import RangeMode.Witness
-import RangeMode.Euclid
+module
+
+public import RangeMode.DeepDebt
+public import RangeMode.Witness
+public import RangeMode.Euclid
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -73,7 +77,7 @@ theorem stamp_bound {b : Frame} {u : Source} {i j k m : Nat}
     (hp : 0 < m) (hm : m < b.Z) (hv : b.viable u i j k) :
     ∃ a < b.num, b.stamp u i j m k = some a := by
   have hg : k/b.E < b.groups := (Nat.div_lt_iff_lt_mul b.he).mpr (by rwa [b.split])
-  unfold stamp; rw [if_pos hv]
+  unfold stamp; rw [ite_eq_left hv]
   exact ⟨_,pair_lt (pair_lt (pair_lt hg (hf.below i hi k hk)) (hf.below j hj k hk))
     (Nat.lt_trans (Nat.mod_lt _ hp) hm),rfl⟩
 

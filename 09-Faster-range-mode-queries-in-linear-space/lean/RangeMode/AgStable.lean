@@ -1,4 +1,8 @@
-import RangeMode.AgRadix
+module
+
+public import RangeMode.AgRadix
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -35,7 +39,7 @@ theorem stable_filter (k : Tape) (xs : List Nat) (v : Nat) :
 
 theorem stable_sort (k : Tape) {xs : List Nat} (hx : xs.Pairwise (· < ·)) :
     (xs.mergeSort (compareKey k)).Pairwise (Before k) := by
-  have hs := List.sorted_mergeSort (compare_trans k) (compare_total k) xs
+  have hs := List.pairwise_mergeSort (compare_trans k) (compare_total k) xs
   apply List.pairwise_iff_forall_sublist.mpr
   intro i j h
   have hi := List.pairwise_iff_forall_sublist.mp hs h
@@ -49,7 +53,7 @@ theorem stable_sort (k : Tape) {xs : List Nat} (hx : xs.Pairwise (· < ·)) :
 theorem stable_eq (k : Tape) {xs ys : List Nat} (hx : xs.Pairwise (· < ·))
     (hp : ys.Perm xs) (hy : ys.Pairwise (Before k)) :
     ys=xs.mergeSort (compareKey k) := by
-  apply List.Perm.eq_of_sorted _ hy (stable_sort k hx)
+  apply List.Perm.eq_of_pairwise _ hy (stable_sort k hx)
     (hp.trans (List.mergeSort_perm ..).symm)
   intro a b _ _ h h'; unfold Before at *; omega
 

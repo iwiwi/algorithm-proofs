@@ -28,13 +28,13 @@ theorem scan_zero (c : (scan p x).count = 0) : scan p x = ⟨0,x⟩ := by
     rw [scan] at c ⊢
     split at c
     · simp [Out.add] at c
-    next h => rw [if_neg h]; exact ih c
+    next h => rw [ite_eq_right h]; exact ih c
 
 theorem all_late (h : ∀ j ∈ p, j.l < x) : scan p x = ⟨0,x⟩ := by
   induction p with
   | nil => rfl
   | cons i is ih =>
-    rw [scan, if_neg (Nat.not_le.mpr (h i (by simp)))]
+    rw [scan, ite_eq_right (Nat.not_le.mpr (h i (by simp)))]
     exact ih (fun j m => h j (List.mem_cons_of_mem i m))
 
 theorem first_exact (small : (scan p x).count < 2) : firstJob p x = scan p x := by
@@ -45,10 +45,10 @@ theorem first_exact (small : (scan p x).count < 2) : firstJob p x = scan p x := 
     split at small
     next hit =>
       simp only [Out.add] at small
-      rw [if_pos hit, scan_zero (show (scan js j.r).count = 0 by omega)]
+      rw [ite_eq_left hit, scan_zero (show (scan js j.r).count = 0 by omega)]
       simp [firstJob, hit, Out.add]
     next miss =>
-      rw [if_neg miss]
+      rw [ite_eq_right miss]
       simpa [firstJob, miss] using ih small
 
 theorem read_packed (p : Pool) (x : Nat) :
@@ -70,10 +70,10 @@ theorem one_last (c : (scan p x).count = 1) :
       simp only [Out.add] at c
       have z : (scan js j.r).count = 0 := by omega
       have emp := List.length_eq_zero_iff.mp ((chosen_length js j.r).trans z)
-      rw [if_pos hit, if_pos hit, emp, scan_zero z]
+      rw [ite_eq_left hit, ite_eq_left hit, emp, scan_zero z]
       exact ⟨j,rfl,rfl⟩
     next miss =>
-      rw [if_neg miss, if_neg miss]
+      rw [ite_eq_right miss, ite_eq_right miss]
       exact ih c
 
 theorem final_one (ord : Sorted p) (c : (scan p a).count = 1)

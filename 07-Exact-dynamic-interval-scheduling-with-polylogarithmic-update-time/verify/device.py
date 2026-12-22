@@ -82,7 +82,7 @@ def check(long, mode):
                 assert exhaustive(jobs) == optimum
                 count += 1
             results.append((n, depth, m, t, changed, optimum, vertices, dict(live)))
-    run = subprocess.run(["lake", "env", "lean", "-Dexperimental.module=true", "--trust=0", "-j2", "-DwarningAsError=true",
+    run = subprocess.run(["lake", "env", "lean", "--trust=0", "-j2", "-DwarningAsError=true",
                           "-M4096", "--run", "../verify/DeviceCheck.lean"],
                          cwd=ROOT, text=True, input="\n".join(lines)+"\n",
                          capture_output=True)

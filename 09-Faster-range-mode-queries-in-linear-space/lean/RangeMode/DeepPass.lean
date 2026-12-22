@@ -1,4 +1,8 @@
-import RangeMode.DeepStep
+module
+
+public import RangeMode.DeepStep
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -46,7 +50,7 @@ theorem last {p : Sim} {x y S : Vec} (h : p.Live x y S) (z : Nat) :
     p.Equal x y (p.shrink p.t z x y S) := by
   intro r hr a ha
   rw [at_shrink ha]
-  simp only [tag,if_true]
+  simp only [tag,ite_true]
   by_cases he : x (pair p.t r a) = y (pair p.t r a)
   · simp [he,h.covers _ hr _ ha he]
   · simp [he]
@@ -77,9 +81,9 @@ theorem dist_le (p : Sim) (w z : Nat) (x y S : Vec) (r : Nat) :
     dist p.t (S r) (segment p.t r (p.tag w z x)) (segment p.t r (p.tag w z y)) ≤
     dist p.t (S r) (segment p.t r x) (segment p.t r y) := by
   apply count_le; intro i _
-  simp only [neqMask,fill,segment,decide_eq_true_eq]
+  simp only [neqMask,fill,segment]
   split
-  · intro hn h; apply hn; simp only [tag,h]
+  · intro hn; apply decide_eq_true; intro h; apply of_decide_eq_true hn; simp only [tag,h]
   · exact id
 
 /-- Materialize one word per block. The scalar work sums the w-chunk

@@ -1,4 +1,8 @@
-import RangeMode.AgMeetRequest
+module
+
+public import RangeMode.AgMeetRequest
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

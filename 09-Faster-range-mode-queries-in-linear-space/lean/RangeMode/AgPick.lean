@@ -1,4 +1,8 @@
-import RangeMode.AgLayerQuery
+module
+
+public import RangeMode.AgLayerQuery
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

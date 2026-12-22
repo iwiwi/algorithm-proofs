@@ -1,4 +1,8 @@
-import RangeMode.AgWriteMask
+module
+
+public import RangeMode.AgWriteMask
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM
@@ -15,7 +19,7 @@ theorem image_get (b : Base) (s d : Nat) (x : Mem) (cs : List (List Bool))
     | zero => simp [Base.image,Thin.append,pair,hy]
     | succ j =>
       have he : pair d (j+1) y=d+pair d j y := by rw [pair,Nat.succ_mul,pair]; omega
-      rw [Base.image,Thin.append,he,if_neg (by omega),Nat.add_sub_cancel_left,ih (by simpa using hj)]
+      rw [Base.image,Thin.append,he,ite_eq_right (by omega),Nat.add_sub_cancel_left,ih (by simpa using hj)]
       rfl
 
 theorem packet_cell (b : Base) (k s : Nat) (x : Mem) {j y : Nat}

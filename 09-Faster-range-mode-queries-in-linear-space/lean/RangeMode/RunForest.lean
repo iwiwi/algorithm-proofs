@@ -1,4 +1,8 @@
-import RangeMode.RunTree
+module
+
+public import RangeMode.RunTree
+
+@[expose] public section
 
 namespace RangeMode.Run.Forest
 

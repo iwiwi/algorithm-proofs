@@ -1,4 +1,8 @@
-import RangeMode.FiberAdaptive
+module
+
+public import RangeMode.FiberAdaptive
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits

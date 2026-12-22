@@ -32,12 +32,12 @@ theorem Sampled.combine (ab : a < b)
   cases u with
   | some y =>
     obtain ⟨x, ax, xm, px, xq, eq⟩ := l
-    exact ⟨x, ax, by omega, px, xq, by rw [look, if_pos xm]; exact eq⟩
+    exact ⟨x, ax, by omega, px, xq, by rw [look, ite_eq_left xm]; exact eq⟩
   | none =>
     cases v with
     | some y =>
       obtain ⟨x, mx, xb, px, xq, eq⟩ := r
-      exact ⟨x, by omega, xb, px, xq, by rw [look, if_neg (by omega)]; exact eq⟩
+      exact ⟨x, by omega, xb, px, xq, by rw [look, ite_eq_right (by omega)]; exact eq⟩
     | none =>
       intro x ax xb px xq
       rw [look]

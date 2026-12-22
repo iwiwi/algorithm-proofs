@@ -53,14 +53,14 @@ theorem deletion (h : Represents B p f G old)
   intro a b ab bb
   simp only [revise,old_value h bb,old_value h (Nat.le_trans ab bb)]
   by_cases lh : (scan p a).count < 2
-  · rw [if_pos lh,if_pos (show (⟨1,0⟩ : Out).count < 2 by decide)]
+  · rw [ite_eq_left lh,ite_eq_left (show (⟨1,0⟩ : Out).count < 2 by decide)]
     intro x ax xb hi
     have := (ch.prior.count ax (Nat.le_trans xb bb)).1
     have := count_le sub ord x
     omega
-  rw [if_neg lh,if_neg lh]
+  rw [ite_eq_right lh,ite_eq_right lh]
   by_cases rh : (scan p b).count < 2
-  · rw [if_pos rh,if_pos (show (⟨1,0⟩ : Out).count < 2 by decide),low_seek h bb]
+  · rw [ite_eq_left rh,ite_eq_left (show (⟨1,0⟩ : Out).count < 2 by decide),low_seek h bb]
     have inv := threshold (a := a) ch.prior bb (g := scan p) (fun _ _ _ => rfl)
     obtain ⟨ax,xb,no,yes⟩ := inv.edge (k := 1) (z := 0) ab
       (by unfold Beyond; omega) (by unfold Beyond; omega)
@@ -68,10 +68,10 @@ theorem deletion (h : Represents B p f G old)
     unfold Beyond at no yes
     unfold Jump
     omega
-  rw [if_neg rh,if_neg rh]
+  rw [ite_eq_right rh,ite_eq_right rh]
   have inv := threshold (a := a) ch.prior bb (g := oldGet old.full) (by
     intro x _ xb
-    rw [old_value h (Nat.le_trans xb bb),if_neg]
+    rw [old_value h (Nat.le_trans xb bb),ite_eq_right]
     have := (ch.prior.count xb bb).1
     omega)
   split

@@ -1,4 +1,8 @@
-import RangeMode.AgBisection
+module
+
+public import RangeMode.AgBisection
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

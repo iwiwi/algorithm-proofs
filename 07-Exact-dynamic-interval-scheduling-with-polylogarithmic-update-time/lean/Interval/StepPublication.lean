@@ -41,6 +41,7 @@ theorem install_ok (q : Req τ .operation) (p : Operation τ)
 def retirement (w : Params) (s : State τ) :=
   if s.age+1 < w.n then false else true
 
+set_option backward.isDefEq.respectTransparency false in
 theorem settle_ok (w : Params) (s : State τ) (v : Operation τ) :
     let z := Phys.settle w s v
     Pass (resume (.settle w s.age s.seed s.delta) (erase v))

@@ -18,22 +18,6 @@ namespace Layout
 
 open Storage (entry after Banks)
 
-/-- Non-executing observer of the profile. Count every reservation,
-including scratch, and the releases made before returning. -/
-structure Tally where
-  steps : Nat
-  acquired : Nat
-  released : Nat
-
-def Tally.add (a b : Tally) : Tally :=
-  ⟨a.steps+b.steps,a.acquired+b.acquired,a.released+b.released⟩
-
-def tally (w : Params) (a : Action τ) : Tally :=
-  match Device.inspect w a with
-  | (.live ..,_) => ⟨0,0,0⟩
-  | (.halt v,m) => ⟨m.steps,footprint v-a.old + m.made + m.acquired,
-      v.dropped + retired v + m.cleared + m.released⟩
-
 def totals (w : Params) (a : Action τ) : List (Edit τ.T) → Tally
   | [] => tally w a
   | e::es => (tally w a).add (totals w (.edit (Device.run w a).state e) es)

@@ -1,4 +1,8 @@
-import RangeMode.AgPatternEntry
+module
+
+public import RangeMode.AgPatternEntry
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

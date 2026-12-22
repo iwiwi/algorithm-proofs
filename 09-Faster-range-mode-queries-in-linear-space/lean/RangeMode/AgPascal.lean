@@ -1,4 +1,8 @@
-import RangeMode.AgEntries
+module
+
+public import RangeMode.AgEntries
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM

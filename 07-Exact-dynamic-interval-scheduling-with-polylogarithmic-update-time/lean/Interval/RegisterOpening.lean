@@ -18,8 +18,6 @@ namespace Registers
 
 open Storage (after entry Account Banks Sees Pathway valid)
 
-def ceiling (n : Nat) := 32*(4096*Width.span n)
-
 variable {w : Params} {n δ : Nat} {s : State τ} {a : Action τ}
 
 theorem capacity_room (w : Params) :

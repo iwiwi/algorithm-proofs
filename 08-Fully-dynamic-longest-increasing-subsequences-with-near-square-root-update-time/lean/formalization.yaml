@@ -1,0 +1,102 @@
+version: v0.4
+
+project:
+  name: Fully dynamic longest increasing subsequences with near-square-root update time
+  description: >-
+    One deterministic comparison RAM maintains the exact length of a
+    longest strictly increasing subsequence under insertion, deletion
+    and substitution at arbitrary ranks. For supplied capacity n, each
+    edit takes O(√(n+1) log²(n+2)) worst-case steps including the new
+    length. Initialization on any sequence of length at most n takes
+    O((n+1) log²(n+2)) steps. Peak storage has the same bound in words.
+    The current length is readable in constant time. The program and
+    bound constant are uniform in the capacity and the ordered key
+    type. The guarantee holds even if future edits depend on the
+    observed times and storage. The proof combines ordered profiles
+    within blocks, changes to the patience sorting frontier at block
+    boundaries and a schedule that maintains two generations.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS]
+  msc2020: [68P05]
+
+sources:
+  - title: Fully dynamic longest increasing subsequences with near-square-root update time
+    type: paper
+    relationship: formalizes
+    location: >-
+      08-Fully-dynamic-longest-increasing-subsequences-with-near-square-root-update-time/paper/main.pdf
+      in this repository, Theorem 1.1 and the machine model of Section 8
+    contributors:
+      - name: Takuya Akiba
+        role: Problem proposer and project maintainer
+    note: >-
+      The manuscript, algorithm and original Lean proof were developed
+      together. The independent statement uses the same numeric machine.
+  - title: Near-linear preprocessing for range weighted longest increasing subsequence queries
+    type: paper
+    authors: [Keisuke Korogi]
+    relationship: adapts
+    id: https://arxiv.org/abs/2610.20983
+    note: >-
+      Merging ordered groups of endpoints motivated the static local
+      profiles. The dynamic construction builds and repairs its own index.
+  - title: Improved dynamic algorithms for longest increasing subsequence
+    type: paper
+    authors: [Tomasz Kociumaka, Saeed Seddighin]
+    relationship: background
+    id: https://arxiv.org/abs/2011.10874v2
+    note: Earlier randomized bound for online updates.
+
+related_formalizations:
+  - id: https://github.com/iwiwi/algorithm-proofs/tree/1e7dc80e3c6af7e675dad24abe6a32a1755def35/08-Fully-dynamic-longest-increasing-subsequences-with-near-square-root-update-time/lean
+    relationship: adapts
+    note: >-
+      Earlier version of this project. The current development retains
+      DynamicLIS.Square.RAM.exact_dynamic_lis and factors its proof
+      through compiled_dynamic_lis to expose the ROM used for the comparison.
+
+status:
+  scope: >-
+    Comparator checks DynamicLIS.Square.RAM.uniform_dynamic_lis.
+    Initialization, arbitrary legal edits, reads and all finite adaptive
+    policies are covered. Every first response meets its budget and all
+    prefixes satisfy the space, numeric and access checks. Equal keys
+    do not extend a chain. Empty sequences and zero capacity are included.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4, Std, Lake, kernel replay, Comparator and Python regression tests
+      prompting_notes: >-
+        The user requested an improved exact dynamic bound, a full
+        machine proof, independent tests and an explicit comparison statement.
+  notes: >-
+    Takuya Akiba (GitHub iwiwi) proposed the problem and directed the
+    project and its scope. Codex developed the algorithm, manuscript,
+    Lean proofs, comparison interface and tests under that direction.
+
+fidelity:
+  divergences: >-
+    The Lean theorem gives finite inequalities with a common constant,
+    counting numeric RAM transitions and words. The asymptotic notation
+    uses the stated unit-cost interpretation, with atomic keys and constant
+    time for direct reads and comparisons. The result gives the length
+    only. It makes no claim about native execution time or physical memory
+    consumption of the Lean runtime. Smaller test allocations are separate
+    from the proved cold start.
+
+review:
+  status: self-assessed
+  notes: >-
+    The statement, proof dependencies and kernel replays were checked
+    locally. Counts exclude the single deliberate statement hole in the
+    isolated Challenge. No independent human review is claimed.

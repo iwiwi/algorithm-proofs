@@ -1,4 +1,8 @@
-import RangeMode.GateMap
+module
+
+public import RangeMode.GateMap
+
+@[expose] public section
 
 namespace RangeMode.Gate
 open Probe Packed Thin Digits Deep
@@ -31,14 +35,14 @@ theorem product_at {p : Plan} {a : Menus} {i j x : Nat}
   have hv := p.available a i j (p.b.group v) x
   change (_ ∧ _) ↔ c.inv x < _ ∧ c.inv x / _ = _ at hv
   by_cases hh : c.inv x < p.b.p.D
-  · rw [if_pos hh]
+  · rw [ite_eq_left hh]
     have hh' : c.key (c.inv x) = x := (slot_good h hi hj).right x hx hh
     rw [Frame.U,Frame.V,mul_indicator]
-    dsimp only [u,Frame.source,Frame.active,Frame.fine,Frame.quotient,Menu.restrict]
+    dsimp +instances only [u,Frame.source,Frame.active,Frame.fine,Frame.quotient,Menu.restrict]
     rw [hh']
     split <;> split <;> grind
-  · rw [if_neg hh]
-    apply if_neg
+  · rw [ite_eq_right hh]
+    apply ite_eq_right
     grind
 
 theorem product_eq {p : Plan} {a : Menus} {i j : Nat}

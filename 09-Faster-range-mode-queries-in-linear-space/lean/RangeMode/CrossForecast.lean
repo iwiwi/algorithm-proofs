@@ -1,4 +1,8 @@
-import RangeMode.CrossRate
+module
+
+public import RangeMode.CrossRate
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -48,7 +52,7 @@ theorem estimate {s : Spec} {x y : Point} {z t : Nat}
     s.U < s.guess z t x y ∨ (readout x y).freq ≤ t+s.guess z t x y := by
   by_cases he : x.id = y.id
   · have hy : (readout x y).freq = y.rank-x.rank := by simp [readout,he]
-    simp only [guess,predict,tag,he,if_true]
+    simp only [guess,predict,tag,he,ite_true]
     split
     · exact Or.inl (Nat.lt_succ_self _)
     · rename_i hc
@@ -61,7 +65,7 @@ theorem estimate {s : Spec} {x y : Point} {z t : Nat}
         rw [hw] at ha
         let f := s.possible z (s.code z t) (s.tag z x) (s.tag z y)
         have hb : f d = d := by
-          simp only [f,possible,tag,code,ha,if_true]
+          simp only [f,possible,tag,code,ha,ite_true]
         have hh := (Directory.champion_spec (Nat.zero_lt_succ s.U) f).2 d (Nat.lt_succ_of_le hd)
         rw [hb] at hh
         change (readout x y).freq ≤ t+f (Directory.champion f (s.U+1))
@@ -84,13 +88,13 @@ theorem charged_pair {s : Spec} {x y : Point} {z t : Nat} (h : 0 < s.guess z t x
     let p := Directory.champion f (s.U+1)
     have hp : p < s.U+1 := (Directory.champion_spec (Nat.zero_lt_succ _) f).1
     have hb : s.guess z t x y = f p := by
-      simp only [guess,predict,tag,hi,if_true,if_neg hot]; rfl
+      simp only [guess,predict,tag,hi,ite_true,ite_eq_right hot]; rfl
     rw [hb] at h fail
     have hv : likely s.R (s.code z x.rank) (s.code z y.rank) (s.code z t) (s.code z p) := by
       by_cases e : likely s.R (s.code z x.rank) (s.code z y.rank) (s.code z t) (s.code z p)
       · exact e
       · simp [f,possible,tag,e] at h
-    have hd : f p = p := if_pos hv
+    have hd : f p = p := ite_eq_left hv
     have hq := false_clash s.hc hv (by omega : x.rank+t+p ≠ y.rank)
     have hh := one_term hp (fun d => bit (clash s.C s.R z (x.rank+t+d) y.rank))
     rw [bit_eq hq] at hh

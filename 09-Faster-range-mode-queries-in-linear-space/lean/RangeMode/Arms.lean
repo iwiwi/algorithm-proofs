@@ -1,4 +1,8 @@
-import RangeMode.Slow
+module
+
+public import RangeMode.Slow
+
+@[expose] public section
 
 namespace RangeMode.Patch
 

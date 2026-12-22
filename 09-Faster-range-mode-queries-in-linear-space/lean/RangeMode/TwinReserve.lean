@@ -1,4 +1,8 @@
-import RangeMode.TwinPatch
+module
+
+public import RangeMode.TwinPatch
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep
@@ -42,7 +46,7 @@ theorem check_ok {s : Grid} {P : Prefixes} {i j : Nat} {m : Mem}
   | true =>
     have hb := right_part h
     rw [hf,show bit true = 1 by rfl,Nat.one_mul] at hb
-    simp only [if_neg (by decide : (↑(bit true) : Int) ≠ 0)]
+    simp only [ite_eq_right (by decide : (↑(bit true) : Int) ≠ 0)]
     rw [pack_at hb (Nat.mod_lt i s.a.b.hm) _ (Nat.mod_lt j s.a.b.hm)]
     simp only [Frame.anchor,Rule.pair_eta,Int.toNat_natCast]
     exact (Directory.champion_spec s.a.dp _).2

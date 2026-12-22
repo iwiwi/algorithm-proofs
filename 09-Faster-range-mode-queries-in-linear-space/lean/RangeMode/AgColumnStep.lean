@@ -1,4 +1,8 @@
-import RangeMode.AgSampleDot
+module
+
+public import RangeMode.AgSampleDot
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -89,12 +93,12 @@ theorem PreparedTree.step (h : PreparedTree e a) (hk : Know e k)
   have r := h.fillTile (s:=fun _ => 0) (fun _ => right_tile _)
     ⟨right b.m,fun i => by change right (a i).c.m=_; rw [hb]⟩ hy hk
   apply l.usingTable (b:=fun i => 3*(a i).W) (fun i => by have := hu i; omega)
-    (fun i => by have := hu i; have := hv i; dsimp only; omega)
+    (fun i => by have := hu i; have := hv i; omega)
     (fun _ => sample_space _) (fun _ => thin_table _)
   intro J g f hf hl
   apply (r.pull hf).usingTable (b:=fun _ => 0)
     (fun i => by have := hu (f i); omega)
-    (fun i => by have := hu (f i); have := hv (f i); dsimp only; omega)
+    (fun i => by have := hu (f i); have := hv (f i); omega)
     (fun _ => sample_space _) (fun _ => thin_table _)
   intro K d m hm hr
   exact Column.step ⟨h.pull (hf.trans hm),hl.pull hm,hr⟩ (hp.pull (hf.trans hm))

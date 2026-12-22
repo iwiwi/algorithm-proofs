@@ -1,4 +1,8 @@
-import RangeMode.AgQueryContext
+module
+
+public import RangeMode.AgQueryContext
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.DeepAnchor
+module
+
+public import RangeMode.DeepAnchor
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -66,7 +70,7 @@ theorem pick_spec {b : Frame} {P : Prefixes} {i j z : Nat} {mem : Mem}
   obtain ⟨ht,hk,hu⟩ := run_spec hr he.reg he.pos (source_ok h) hi hj hc rfl
     (right_part hm) (earn_spec h hij hj hp.1 hp.2 c)
   simp only [pick,Work.charge,ha 0 (by decide),ha 1 (by decide),
-    line,if_true,if_neg (by decide : ¬(1:Nat) = 0),Int.toNat_natCast]
+    line,ite_true,ite_eq_right (by decide : ¬(1:Nat) = 0),Int.toNat_natCast]
   refine ⟨Nat.add_le_add_left ht _,hk,?_⟩
   intro k h' hv ha'
   apply hu k h' hv

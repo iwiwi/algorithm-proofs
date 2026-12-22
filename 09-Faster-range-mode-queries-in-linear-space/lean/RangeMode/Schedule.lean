@@ -1,5 +1,9 @@
-import RangeMode.Bounds
-import RangeMode.Online
+module
+
+public import RangeMode.Bounds
+public import RangeMode.Online
+
+@[expose] public section
 
 /-! Integral schedule. L is the log of the padded number of positions.
 s controls how much space to save. H controls the ratio of that

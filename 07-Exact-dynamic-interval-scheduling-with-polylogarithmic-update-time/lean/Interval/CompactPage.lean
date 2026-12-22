@@ -66,8 +66,8 @@ theorem normalized_eq (ok : DataOK X b p f A t) (le : x ≤ b) :
     exact exists_congr fun i => and_congr_right fun h => by rw [accurate ok h,accurate ok le]
   unfold normalized saturate
   split <;> rename_i h
-  · rw [if_pos (eq.mp h),accurate ok le]
-  · rw [if_neg (mt eq.mpr h)]
+  · rw [ite_eq_left (eq.mp h),accurate ok le]
+  · rw [ite_eq_right (mt eq.mpr h)]
 
 def page (g : Mask) (b : Nat) : Code :=
   if g 0 = none ∧ cuts g b = [] then [] else encode g b
@@ -119,7 +119,7 @@ theorem nonempty (h : page g b ≠ []) : ∃ i, i ≤ b ∧ g i ≠ none := by
     intro i m
     have v := mem_cut.mp m
     exact v.2.2 ((zero _ (by omega)).trans (zero _ v.2.1).symm)
-  exact h (if_pos ⟨zero _ (Nat.zero_le _),ve⟩)
+  exact h (ite_eq_left ⟨zero _ (Nat.zero_le _),ve⟩)
 
 theorem informative (ok : DataOK X b p f A t) (reg : Regular (scan p) b)
     (stored : exportPage X t b ≠ []) : Retention.high p ∧ 0 < A.length := by
@@ -146,7 +146,7 @@ theorem export_size (ok : DataOK X b p f A t) (reg : Regular (scan p) b) :
   split
   · exact Nat.zero_le _
   · rw [encode,List.length_map]
-    rw [outputs,if_pos highP] at nz ⊢
+    rw [outputs,ite_eq_left highP] at nz ⊢
     omega
 
 end Interval.Compact

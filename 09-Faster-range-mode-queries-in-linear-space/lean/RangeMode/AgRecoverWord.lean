@@ -1,4 +1,8 @@
-import RangeMode.AgColumnStep
+module
+
+public import RangeMode.AgColumnStep
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -60,12 +64,12 @@ variable {p : Band.Params} {n m r : Nat} {v u : Mem}
 theorem Tight.first (h : Tight p (n+m) (Thin.append n v u)) : Tight p n v := by
   intro i hi
   have hh := h i (Nat.lt_of_lt_of_le hi (Nat.le_add_right ..))
-  rwa [Thin.append,if_pos hi] at hh
+  rwa [Thin.append,ite_eq_left hi] at hh
 
 theorem Tight.last (h : Tight p (n+m) (Thin.append n v u)) : Tight p m u := by
   intro i hi
   have hh := h (n+i) (Nat.add_lt_add_left hi n)
-  rwa [Thin.append,if_neg (by omega : ¬n+i<n),Nat.add_sub_cancel_left] at hh
+  rwa [Thin.append,ite_eq_right (by omega : ¬n+i<n),Nat.add_sub_cancel_left] at hh
 
 theorem Tight.row {f : Nat → Mem} (h : Tight p (n*m) (pack m f)) (hr : r<n) : Tight p m (f r) := by
   intro i hi

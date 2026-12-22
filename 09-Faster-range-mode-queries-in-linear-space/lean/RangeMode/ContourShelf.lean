@@ -1,4 +1,8 @@
-import RangeMode.ContourRow
+module
+
+public import RangeMode.ContourRow
+
+@[expose] public section
 
 /-! Encoding the contours of the capped peak matrix, one per threshold.
 The same finite-memory query and both witness scans apply unchanged. -/
@@ -22,7 +26,9 @@ theorem path_ok (z : Packed.Plan) (A : List Nat) (x : Nat) : Row z.Q (path z A x
     apply count_le
     intro b _ hb
     have hu := peak_left A (Nat.mul_le_mul_right (2^z.b) hij) (b*2^z.b)
-    simp only [decide_eq_true_eq,Interior.raw] at *
+    replace hb := of_decide_eq_true hb
+    apply decide_eq_true
+    simp only [Interior.raw] at *
     omega
   · exact fun _ => threshold_le _ _ _
 

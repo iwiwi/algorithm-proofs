@@ -1,4 +1,8 @@
-import RangeMode.DeepChoose
+module
+
+public import RangeMode.DeepChoose
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

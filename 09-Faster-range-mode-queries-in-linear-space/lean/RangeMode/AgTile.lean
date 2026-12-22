@@ -1,4 +1,8 @@
-import RangeMode.AgScreen
+module
+
+public import RangeMode.AgScreen
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Probe Packed Deep Fringe Ladder

@@ -20,15 +20,6 @@ open Storage (after entry Banks valid Shift Pathway)
 
 variable {x y : Config τ .finished} {b c : Banks τ} {t h d : Nat}
 
-/-- Bank occupancy indexed by the same instruction number as the
-host trail. The complete cold bank stays charged until delivery. -/
-structure Series (b : Banks τ) (x : Config τ .finished) (c : Banks τ)
-    (t : Nat) (bs : Nat → Banks τ) : Prop where
-  first : bs 0 = b
-  last : bs t = c
-  coherent : ∀ i, i ≤ t → valid (bs i) (after x i)
-  motion : ∀ i, i < t → Shift (bs i) .finished (bs (i+1))
-
 theorem chain (p : Pathway b x c y t h d) :
     ∃ bs, Series b x c t bs := by
   induction p with

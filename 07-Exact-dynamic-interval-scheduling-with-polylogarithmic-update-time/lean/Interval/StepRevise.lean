@@ -43,7 +43,7 @@ theorem revise_ok (w : Params) (z : Fence τ) (i : J τ) (t : Tree τ) (h : Heap
     split
     next left =>
       enter_step
-      simp only [dispatch,op_revise,left,if_true]
+      simp only [dispatch,op_revise,left,ite_true]
       refine invoke (il _ _ _ _) ?_ (by arith_step) (by arith_step)
       simp only [resume,k_editL,erase]
       refine invoke (view_ok ..) ?_ (by arith_step) (by arith_step)
@@ -51,7 +51,7 @@ theorem revise_ok (w : Params) (z : Fence τ) (i : J τ) (t : Tree τ) (h : Heap
       exact jump (rejoin_ok ..) (by arith_step) (by arith_step)
     next right =>
       enter_step
-      simp only [dispatch,op_revise,if_neg right]
+      simp only [dispatch,op_revise,ite_eq_right right]
       refine invoke (ir _ _ _ _) ?_ (by arith_step) (by arith_step)
       simp only [resume,k_editR,erase]
       exact jump (rejoin_ok ..) (by arith_step) (by arith_step)

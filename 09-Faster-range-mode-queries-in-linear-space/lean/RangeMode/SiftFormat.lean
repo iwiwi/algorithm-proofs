@@ -1,4 +1,8 @@
-import RangeMode.RefGreedy
+module
+
+public import RangeMode.RefGreedy
+
+@[expose] public section
 
 namespace RangeMode.Sift
 open Probe Packed Thin Digits Deep Fringe Ladder

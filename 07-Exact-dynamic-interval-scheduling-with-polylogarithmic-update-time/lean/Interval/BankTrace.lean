@@ -18,21 +18,6 @@ namespace Storage
 
 variable {b c e : Banks τ} {x y z : Config τ .finished} {n m h g d : Nat}
 
-/-- Consecutive configurations, recording the allocation cursor and
-the number of new records in every transition. The frozen bank remains
-charged in full until delivery. -/
-inductive Pathway : Banks τ → Config τ .finished → Banks τ → Config τ .finished →
-    Nat → Nat → Nat → Prop where
-  | one {b c : Banks τ} {a} (i : Instr τ a) (s : Stack τ .finished a)
-      (before : valid b (.live i s)) (mv : Shift b .finished c)
-      (after : valid c (next (program τ) (.live i s))) :
-      Pathway b (.live i s) c (next (program τ) (.live i s))
-        1 (scratch (.live i s)) (c.count-b.count)
-  | append {b c e x y z n h d m g f} :
-      Pathway b x c y n h d → Pathway c y e z m g f →
-      Pathway b x e z (n+m) (max h g) (d+f)
-
-
 theorem Pathway.last (p : Pathway b x c y n h d) : valid c y := by
   induction p with
   | one _ _ _ _ after => exact after
@@ -54,11 +39,6 @@ theorem trace (steps : Steps (program τ) x y n h) (ok : valid b x) :
     obtain ⟨c,d,l⟩ := il ok
     obtain ⟨e,f,r⟩ := ir l.last
     exact ⟨e,_,.append l r⟩
-
-/-- Index into the actual driver, from zero at its entry point. -/
-def after (x : Config τ .finished) : Nat → Config τ .finished
-  | 0 => x
-  | i+1 => next (program τ) (after x i)
 
 theorem after_add (x : Config τ .finished) (i j : Nat) :
     after x (i+j) = after (after x i) j := by

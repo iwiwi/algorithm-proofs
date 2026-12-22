@@ -1,4 +1,8 @@
-import RangeMode.Spec
+module
+
+public import RangeMode.Spec
+
+@[expose] public section
 
 /-! A concrete uniform deterministic word RAM. All data words are represented
 by naturals below 2^w. Registers and code addresses are *literal* indices in
@@ -84,6 +88,7 @@ theorem run_valid {p : Program} {s : State} {w : Nat}
   | succ t ih =>
     rw [run]
     have hm : 0 < 2^w := Nat.pow_pos (by decide)
+    dsimp only
     split
     · exact ih
     · rename_i i _

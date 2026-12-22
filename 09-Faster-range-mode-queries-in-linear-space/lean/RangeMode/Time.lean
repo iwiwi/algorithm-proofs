@@ -1,4 +1,8 @@
-import RangeMode.Space
+module
+
+public import RangeMode.Space
+
+@[expose] public section
 
 /-! Worst-case sequential query time in the Work model. -/
 namespace RangeMode.Plan

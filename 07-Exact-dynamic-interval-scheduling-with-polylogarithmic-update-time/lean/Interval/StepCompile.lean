@@ -30,7 +30,7 @@ theorem compile_ok (h : Heap τ) (s : Sources τ) (b : Proc (Batch τ)) (cp : Bo
     Fires (.compile h s cp (if cp then b.value else unpriced b.value))
       (if cp then charged z else erase z) (64*c.time) (64*c.high) := by
   obtain ⟨_,p,t,bound,go⟩ := plan_ok b.value.leaves b.value.leaves b.value.actions
-  cases cp <;> simp only [Bool.false_eq_true,if_false,if_true,unpriced,tailTrace] <;>
+  cases cp <;> simp only [Bool.false_eq_true,ite_false,ite_true,unpriced,tailTrace] <;>
     enter_step <;> rw [dispatch,op_compile] <;>
     refine invoke go ?_ (by arith_step) (by arith_step) <;>
     rw [resume,k_planned] <;>
@@ -38,7 +38,7 @@ theorem compile_ok (h : Heap τ) (s : Sources τ) (b : Proc (Batch τ)) (cp : Bo
     rw [resume,k_compiled]
   · stop_step
   · refine finishStep ?_ (by arith_step) (by arith_step)
-    simp only [if_true,charged,Phys.compiling,meter,Trace.time,call_time,Nat.add_assoc,bill rfl,t]
+    simp only [ite_true,charged,Phys.compiling,meter,Trace.time,call_time,Nat.add_assoc,bill rfl,t]
 
 
 theorem repair_ok (h : Heap τ) (w : Params) (x : Point τ) (s : Sources τ) (t : Test τ) (yes : Bool) :
@@ -46,7 +46,7 @@ theorem repair_ok (h : Heap τ) (w : Params) (x : Point τ) (s : Sources τ) (t 
     Fires (.repair h w x s t yes) (erase z) (128*z.code.time+4) (64*z.code.high+1) := by
   cases yes with
   | false =>
-    simp only [Bool.false_eq_true,if_false,Phys.idle]
+    simp only [Bool.false_eq_true,ite_false,Phys.idle]
     enter_step
     rw [dispatch,op_repair]
     stop_step
@@ -54,12 +54,12 @@ theorem repair_ok (h : Heap τ) (w : Params) (x : Point τ) (s : Sources τ) (t 
     obtain ⟨len,_,go⟩ := emit_ok h t (fuel w) .bot x []
     simp only [List.length_nil,Nat.zero_add] at len
     have r := compile_ok h s _ false len (by simp)
-    simp only [if_true,Phys.repairing,Phys.compiling]
+    simp only [ite_true,Phys.repairing,Phys.compiling]
     enter_step
-    simp only [dispatch,op_repair,if_true]
+    simp only [dispatch,op_repair,ite_true]
     refine invoke go ?_ (by arith_step) (by arith_step)
     rw [resume,k_compile]
-    simp only [Bool.false_eq_true,if_false,tailTrace,Phys.compiling] at r
+    simp only [Bool.false_eq_true,ite_false,tailTrace,Phys.compiling] at r
     exact jump r (by arith_step) (by arith_step)
 
 theorem copy_ok (g h : Heap τ) (m : Two τ) (base : Ptr τ) :
@@ -73,15 +73,15 @@ theorem copy_ok (g h : Heap τ) (m : Two τ) (base : Ptr τ) :
     have r := compile_ok h (Phys.initial base) _ true len (fun _ => time)
     simp only [Phys.compiling]
     enter_step
-    simp only [dispatch,op_copy,yes,if_true]
+    simp only [dispatch,op_copy,yes,ite_true]
     refine invoke go ?_ (by arith_step) (by arith_step)
     rw [resume,k_compile]
-    simp only [if_true,tailTrace,Phys.compiling] at r
+    simp only [ite_true,tailTrace,Phys.compiling] at r
     exact jump r (by arith_step) (by arith_step)
   next no =>
     simp only [Phys.idle]
     enter_step
-    simp only [dispatch,op_copy,if_neg no]
+    simp only [dispatch,op_copy,ite_eq_right no]
     stop_step
 
 end Engine

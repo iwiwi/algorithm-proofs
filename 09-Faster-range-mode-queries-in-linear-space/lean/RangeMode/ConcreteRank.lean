@@ -1,5 +1,9 @@
-import RangeMode.ConcretePop
-import RangeMode.ConcreteHeavy
+module
+
+public import RangeMode.ConcretePop
+public import RangeMode.ConcreteHeavy
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

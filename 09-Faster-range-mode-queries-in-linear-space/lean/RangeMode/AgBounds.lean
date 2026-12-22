@@ -1,4 +1,8 @@
-import RangeMode.AgRanks
+module
+
+public import RangeMode.AgRanks
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Bulk Rule Digits
@@ -129,7 +133,7 @@ theorem terminal (q : Cursor) (P : Product) (n : Nat) (h : q.t≤n) :
     have hs : q.s≠0 := by omega
     rw [walk_head]
     apply ih
-    rw [Cursor.advance,if_neg ht,if_neg hs]
+    rw [Cursor.advance,ite_eq_right ht,ite_eq_right hs]
     split <;> change q.t-1≤n <;> omega
 
 theorem OK.unit (h : OK P q) (ht : q.t=0) : q.i<P.r ∧ q.j<P.c := by

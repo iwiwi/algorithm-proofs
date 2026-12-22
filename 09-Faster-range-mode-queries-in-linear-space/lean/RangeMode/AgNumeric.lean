@@ -1,4 +1,8 @@
-import RangeMode.AgBind
+module
+
+public import RangeMode.AgBind
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -34,7 +38,7 @@ theorem Know.load (hx : Know e x) (hv : ∀ i, x i < e.seen i)
   intro i r m hr h
   obtain ⟨u,gu,eu,ux⟩ := hb i r m hr h
   refine ⟨_,gu.seq (Goes.get k (j:=k) (by rw [ux]; exact ha i)),eu.put (Nat.le_refl _) _,?_⟩
-  rw [put,if_pos rfl,ux,hr.mem _ (hv _)]
+  rw [put,ite_eq_left rfl,ux,hr.mem _ (hv _)]
 
 theorem Know.add (hx : Know e x) (hy : Know e y) (h : Word e (fun i => x i+y i)) :
     Know e (fun i => x i+y i) :=

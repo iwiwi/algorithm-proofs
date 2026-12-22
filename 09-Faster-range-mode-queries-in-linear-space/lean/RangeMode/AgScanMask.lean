@@ -1,4 +1,8 @@
-import RangeMode.AgIndexedGrid
+module
+
+public import RangeMode.AgIndexedGrid
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

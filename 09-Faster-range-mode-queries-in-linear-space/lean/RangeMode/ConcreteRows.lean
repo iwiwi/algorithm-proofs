@@ -1,4 +1,8 @@
-import RangeMode.ConcreteCommit
+module
+
+public import RangeMode.ConcreteCommit
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

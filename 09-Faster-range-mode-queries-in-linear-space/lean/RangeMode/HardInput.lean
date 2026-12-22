@@ -1,4 +1,8 @@
-import RangeMode.Spec
+module
+
+public import RangeMode.Spec
+
+@[expose] public section
 
 /-! Four sites per hidden index. The first permutation lists each
 even key before its adjacent odd mate. In the second permutation we

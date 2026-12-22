@@ -1,0 +1,84 @@
+version: v0.4
+project:
+  name: Faster range mode queries in linear space
+  description: >-
+    Two fixed deterministic finite word RAM programs build and query an
+    exact static range mode index. For n ≥ 1 let L be the bit length of n
+    and J the bit length of L. Keys are arbitrary unsigned 20L-bit words.
+    For B of order sqrt(nJ)/L² the preparation
+    takes O(n²/B) instructions and O(n) peak words. The retained length
+    including a header is at most 16385n words. Each query on a nonempty interval
+    takes O(B) instructions and O(B) scratch words. The returned key
+    attains the maximum count, with any tie allowed. The query preserves
+    the prefix throughout and restores all memory for adaptive reuse.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+classification:
+  arxiv: [cs.DS]
+  msc2020: [68P05]
+sources:
+  - title: Faster range mode queries in linear space
+    type: paper
+    relationship: formalizes
+    location: 09-Faster-range-mode-queries-in-linear-space/paper/main.pdf, Theorem 1.1
+    contributors:
+      - name: Takuya Akiba
+        role: Problem proposer and project maintainer
+    note: >-
+      Paper and proof developed together. The fixed-constant scale
+      uses an explicit cutoff with a separate proof for shorter lengths.
+  - title: Linear-space data structures for range mode query in arrays
+    type: paper
+    relationship: background
+    authors: [T. M. Chan, S. Durocher, K. G. Larsen, J. Morrison, B. T. Wilkinson]
+    id: https://doi.org/10.4230/LIPIcs.STACS.2012.290
+    note: Theorem 7 is the linear-space query benchmark. Theorem 10 charges preprocessing.
+  - title: A simplified proof of polynomial improvements for 3SUM and APSP
+    type: paper
+    relationship: adapts
+    authors: [S. R. Karingula, S. Lovett]
+    id: https://arxiv.org/abs/2610.15663v1
+    note: The shared and private product identity adapts Lemma 2.3.
+  - title: Truly subquadratic 3SUM and truly subcubic APSP via triangles in sparse lopsided graphs
+    type: paper
+    authors: [J. Alman, V. Vassilevska Williams]
+    relationship: background
+    id: https://arxiv.org/abs/2610.06783v1
+    note: Background on the shared multiplication rule.
+status:
+  scope: >-
+    RangeMode.static_mode follows from RangeMode.AG.range_mode with
+    AG.parameter and its positivity proof. It quantifies over two fixed
+    finite programs before all arrays. The builder is direct. A single
+    instruction budget covers every request, including adaptive sequences
+    of arbitrary finite length. All memory accesses are bounded.
+    The claim includes all frequency profiles and lengths n ≥ 1.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4.24.0 and 4.37.0, Lake, Comparator, Python and pdfLaTeX
+      prompting_notes: >-
+        The user specified the problem, model, proof and release requirements.
+        The agent worked on the mathematical construction, proof search,
+        Lean implementation, tests, manuscript and verification. The module
+        migration is based on the published proof in directory 09 of
+        iwiwi/algorithm-proofs at 1e7dc80e3c6af7e675dad24abe6a32a1755def35.
+fidelity:
+  divergences: >-
+    Zero-based half-open intervals represent one-based inclusive queries.
+    The Lean inequalities use integer parameters and include small n.
+    The statement does not supply an executable listing, a fixed power
+    improvement, accelerated construction or a tradeoff theorem.
+review:
+  status: agent-reviewed
+  notes: >-
+    Local checks include proof dependencies, axiom lists, statement
+    comparison and small independent regressions. Proof counts exclude
+    the single intentional theorem hole in the isolated Challenge.
+    No independent human review is asserted.

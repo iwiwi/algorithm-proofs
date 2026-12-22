@@ -1,4 +1,8 @@
-import RangeMode.AgWriteHeader
+module
+
+public import RangeMode.AgWriteHeader
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -55,7 +59,7 @@ theorem Zone.cached (p : Zone e l h d z) (hn : ∀ i, 2*n i≤z i) (v : I → Me
     intro i j hj
     simp only [Fine.saveArray,Array.size_ofFn] at hj
     change outcome (e.m i) (h i) (d i) (n i) (v i) (d i+j)=_
-    rw [outcome,put,if_neg (by have := p.before i; omega),paint_take hj]
+    rw [outcome,put,ite_eq_right (by have := p.before i; omega),paint_take hj]
     exact (coded_agree (Fine.reads _ _) hj).symm
   exact ⟨hx,hb.reader⟩
 

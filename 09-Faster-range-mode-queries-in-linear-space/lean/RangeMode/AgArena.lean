@@ -1,4 +1,8 @@
-import RangeMode.AgIndexBudget
+module
+
+public import RangeMode.AgIndexBudget
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -48,10 +52,10 @@ theorem fill_pair (e : Env I) (d n m : I → Nat) (u v : I → Tape) :
   funext i j
   simp only [fill,Env.replace,paint,beside]
   split
-  · rw [if_pos (by omega),if_neg (by omega),Nat.sub_sub]
+  · rw [ite_eq_left (by omega),ite_eq_right (by omega),Nat.sub_sub]
   split
-  · rw [if_pos (by omega),if_pos (by omega)]
-  rw [if_neg (by omega)]
+  · rw [ite_eq_left (by omega),ite_eq_left (by omega)]
+  rw [ite_eq_right (by omega)]
 
 theorem Region.left (h : Region e l d (fun i => n i+m i)) (hn : Know (e.showing l) n) :
     Region e l d n :=
@@ -75,7 +79,7 @@ theorem Buffer.left (h : Buffer e d (fun i => n i+m i)
   refine ⟨h.room,h.base,fun i => Nat.le_trans (Nat.add_le_add_left (Nat.le_add_right ..) _)
     (h.fit i),?_⟩
   intro i j hj
-  rw [h.content i _ (Nat.lt_of_lt_of_le hj (Nat.le_add_right ..)),beside,if_pos hj]
+  rw [h.content i _ (Nat.lt_of_lt_of_le hj (Nat.le_add_right ..)),beside,ite_eq_left hj]
 
 theorem Buffer.right (h : Buffer e d (fun i => n i+m i)
     (fun i => beside (n i) (u i) (v i))) (hn : Know e n) (hp : ∀ i, 0<m i) :
@@ -84,7 +88,7 @@ theorem Buffer.right (h : Buffer e d (fun i => n i+m i)
   refine ⟨h.room,h.base.add hn (fun i => Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (hp i))
     (Nat.le_trans (he i) (h.room.sees _))),he,?_⟩
   intro i j hj
-  rw [Nat.add_assoc,h.content i _ (Nat.add_lt_add_left hj _),beside,if_neg (by omega),
+  rw [Nat.add_assoc,h.content i _ (Nat.add_lt_add_left hj _),beside,ite_eq_right (by omega),
     Nat.add_sub_cancel_left]
 
 end RangeMode.AG

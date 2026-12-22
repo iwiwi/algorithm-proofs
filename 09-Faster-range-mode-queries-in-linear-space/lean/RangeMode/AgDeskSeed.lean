@@ -1,4 +1,8 @@
-import RangeMode.AgPaneCode
+module
+
+public import RangeMode.AgPaneCode
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

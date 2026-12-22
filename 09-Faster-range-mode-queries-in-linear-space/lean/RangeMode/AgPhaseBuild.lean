@@ -1,4 +1,8 @@
-import RangeMode.AgPhaseData
+module
+
+public import RangeMode.AgPhaseData
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -15,8 +19,8 @@ theorem PhaseData.round (h : PhaseData e a p) (u : Picks e a p n) (hn : ∀ i, n
   have ha i : (p i).G*(p i).G≤(a i).W := by rw [h.widthG]; exact pair_W _
   have hb i : (p i).G≤(a i).W := by rw [h.widthG]; exact Nat.le_trans (G_N _) (a i).NW
   refine (h.marks u hn).usingTable (b:=fun i => 4*((p i).P+1)+1) ?_ ?_ ?_ ?_ ?_
-  · intro i; dsimp; have := ha i; have := hb i; omega
-  · intro i; dsimp
+  · intro i; have := ha i; have := hb i; omega
+  · intro i
     have hs : (p i).P+1≤(p i).G := by rw [h.capEq,h.widthG]; exact slotG _
     have := ha i; have := hb i; have := Wp (a i); omega
   · intro i; rw [h.widthG]; exact pair_bill _ _
@@ -36,7 +40,7 @@ theorem PhaseData.records (h : PhaseData e a p) :
     (fun i => by rw [h.size_eq]; exact recordWidth_pos _)
     (t:=fun i => graphBill (a i) 9) (b:=fun i => 16*(a i).W)
     (fun i => Nat.le_trans (hb i) (pair_bill _ _)) ?_ ?_) ?_) he
-  · intro i; dsimp
+  · intro i
     have := Nat.le_trans (hb i) (pair_W _)
     have := Nat.le_mul_of_pos_left (recordSize (p i)) (a i).wp
     have := Wp (a i); omega

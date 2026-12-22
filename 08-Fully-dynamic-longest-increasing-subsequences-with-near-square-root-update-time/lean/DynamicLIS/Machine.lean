@@ -33,11 +33,6 @@ def Value.truth : Value K → Bool
   | .num z => decide (z≠0)
   | _ => true
 
-inductive Op where
-  | copy | zero | one | left | right | isPair | isKey
-  | add | sub | mul | half | le | lt | eq | lessKey
-  deriving DecidableEq, Repr
-
 variable [LT K] [DecidableLT K]
 
 def Op.apply (op : Op) (v : Value K) : Value K :=

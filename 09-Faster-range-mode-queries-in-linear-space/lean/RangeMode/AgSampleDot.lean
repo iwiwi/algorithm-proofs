@@ -1,4 +1,8 @@
-import RangeMode.AgFollowCell
+module
+
+public import RangeMode.AgFollowCell
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

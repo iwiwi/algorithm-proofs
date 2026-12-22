@@ -1,4 +1,8 @@
-import RangeMode.SweepSurvivors
+module
+
+public import RangeMode.SweepSurvivors
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder

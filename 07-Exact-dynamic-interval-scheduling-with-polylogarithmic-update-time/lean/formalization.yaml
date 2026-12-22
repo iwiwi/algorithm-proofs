@@ -1,0 +1,85 @@
+version: v0.4
+
+project:
+  name: Exact dynamic interval scheduling with polylogarithmic update time
+  description: >-
+    A deterministic online algorithm maintains the maximum cardinality
+    of a disjoint subcollection of unweighted half-open intervals on one
+    machine. With fixed capacity n, m initial intervals and L equal to
+    2 plus floor(log₂ n), initialization takes O((m+1)L) time. Insertions
+    and deletions by handle take amortized O(L³) time including the answer.
+    Peak space is O(n) words and a separate read takes O(1) time.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS]
+  msc2020: [68P05]
+
+sources:
+  - title: Exact dynamic interval scheduling with polylogarithmic update time
+    type: paper
+    relationship: formalizes
+    id: https://github.com/iwiwi/algorithm-proofs/blob/1e7dc80e3c6af7e675dad24abe6a32a1755def35/07-Exact-dynamic-interval-scheduling-with-polylogarithmic-update-time/paper/main.pdf
+    location: Theorem 1.1 and the comparison machine of Section 7
+    contributors:
+      - name: "Takuya Akiba"
+        role: Problem proposer and project maintainer
+    note: >-
+      The implementation, proof and manuscript were developed in the same
+      project. The formalization here ports the published Lean proof and
+      provides a separate, self-contained statement.
+  - title: Sublinear dynamic interval scheduling (on one or multiple machines)
+    type: paper
+    authors: ["Paweł Gawrychowski", "Karol Pokorski"]
+    id: https://arxiv.org/abs/2203.14310v2
+    relationship: background
+    location: Section 2, Theorem 3 and Appendix A
+    note: >-
+      The earlier one-machine result and its greedy successor representation
+      motivated the problem. The Lean proof does not invoke its bound.
+
+status:
+  scope: >-
+    Comparator checks Scheduling.checked. The capacity is positive,
+    and keys are from any decidable strict total order. Jobs have positive
+    length and may coincide or touch. The result covers every finite legal
+    sequence, with deterministic handle reuse and exact counts at every
+    prefix. The code, trace, peak including temporary records and overlapping
+    banks, and acquisition and release accounting including shutdown are
+    explicit. The public result concerns cardinality at fixed capacity.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4, Lake, Comparator, local kernel checks, Python regression tests and pdfLaTeX
+      prompting_notes: >-
+        The user set the problem, scope and verification goals. The agent
+        researched the literature, developed the algorithm and mathematical
+        arguments, wrote the Lean proof and independent tests, drafted the
+        paper and prepared the independent statement and proof bridge.
+
+fidelity:
+  divergences: >-
+    Concrete inequalities imply the asymptotic bounds under the paper's
+    unit costs. A key or reference occupies a word. Array lengths and
+    subtree sizes are cached, and unused address ranges need no initialization.
+    The compared statement describes the controller, its measured operations,
+    the live storage histories and numerical budgets. Its proof invokes
+    Interval.Live.Engine.Census.scheduler, which also checks the detailed
+    record codecs and internal operand ranges. Those auxiliary conclusions
+    are retained in the library. Native execution and allocator behavior
+    are outside the theorem.
+
+review:
+  status: agent-reviewed
+  notes: >-
+    The single deliberate statement hole in the isolated Challenge is
+    excluded from the proof counts. The solution has no dependency on
+    Challenge. Regression tests do not supply any part of the proof.

@@ -1,4 +1,8 @@
-import RangeMode.CrossBuilder
+module
+
+public import RangeMode.CrossBuilder
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

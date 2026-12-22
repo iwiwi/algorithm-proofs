@@ -1,6 +1,7 @@
 module
 
 import DynamicLIS.RamObserve
+import Solution
 
 #print DynamicLIS.Exact
 #print DynamicLIS.Edit
@@ -47,6 +48,14 @@ import DynamicLIS.RamObserve
 #print DynamicLIS.Square.RAM.Policy
 #print DynamicLIS.Square.RAM.Against
 #print DynamicLIS.Square.RAM.FullyDynamic
+#print DynamicLIS.Square.RAM.peak
+#print DynamicLIS.Square.RAM.Engine.guarded
+#print DynamicLIS.Square.RAM.Engine.active
+#print DynamicLIS.Square.RAM.Within
+#print DynamicLIS.Square.RAM.Execution
+#print DynamicLIS.Square.RAM.Reached
+#print DynamicLIS.Square.RAM.Play
+#print DynamicLIS.Square.RAM.Guarantee
 
 #check DynamicLIS.exact_tails
 #print axioms DynamicLIS.exact_tails
@@ -118,3 +127,23 @@ import DynamicLIS.RamObserve
 #print axioms DynamicLIS.Square.RAM.Online.realize
 #check DynamicLIS.Square.RAM.exact_dynamic_lis
 #print axioms DynamicLIS.Square.RAM.exact_dynamic_lis
+#check DynamicLIS.Square.RAM.compiled_dynamic_lis
+#print axioms DynamicLIS.Square.RAM.compiled_dynamic_lis
+#check DynamicLIS.Square.RAM.Stage.guards
+#print axioms DynamicLIS.Square.RAM.Stage.guards
+#check DynamicLIS.Square.RAM.Stage.active_eq
+#print axioms DynamicLIS.Square.RAM.Stage.active_eq
+#check DynamicLIS.Square.RAM.peak_link
+#print axioms DynamicLIS.Square.RAM.peak_link
+#check DynamicLIS.Square.RAM.Audited.numeric
+#print axioms DynamicLIS.Square.RAM.Audited.numeric
+#check DynamicLIS.Square.RAM.Costed.numeric
+#print axioms DynamicLIS.Square.RAM.Costed.numeric
+#check DynamicLIS.Square.RAM.Against.play
+#print axioms DynamicLIS.Square.RAM.Against.play
+#check DynamicLIS.Square.RAM.Reached.resident
+#print axioms DynamicLIS.Square.RAM.Reached.resident
+#check DynamicLIS.Square.RAM.FullyDynamic.guarantee
+#print axioms DynamicLIS.Square.RAM.FullyDynamic.guarantee
+#check DynamicLIS.Square.RAM.uniform_dynamic_lis
+#print axioms DynamicLIS.Square.RAM.uniform_dynamic_lis

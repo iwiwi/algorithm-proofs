@@ -95,16 +95,23 @@ theorem Online.realize (ho : Online K C n b) : FullyDynamic K (link program) C n
   have hc := ho.adaptive ws hw h p
   exact (hc.lower trivial).map_packed (fun t D hd hv => ⟨hv.1,lower_policy (p t D) hv.2 hd⟩)
 
-theorem exact_dynamic_lis :
-    ∃ (code : Layout) (C : Nat),code.valid ∧ ∀ n : Nat,∃ b : Nat,∀ (K : Type)
+theorem compiled_dynamic_lis :
+    ∃ (code : Layout) (C : Nat),code = link program ∧ code.valid ∧ ∀ n : Nat,∃ b : Nat,∀ (K : Type)
       [LT K] [DecidableLT K] [LE K] [Std.IsLinearOrder K] [Std.LawfulOrderLT K]
       [DecidableLE K],FullyDynamic K code C n b := by
   obtain ⟨C,hc⟩ := dynamic_lis
-  refine ⟨link program,C,link_valid,?_⟩
+  refine ⟨link program,C,rfl,link_valid,?_⟩
   intro n
   obtain ⟨b,hb⟩ := hc n
   refine ⟨b,?_⟩
   intro K _ _ _ _ _ _
   exact (hb K).realize
+
+theorem exact_dynamic_lis :
+    ∃ (code : Layout) (C : Nat),code.valid ∧ ∀ n : Nat,∃ b : Nat,∀ (K : Type)
+      [LT K] [DecidableLT K] [LE K] [Std.IsLinearOrder K] [Std.LawfulOrderLT K]
+      [DecidableLE K],FullyDynamic K code C n b := by
+  obtain ⟨code,C,_,hc,hr⟩ := compiled_dynamic_lis
+  exact ⟨code,C,hc,hr⟩
 
 end DynamicLIS.Square.RAM

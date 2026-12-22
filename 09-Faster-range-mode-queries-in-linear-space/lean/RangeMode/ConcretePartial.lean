@@ -1,4 +1,8 @@
-import RangeMode.ConcretePack
+module
+
+public import RangeMode.ConcretePack
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -31,7 +35,7 @@ theorem RankRow.after {n s L f m t a x} (h : RankRow n s L f m) (ht : t < 6*n) :
   intro p hp
   have he := h p hp
   unfold rankBase at he ⊢
-  simp (disch := omega) only [chunkMem,put,if_neg,he]
+  simp (disch := omega) only [chunkMem,put,ite_eq_right,he]
 
 theorem Placed.step {A g b L m} (h : Linear.Scale A.length g b L)
     {i d} (hi : i < 2^g) (hd : d < stride (2^g) L)
@@ -60,9 +64,9 @@ theorem Placed.step {A g b L m} (h : Linear.Scale A.length g b L)
     have hed : e = d := by dsimp [t] at hh; omega
     subst e
     dsimp [t] at ht
-    simp (disch := omega) only [chunkMem,put,if_neg,if_pos,and_self]
+    simp (disch := omega) only [chunkMem,put,ite_eq_right,ite_eq_left,and_self]
   · have heq := hp.prior j e he (show j*stride (2^g) L+e < t by omega)
     dsimp [t] at ht hh he'
-    simp (disch := omega) only [chunkMem,put,if_neg,heq.1,heq.2,and_self]
+    simp (disch := omega) only [chunkMem,put,ite_eq_right,heq.1,heq.2,and_self]
 
 end RangeMode.Concrete

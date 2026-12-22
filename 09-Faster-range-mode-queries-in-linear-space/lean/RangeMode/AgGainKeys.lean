@@ -1,4 +1,8 @@
-import RangeMode.AgOrderBuild
+module
+
+public import RangeMode.AgOrderBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -51,7 +55,7 @@ theorem gainKey_loss {a : Band.Params} {p : Sweep.Test} {k b : Nat}
   cases he : p.x b k with
   | false => simp [gainKey,he,lossTo,Deep.weight,Sweep.takes,bit,total_const]
   | true =>
-    rw [if_pos (by simpa [gainKey,he] using hl b hb)]
+    rw [ite_eq_left (by simpa [gainKey,he] using hl b hb)]
     apply total_congr
     intro h hh
     cases hc : p.x h k with

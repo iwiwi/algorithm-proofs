@@ -1,6 +1,6 @@
 name = "dynamic_lis"
 version = "0.1.0"
-defaultTargets = ["DynamicLIS"]
+defaultTargets = ["DynamicLIS", "Solution"]
 
 [[lean_lib]]
 name = "DynamicLIS"
@@ -9,3 +9,9 @@ name = "DynamicLIS"
 name = "RamDriver"
 root = "RamDriver"
 moreLinkArgs = ["-Wl,--threads=2"]
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

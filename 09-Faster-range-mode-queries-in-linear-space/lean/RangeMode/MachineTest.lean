@@ -1,4 +1,8 @@
-import RangeMode.MachineCmd
+module
+
+public import RangeMode.MachineCmd
+
+@[expose] public section
 
 namespace RangeMode.Machine
 open RAM
@@ -32,7 +36,7 @@ theorem check {x y : Exp} {M w r m}
 theorem goto {M w p s i r m} (hs : Same r m s) (hc : At p s.pc [jump i]) :
     ∃ a, Path M p w s a 1 ∧ a.pc = i ∧ Same r m a := by
   have ph : Path M p w s (exec w s (jump i)) 1 := Path.step hc.one trivial
-  rw [jump,exec,if_pos (Nat.le_refl _)] at ph
+  rw [jump,exec,ite_eq_left (Nat.le_refl _)] at ph
   exact ⟨_,ph,rfl,hs.branch _⟩
 
 theorem assigned {x : Exp} {M w r m}

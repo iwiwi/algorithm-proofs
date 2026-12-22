@@ -13,15 +13,7 @@ namespace Interval.OrderedKeys
 
 variable {τ : Domain}
 
-inductive Tree (τ : Domain) where
-  | empty
-  | node (n : Nat) (pivot : Token τ) (l r : Tree τ)
-
 namespace Tree
-
-def size : (Tree τ) → Nat
-  | .empty => 0
-  | .node n .. => n
 
 def elements : (Tree τ) → List (Token τ)
   | .empty => []
@@ -30,8 +22,6 @@ def elements : (Tree τ) → List (Token τ)
 def height : (Tree τ) → Nat
   | .empty => 0
   | .node _ _ l r => 1 + max l.height r.height
-
-def fork (x : Token τ) (l r : Tree τ) := node (l.size+1+r.size) x l r
 
 def skew (i j : Nat) : Nat := 2 * ((i-(j+1)) + (j-(i+1)))
 

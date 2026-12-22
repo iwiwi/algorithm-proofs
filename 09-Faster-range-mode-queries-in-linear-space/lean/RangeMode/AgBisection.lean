@@ -1,4 +1,8 @@
-import RangeMode.AgCosts
+module
+
+public import RangeMode.AgCosts
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

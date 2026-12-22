@@ -174,22 +174,22 @@ theorem trim_keys (k : Point τ) (t : Rope τ) :
     simp only [Rope.before,Rope.after,runs,keys]
     by_cases lt : k.lt y = true
     · by_cases gt : y.lt k = true
-      · simp only [if_pos lt,if_pos gt]
+      · simp only [ite_eq_left lt,ite_eq_left gt]
         have := runs_pos (Rope.before k r).tree
         have := runs_pos (Rope.after k l).tree
         refine ⟨fun z hz => List.mem_append_left _ (il.1 hz),fun z hz =>
           List.mem_append_right _ (List.mem_cons_of_mem _ (ir.2.1 hz)),by omega⟩
-      simp only [if_pos lt,if_neg gt,join_keys,join_runs]
+      simp only [ite_eq_left lt,ite_eq_right gt,join_keys,join_runs]
       refine ⟨fun z hz => List.mem_append_left _ (il.1 hz),?_,by omega⟩
       intro z hz
       exact List.mem_append.mpr ((List.mem_append.mp hz).imp (@il.2.1 z) id)
     by_cases gt : y.lt k = true
-    · simp only [if_neg lt,if_pos gt,join_keys,join_runs]
+    · simp only [ite_eq_right lt,ite_eq_left gt,join_keys,join_runs]
       refine ⟨?_,fun z hz => List.mem_append_right _ (List.mem_cons_of_mem _ (ir.2.1 hz)),by omega⟩
       intro z hz
       simp only [List.mem_append,List.mem_cons] at *
       exact hz.imp id (Or.imp id (@ir.1 z))
-    simp only [if_neg lt,if_neg gt]
+    simp only [ite_eq_right lt,ite_eq_right gt]
     exact ⟨fun z hz => List.mem_append_left _ hz,fun z hz =>
       List.mem_append_right _ (List.mem_cons_of_mem _ hz),by omega⟩
 

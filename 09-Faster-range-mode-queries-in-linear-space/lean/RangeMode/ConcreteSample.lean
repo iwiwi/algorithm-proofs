@@ -1,4 +1,8 @@
-import RangeMode.ConcreteImage
+module
+
+public import RangeMode.ConcreteImage
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -17,7 +21,7 @@ theorem sorted {A : List Nat} {x j : Nat}
     omega
   have ht := (Positions.scatter hi).2
   rw [he] at ht
-  rw [orderedKey,if_pos hj,ht,Nat.add_sub_cancel,hx]
+  rw [orderedKey,ite_eq_left hj,ht,Nat.add_sub_cancel,hx]
 
 theorem covered {A : List Nat} {g b L} (h : Linear.Scale A.length g b L) :
     Covers A (sample A (2^g)) g b := by

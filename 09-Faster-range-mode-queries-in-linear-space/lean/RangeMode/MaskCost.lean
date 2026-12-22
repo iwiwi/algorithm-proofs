@@ -1,4 +1,8 @@
-import RangeMode.Masks
+module
+
+public import RangeMode.Masks
+
+@[expose] public section
 
 /-! Finite storage and sparse-input sizes, including all 2^K masks.
 Each mask is given the same stride, including those with no table. -/

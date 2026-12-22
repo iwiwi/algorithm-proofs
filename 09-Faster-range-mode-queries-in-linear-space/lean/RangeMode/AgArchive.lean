@@ -1,4 +1,8 @@
-import RangeMode.AgPhaseSchedule
+module
+
+public import RangeMode.AgPhaseSchedule
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

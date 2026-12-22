@@ -77,7 +77,7 @@ theorem decode (g : Mask) (h : x ≤ b) : read (encode g b) x = g x := by
         | cons i xs ind =>
           have le := bound _ (List.mem_cons_self ..)
           intro z
-          simp only [List.map_cons,List.foldl_cons,if_pos le,if_pos (Nat.le_succ_of_le le)]
+          simp only [List.map_cons,List.foldl_cons,ite_eq_left le,ite_eq_left (Nat.le_succ_of_le le)]
           exact ind (fun _ h => bound _ (List.mem_cons_of_mem _ h)) _
       have eqx : x = b+1 := by omega
       subst x

@@ -1,4 +1,8 @@
-import RangeMode.AgWeights
+module
+
+public import RangeMode.AgWeights
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

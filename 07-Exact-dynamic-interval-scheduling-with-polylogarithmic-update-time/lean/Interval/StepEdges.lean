@@ -53,10 +53,10 @@ theorem border_ok (h : Heap τ) (right : Bool) (n : Nat) (p : Ptr τ) :
       rw [dispatch,op_border,e]
       stop_step
     | node m x y k l r =>
-      cases right <;> simp only [Bool.false_eq_true,if_false,if_true] at *
+      cases right <;> simp only [Bool.false_eq_true,ite_false,ite_true] at *
       all_goals
         enter_step
-        simp only [dispatch,op_border,e,Bool.false_eq_true,if_false,if_true]
+        simp only [dispatch,op_border,e,Bool.false_eq_true,ite_false,ite_true]
         refine invoke (ih _) ?_ (by arith_step) (by arith_step)
         rw [resume,k_boundary]
         stop_step

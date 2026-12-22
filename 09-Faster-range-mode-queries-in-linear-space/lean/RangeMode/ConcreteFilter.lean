@@ -1,4 +1,8 @@
-import RangeMode.ConcreteTape
+module
+
+public import RangeMode.ConcreteTape
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -34,17 +38,17 @@ theorem filter_spec {A : List Nat} {r m : Tape} {i d x ys}
   by_cases he : part A d lo x = true
   · have ep := emit_spec hn hi hx hb (by omega)
     rw [hk] at ep
-    rw [grown,if_pos he]
+    rw [grown,ite_eq_left he]
     refine ⟨put r 9 (ys.length+1),put m (baseOut A.length+ys.length) x,
       (Keep.self _ _).edit 9 _,(Keep.self _ _).edit _ _ (by omega),hi,
       by simp [put],hy.snoc x,?_⟩
     apply probe_bit h hn hd hi hx hb hv (t := 2)
-    rw [if_pos he]
+    rw [ite_eq_left he]
     exact ep
-  · rw [grown,if_neg he]
+  · rw [grown,ite_eq_right he]
     refine ⟨r,m,Keep.self _ _,Keep.self _ _,hi,hk,hy,?_⟩
     apply probe_bit h hn hd hi hx hb hv (t := 2)
-    rw [if_neg he]
+    rw [ite_eq_right he]
     exact Exec.skip.le (by decide)
 
 end RangeMode.Concrete

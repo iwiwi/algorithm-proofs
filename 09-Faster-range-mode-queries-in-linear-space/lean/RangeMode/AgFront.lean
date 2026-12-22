@@ -1,4 +1,8 @@
-import RangeMode.AgFineSetup
+module
+
+public import RangeMode.AgFineSetup
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -35,7 +35,7 @@ theorem single_cost (x B : Nat) : Score.tally (fun i => i = x) 0 B ≤ 1 := by
   have cost := Score.telescope (p := fun i => i = x)
     (f := fun i => if i ≤ x then 1 else 0) (Nat.zero_le B) (by
       intro a _ _
-      simp only
+      try simp only
       repeat' first | split | omega)
   simp at cost
   omega

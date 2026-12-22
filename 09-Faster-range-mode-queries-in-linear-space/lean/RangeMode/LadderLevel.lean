@@ -1,5 +1,9 @@
-import RangeMode.LadderVote
-import RangeMode.Handles
+module
+
+public import RangeMode.LadderVote
+public import RangeMode.Handles
+
+@[expose] public section
 
 namespace RangeMode.Ladder
 open Probe Packed Thin Digits Deep Fringe
@@ -38,15 +42,15 @@ def last (z : Level p) (m : Mem) := view (z.middle m) z.L.words
 theorem left_block {z : Level p} {A : List Nat} {i j x : Nat}
     (hi : i < p.b.Q) (hx : 0 < z.s.block A x i) : p.coversBlock z.L A i j x := by
   unfold Base.coversBlock Gate.Plan.slot
-  rw [z.sideL,if_neg (by decide : ¬false = true),Subset.Grid.home_eq (by rw [z.left.frame]; exact hi),
-    z.sideL,if_neg (by decide : ¬false = true),z.uL,← z.eqB]
+  rw [z.sideL,ite_eq_right (by decide : ¬false = true),Subset.Grid.home_eq (by rw [z.left.frame]; exact hi),
+    z.sideL,ite_eq_right (by decide : ¬false = true),z.uL,← z.eqB]
   exact hx
 
 theorem right_block {z : Level p} {A : List Nat} {i j x : Nat}
     (hj : j < p.b.Q) (hx : 0 < z.s.block A x (j-1)) : p.coversBlock z.R A i j x := by
   unfold Base.coversBlock Gate.Plan.slot
-  rw [z.sideR,if_pos rfl,Subset.Grid.home_eq (by rw [z.right.frame]; exact hj),
-    z.sideR,if_pos rfl,z.uR,← z.eqB]
+  rw [z.sideR,ite_eq_left rfl,Subset.Grid.home_eq (by rw [z.right.frame]; exact hj),
+    z.sideR,ite_eq_left rfl,z.uR,← z.eqB]
   exact hx
 
 def query (z : Level p) (P : Prefixes) (K : Keys) (menus m : Mem) (i j : Nat) : Work Best :=

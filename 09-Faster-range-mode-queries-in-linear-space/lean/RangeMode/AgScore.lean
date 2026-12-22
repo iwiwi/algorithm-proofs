@@ -1,4 +1,8 @@
-import RangeMode.AgJumps
+module
+
+public import RangeMode.AgJumps
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Probe Packed Deep Fringe Ladder
@@ -17,7 +21,7 @@ theorem Reader.prefixGet (hm : Reader e m) (he : Room e)
   apply hd.casesLE hk
   · apply (Know.zero _).congr
     intro i
-    rw [Four.get,if_pos i.property]
+    rw [Four.get,ite_eq_left i.property]
   let P := fun i => k i<d i
   let g := e.cut P
   have hl : Word g (fun j => n j.val*t j.val*t j.val*t j.val*t j.val) := by
@@ -36,7 +40,7 @@ theorem Reader.prefixGet (hm : Reader e m) (he : Room e)
       (Nat.mul_le_mul_right _ (Nat.le_of_lt j.property)) (hw j.val))) (hz.pull (e.on_refines _)) hl
   apply (h₁.sub h₂).congr
   intro j
-  rw [Four.get,if_neg (Nat.not_le.mpr j.property)]
+  rw [Four.get,ite_eq_right (Nat.not_le.mpr j.property)]
 
 /-- Scalar parameters and physical access needed by the prefix and palette calls. -/
 structure Indexing (e : Env I) (a : I → Band.Params) (A : I → List Nat) : Prop where

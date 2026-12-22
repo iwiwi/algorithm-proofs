@@ -1,4 +1,8 @@
-import RangeMode.AgDenseTags
+module
+
+public import RangeMode.AgDenseTags
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -47,7 +51,7 @@ theorem Survey.dense (p : Survey e a A) :
       (fun i => surveyWork (a i)) (fun i => 24*(a i).W) := by
   apply Survey.useFields p (s:=fun i => 12*(a i).W) (fun _ => Nat.le_refl _)
     (fun i => by have := dense_space (a i); have := budget700 (a i); omega)
-    (fun _ => by dsimp only; omega)
+    (fun _ => by omega)
   intro J g f hf h
   have ht := Survey.fields (p.pull hf)
   exact ((ht.mono (fun _ => surveyW _)).space (fun i => by

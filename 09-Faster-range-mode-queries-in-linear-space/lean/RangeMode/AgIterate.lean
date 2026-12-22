@@ -1,4 +1,8 @@
-import RangeMode.AgIter
+module
+
+public import RangeMode.AgIter
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -83,7 +87,7 @@ theorem iterate (he : Room e) (hn : Know e n)
   obtain ⟨z,gz,hz⟩ := hc i r m u hu
   refine ⟨_,(gu.seq (gz.seq (Goes.mov k (k+3+j)))).le (iter_bill ..),
     hz.saved.put (Nat.le_refl _) _,?_⟩
-  rw [put,if_pos rfl,hz.acc j hj]
+  rw [put,ite_eq_left rfl,hz.acc j hj]
 
 theorem iterate0 (he : Room e) (hn : Know e n)
     (h₀ : ∀ j<s, Know e (fun i => v i 0 j))

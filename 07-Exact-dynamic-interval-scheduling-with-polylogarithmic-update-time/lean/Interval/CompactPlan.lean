@@ -111,8 +111,8 @@ theorem assembled (ord : Sorted p)
     change (if _ then some (u.get p x) else none) = _
     simp only [repr.get le,saturate]
     split
-    next hit => rw [if_pos (check.mp hit)]
-    next miss => rw [if_neg (mt check.mpr miss)]
+    next hit => rw [ite_eq_left (check.mp hit)]
+    next miss => rw [ite_eq_right (mt check.mpr miss)]
   refine ⟨⟨repr.full,?_⟩,s.result,valid,eq⟩
   intro x le
   rw [eq x le]

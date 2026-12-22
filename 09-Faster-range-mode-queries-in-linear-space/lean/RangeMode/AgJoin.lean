@@ -1,4 +1,8 @@
-import RangeMode.AgCarry
+module
+
+public import RangeMode.AgCarry
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -45,7 +49,7 @@ theorem Pad.join (h : Pad e d (fun i => ((a i).join (b i)).finish.length+1))
   have hv := hb.finish h.prefix (h.room.atWord (fun i => by
     have := hf i; rw [finish_len (a i)] at this; omega))
   have hw := h.room.atWord (x:=fun i => d i+(a i).finish.length)
-    (fun i => by have := hp i; have := hf i; dsimp; omega)
+    (fun i => by have := hp i; have := hf i; omega)
   have hr : Region e d (fun i => d i+(a i).finish.length) (fun i => (b i).finish.length) :=
     ⟨h.room,fun i => Nat.le_trans (h.low i) (Nat.le_add_right _ _),
       fun _ => Nat.le_add_right _ _,hf,h.base.add hx hw,hv.1⟩

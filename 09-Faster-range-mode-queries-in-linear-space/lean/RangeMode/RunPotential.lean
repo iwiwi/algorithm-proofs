@@ -1,4 +1,8 @@
-import RangeMode.RunGap
+module
+
+public import RangeMode.RunGap
+
+@[expose] public section
 
 namespace RangeMode.Run
 
@@ -54,9 +58,9 @@ theorem potential_eq (gs : List Interval) (m : Nat) :
         obtain ⟨v,_,hv⟩ := List.mem_flatMap.mp hd
         obtain ⟨x,_,_,hx,rfl⟩ := (Interval.member _ _ _).mp hv
         omega
-      rw [hz _ ht,potential,if_pos rfl,Nat.zero_add]
+      rw [hz _ ht,potential,ite_eq_left rfl,Nat.zero_add]
     · have hp : 0 < m := Nat.pos_of_ne_zero he
-      simp only [potential,if_neg he,gaps,List.flatMap_cons,hits_append,zeros,List.map_cons,
+      simp only [potential,ite_eq_right he,gaps,List.flatMap_cons,hits_append,zeros,List.map_cons,
         List.sum_cons,Interval.score g hp] at *
       omega
 

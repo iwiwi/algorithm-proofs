@@ -1,4 +1,8 @@
-import RangeMode.AgTreeTable
+module
+
+public import RangeMode.AgTreeTable
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

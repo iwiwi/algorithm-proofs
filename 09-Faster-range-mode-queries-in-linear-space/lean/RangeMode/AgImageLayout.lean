@@ -1,5 +1,9 @@
-import RangeMode.AgRelocate
-import RangeMode.AgTarget
+module
+
+public import RangeMode.AgRelocate
+public import RangeMode.AgTarget
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

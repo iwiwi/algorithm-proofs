@@ -1,4 +1,8 @@
-import RangeMode.AgSiftCodec
+module
+
+public import RangeMode.AgSiftCodec
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -57,12 +61,12 @@ theorem split_length (p : Format) {n : Nat} {xs : List Nat} (h : xs.length≤n) 
   | succ n ih =>
     rw [Format.split]
     by_cases he : xs.isEmpty
-    · rw [if_pos he,List.length_nil]
+    · rw [ite_eq_left he,List.length_nil]
       have hh : xs.length=0 := by simp [List.isEmpty_iff.mp he]
       exact (Nat.eq_zero_of_le_zero (Nat.le_trans (chunks_bound p.ha) (Nat.le_of_eq hh))).symm
     have ht : 0<xs.length := List.length_pos_iff.mpr (fun h => by simp [h] at he)
     have hd : (xs.drop p.a).length≤n := by rw [List.length_drop]; have := p.ha; omega
-    rw [if_neg he,List.length_cons,ih hd,List.length_drop,chunks_step p.ha ht]
+    rw [ite_eq_right he,List.length_cons,ih hd,List.length_drop,chunks_step p.ha ht]
 
 theorem split_cell (p : Format) {n i : Nat} {xs : List Nat} (hi : i<(p.split n xs).length) :
     nth (p.split n xs) i=p.code ((xs.drop (i*p.a)).take p.a) := by
@@ -73,7 +77,7 @@ theorem split_cell (p : Format) {n i : Nat} {xs : List Nat} (hi : i<(p.split n x
     split at hi
     · simp at hi
     rename_i he
-    rw [if_neg he]
+    rw [ite_eq_right he]
     cases i with
     | zero => simp [nth]
     | succ i =>

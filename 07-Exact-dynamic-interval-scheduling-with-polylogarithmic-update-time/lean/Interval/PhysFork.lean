@@ -12,11 +12,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-def index (h : Heap τ) (l r t : Ptr τ) := push h .index {a:=l,b:=r,c:=t}
-
-def directory (h : Heap τ) (x : Token τ) (l r : Ptr τ) :=
-  push h (.locator (later (limit h l) (limit h r)) (.center x.time)) {a:=l,b:=r}
-
 variable {h : Heap τ} {p q a : Ptr τ} {s t : IndexTree τ}
   {l r : Locator τ} {e : Rope τ} {B d : Nat}
 
@@ -68,14 +63,6 @@ theorem tall_eq (ord : RAM.Ordered h) (left : RegionRep h u i) (right : RegionRe
     funext (onPair_eq ord left.main.starts right.main.starts (.center x.time))
   simp only [tall,f,Eval.high]
   cases (Eval.locate .bot (combineStarts x i j)).value <;> rfl
-
-def parent (h : Heap τ) (x : Token τ) (m : Two τ) (u v : Region τ) : Op τ (Region τ) :=
-  let a := index h u.main.tree v.main.tree m.full
-  let b := directory a.mem x u.main.starts v.main.starts
-  let c := index b.mem u.mask v.mask m.mask
-  let d := directory c.mem x u.ends v.ends
-  let e := pair d.mem u.bag v.bag
-  .same e.mem ⟨⟨a.value,b.value⟩,c.value,d.value,e.value⟩
 
 theorem parent_ok {L R : Tree τ} (ok : Clean B h) (lim : n ≤ B) (le : leaves L+leaves R ≤ B)
     (x : Token τ) (table : TwoRep h m y) (data : Data (leaves L+leaves R) y)

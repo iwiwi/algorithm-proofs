@@ -1,5 +1,9 @@
-import RangeMode.Fringe
-import RangeMode.Directory
+module
+
+public import RangeMode.Fringe
+public import RangeMode.Directory
+
+@[expose] public section
 
 /-! Numeric optima on every interval, including empty and clipped spans. -/
 namespace RangeMode.Fringe

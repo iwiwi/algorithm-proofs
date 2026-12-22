@@ -1,4 +1,8 @@
-import RangeMode.AgPhaseCosts
+module
+
+public import RangeMode.AgPhaseCosts
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -18,7 +22,7 @@ theorem rowsTo_put (v : Nat → Mem) (j y k : Nat) :
     (if y=j then v j k else rowsTo v j y k)=rowsTo v (j+1) y k := by
   by_cases h : y=j
   · subst y; simp [rowsTo]
-  rw [if_neg h]
+  rw [ite_eq_right h]
   unfold rowsTo; simp only [show y<j+1 ↔ y<j by omega]
 
 variable {I J : Type} {e : Env I} {g : Env J} {f : J → I}
@@ -41,7 +45,7 @@ theorem KnownRows.past (p : KnownRows e n m (fun i => rowsTo (v i) (j i)))
   refine ⟨hj,p.cols,?_⟩
   intro J g f y k hf hy hl hk hb
   apply (p.cell hf hy (fun i => Nat.lt_of_lt_of_le (hl i) (hi _)) hk hb).congr
-  intro i; rw [rowsTo,if_pos (hl i)]
+  intro i; rw [rowsTo,ite_eq_left (hl i)]
 
 theorem Integer.eqIf (hj : Know e j) (hk : Know e k) (hx : Integer e x) (hy : Integer e y) :
     Integer e (fun i => if j i=k i then x i else y i) :=

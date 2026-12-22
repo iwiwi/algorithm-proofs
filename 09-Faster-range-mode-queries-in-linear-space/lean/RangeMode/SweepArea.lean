@@ -1,4 +1,8 @@
-import RangeMode.SweepSpeed
+module
+
+public import RangeMode.SweepSpeed
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder

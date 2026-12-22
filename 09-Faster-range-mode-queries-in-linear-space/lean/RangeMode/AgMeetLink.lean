@@ -1,4 +1,8 @@
-import RangeMode.AgMeetStride
+module
+
+public import RangeMode.AgMeetStride
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

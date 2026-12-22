@@ -1,4 +1,8 @@
-import RangeMode.SweepReserve
+module
+
+public import RangeMode.SweepReserve
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -40,7 +44,7 @@ theorem loaded {s : Screen} {m : Mem} {P : Prefixes} {g h : Nat}
       Agrees s.listSize R.1 (s.codes X) ∧ Agrees s.listSize R.2 (s.codes Y) := by
   obtain ⟨hb,hr⟩ := Bool.or_eq_false_iff.mp hn
   have ho : s.z.ok P g h := by
-    simp only [Zone.ok,Zone.left,Zone.right,s.normal,Bool.false_eq_true,if_false,s.aligned]
+    simp only [Zone.ok,Zone.left,Zone.right,s.normal,Bool.false_eq_true,ite_false,s.aligned]
     exact Bool.and_eq_true_iff.mpr ⟨decide_eq_true hgh,by rw [show s.z.a.bad P s.z.B g h = false from hb]; rfl⟩
   obtain ⟨hl,hu⟩ := Zone.phase_spec ho hr
   have ha : (view m (g*s.z.G) h).toNat = s.pointer P g h := by

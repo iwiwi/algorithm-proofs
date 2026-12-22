@@ -18,12 +18,6 @@ namespace Registers
 
 open Storage (after entry Account Banks Sees Pathway valid)
 
-/-- A uniform scalar layout for the comparison RAM. The largest
-persistent scalar bound is cap. The transient count in an assembly
-record may be twice cap. Word addresses include the block offset. -/
-def bits (n : Nat) := 117 + 4*(n.log2+1)
-def span (n : Nat) := 1048576 * ceiling n
-
 theorem binary (n : Nat) : span n < 2^bits n := by
   rw [bits,show 117 + 4*(n.log2+1) = 20 + (97+4*(n.log2+1)) by omega,Nat.pow_add]
   exact Nat.mul_lt_mul_of_pos_left (ceiling_bound n) (by decide : 0 < 1048576)

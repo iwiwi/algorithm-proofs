@@ -1,4 +1,8 @@
-import RangeMode.AgPacketBounds
+module
+
+public import RangeMode.AgPacketBounds
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

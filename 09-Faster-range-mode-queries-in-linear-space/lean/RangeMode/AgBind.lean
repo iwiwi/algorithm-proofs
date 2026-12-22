@@ -1,4 +1,8 @@
-import RangeMode.AgEnv
+module
+
+public import RangeMode.AgEnv
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -43,7 +47,7 @@ theorem Know.reg (e : Env I) (j : Nat) (hj : j<e.d) : Know e (fun i => e.r i j) 
   intro k ρ _
   refine ⟨Block.mov k (ρ j),1,?_⟩
   intro i r m hr _
-  exact ⟨_,Goes.mov _ _,EqTo.after (Nat.le_refl _) _ _,by rw [put,if_pos rfl]; exact hr.regs j hj⟩
+  exact ⟨_,Goes.mov _ _,EqTo.after (Nat.le_refl _) _ _,by rw [put,ite_eq_left rfl]; exact hr.regs j hj⟩
 
 theorem Know.bound (e : Env I) (x : I → Nat) : Know (e.next x) x :=
   (reg (e.next x) e.d (Nat.lt_succ_self _)).congr (fun _ => by simp [Env.next,put])

@@ -1,4 +1,8 @@
-import RangeMode.DeepWindow
+module
+
+public import RangeMode.DeepWindow
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -76,8 +80,8 @@ theorem elect_time {b : Frame} {P : Prefixes} {B i j : Nat} {mem : Mem}
   have hu : total 4 (fun r => f (B+B+r)) ≤ 4*(1088+b.selectTime) := by
     apply total_bound; intro r hr
     have hh := (pick_spec he h.toMonotone hij hj (right_part hm) hr).1
-    simp only [f,candidate,if_neg (by omega : ¬B+B+r < B),
-      if_neg (by omega : ¬B+B+r < B+B),Nat.add_sub_cancel_left]
+    simp only [f,candidate,ite_eq_right (by omega : ¬B+B+r < B),
+      ite_eq_right (by omega : ¬B+B+r < B+B),Nat.add_sub_cancel_left]
     omega
   change 128+total (B+B+4) f ≤ _
   rw [Mix.total_plus,highTime,Nat.two_mul]
@@ -112,19 +116,19 @@ theorem elect_spec {b : Frame} {P : Prefixes} {B i j : Nat} {mem : Mem}
   cases el : b.active P (b.anchor i) z with
   | false =>
     obtain ⟨r,hh,heq⟩ := sl z hz el
-    simpa only [f,candidate,if_pos hh,heq] using hc r (by omega)
+    simpa only [f,candidate,ite_eq_left hh,heq] using hc r (by omega)
   | true =>
     cases er : b.active P (b.anchor j) z with
     | false =>
       obtain ⟨r,hh,heq⟩ := sr z hz er
-      simpa only [f,candidate,if_neg (by omega : ¬B+r < B),
-        if_pos (by omega : B+r < B+B),Nat.add_sub_cancel_left,heq] using hc (B+r) (by omega)
+      simpa only [f,candidate,ite_eq_right (by omega : ¬B+r < B),
+        ite_eq_left (by omega : B+r < B+B),Nat.add_sub_cancel_left,heq] using hc (B+r) (by omega)
     | true =>
       have hg : b.good P i j z := Bool.and_eq_true_iff.mpr ⟨el,er⟩
       obtain ⟨r,hh,heq⟩ := try_four he h.toMonotone hij hj (right_part hm) hz hg ht
       apply Nat.le_trans heq
-      simpa only [f,candidate,if_neg (by omega : ¬B+B+r < B),
-        if_neg (by omega : ¬B+B+r < B+B),Nat.add_sub_cancel_left] using hc (B+B+r) (by omega)
+      simpa only [f,candidate,ite_eq_right (by omega : ¬B+B+r < B),
+        ite_eq_right (by omega : ¬B+B+r < B+B),Nat.add_sub_cancel_left] using hc (B+B+r) (by omega)
 
 end Frame
 

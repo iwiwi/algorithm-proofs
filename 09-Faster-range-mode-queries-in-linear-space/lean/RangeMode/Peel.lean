@@ -1,4 +1,8 @@
-import RangeMode.Rule
+module
+
+public import RangeMode.Rule
+
+@[expose] public section
 
 /-! Apply the scalar rule to digit blocks and peel one binary digit
 of the inner dimension. Child matrices have fixed labels and can

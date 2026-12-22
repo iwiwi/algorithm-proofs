@@ -1,5 +1,9 @@
-import RangeMode.DeepQuery
-import RangeMode.BulkBounds
+module
+
+public import RangeMode.DeepQuery
+public import RangeMode.BulkBounds
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

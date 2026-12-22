@@ -1,4 +1,8 @@
-import RangeMode.RunNested
+module
+
+public import RangeMode.RunNested
+
+@[expose] public section
 
 /-! Binary refinements alternate the two axes. Lists in visit specify
 the left-to-right output stream, with no copying of earlier outputs. -/

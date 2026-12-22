@@ -1,4 +1,8 @@
-import RangeMode.FinePrepare
+module
+
+public import RangeMode.FinePrepare
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -50,6 +54,7 @@ theorem readonly {w : Nat} {s : State} (t : Nat) :
   | zero => rfl
   | succ t ih =>
     rw [run]
+    dsimp only
     split
     · exact ih
     · rename_i ins h

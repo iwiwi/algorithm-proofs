@@ -1,4 +1,8 @@
-import RangeMode.ConcreteChunk
+module
+
+public import RangeMode.ConcreteChunk
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

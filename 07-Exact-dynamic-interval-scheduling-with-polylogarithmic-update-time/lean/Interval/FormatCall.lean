@@ -22,22 +22,6 @@ open Online (Span Request Reply Checks Driven PoolState ticket)
 variable {w : Params} {a : Engine.Action τ} {tight : Narrow w}
    {q : Reply τ} {xs : Jobs τ} {es : List (Request τ)}
 
-/-- Activity in the handle service outside the instruction loop. -/
-structure Shell where
-  steps : Nat
-  space : Nat
-  before : Nat
-  pushed : Nat
-  popped : Nat
-
-def labeling (m : Nat) : Shell := ⟨2*m+3,9+3*m,0,0,0⟩
-
-def update (p : PoolState) (e : Request τ) : Shell :=
-  let k := p.free.length
-  match e with
-  | .erase _ => ⟨2,8+k,k,1,0⟩
-  | .insert _ => ⟨2,8+k,k,0,Online.transfer p e⟩
-
 theorem shell_update (p : PoolState) (e : Request τ) :
     let c := update p e
     c.before = p.free.length ∧
@@ -76,9 +60,6 @@ theorem following (n : q.server.pool.free.length ≤ w.n) (e : Request τ) :
   · rw [public_buffers]; exact h
   · cases e <;> simp only [update] <;> omega
   · omega
-
-def tally (w : Params) (a : Engine.Action τ) (c : Shell) : Layout.Tally :=
-  (Layout.tally w a).add ⟨c.steps+2,c.pushed,c.popped⟩
 
 variable {c : Shell}
 

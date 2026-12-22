@@ -1,4 +1,8 @@
-import RangeMode.AgCutoff
+module
+
+public import RangeMode.AgCutoff
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -65,7 +69,7 @@ theorem ShortIndex.go (h : ShortIndex A p) (hl : l<z) (hz : z≤A.length) :
   have hh := Linear.choose_scale hn
   have hk : Keep (32*A.length) p.mem s.mem := fun i hi => by
     change retained p (p.reg 0) i = _
-    rw [retained,h.length,if_pos hi]
+    rw [retained,h.length,ite_eq_left hi]
   obtain ⟨w,he,hw⟩ := query_exec hh rfl rfl (index_stays hh h.idx hk) hl hz
   have hs : Same (input [A.length,l,z,32*A.length]) s.mem ⟨0,s.reg,s.mem⟩ := by
     rw [←h.length]; exact Same.init [_,_,_,_] _ (by simp)

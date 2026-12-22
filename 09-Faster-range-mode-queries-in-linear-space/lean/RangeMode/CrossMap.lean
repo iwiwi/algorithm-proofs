@@ -1,4 +1,8 @@
-import RangeMode.CrossChunk
+module
+
+public import RangeMode.CrossChunk
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -13,6 +17,7 @@ theorem same_champion {f g : Vec} {n : Nat} (h : ∀ i < n, f i = g i) :
       · simp [he,Directory.champion]
       · exact Nat.lt_succ_of_lt (Directory.champion_spec (by omega) g).1
     rw [Directory.champion,Directory.champion,ih (fun i hi => h i (by omega))]
+    dsimp only
     rw [h _ hp,h n (Nat.lt_succ_self _)]
 
 namespace Spec
@@ -59,8 +64,8 @@ theorem peek_ok {s : Spec} {z : Nat} {mem : Mem}
   let b := s.bundle z y
   have ha := pack_at (pack_at (pack_at hm (s.code_lt z t)) (s.bundle_lt z x)) (s.bundle_lt z y)
   have he : s.peek mem h a b = s.offer z h (s.decode a) (s.decode b) := by
-    simp only [peek,h,a,b,ha 0 (by decide),ha 1 (by decide),if_true,
-      if_neg (by decide : ¬(1:Nat) = 0),Int.toNat_natCast]
+    simp only [peek,h,a,b,ha 0 (by decide),ha 1 (by decide),ite_true,
+      ite_eq_right (by decide : ¬(1:Nat) = 0),Int.toNat_natCast]
   rw [he]
   let f := fun i => s.predict z h (s.decode a (i/s.w)) (s.decode b (i%s.w))
   let g := fun i => s.guess z t (x (i/s.w)) (y (i%s.w))

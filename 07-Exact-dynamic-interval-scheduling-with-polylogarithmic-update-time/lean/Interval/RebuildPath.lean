@@ -14,8 +14,6 @@ open OrderedKeys (Tree Token)
 
 variable {τ : Domain}
 
-abbrev Path := List Bool
-
 def path (key : Token τ) : Tree τ → Path
   | .empty => []
   | .node n y l r =>

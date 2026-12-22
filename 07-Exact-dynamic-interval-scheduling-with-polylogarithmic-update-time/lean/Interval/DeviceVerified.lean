@@ -18,8 +18,6 @@ namespace Device
 
 open Storage (after entry Account Banks)
 
-def limit := 32*Engine.limit
-
 /-- Full public guarantee at one prefix, together with its operational
 witness and the relation to the combinatorial invariant. -/
 structure Current (w : Params) (xs : Jobs τ) (a : Action τ) (budget : Nat)

@@ -1,4 +1,8 @@
-import RangeMode.CrossForecast
+module
+
+public import RangeMode.CrossForecast
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -89,7 +93,7 @@ theorem accepted {s : Spec} {t z : Nat} {x y : Strip} (hc : s.Short t x y)
     rcases h with h0 | ⟨_,h1,h2⟩
     · omega
     · have hn : (readout (x (a.1/s.w)) (y (a.1%s.w))).freq = t+a.2 := by
-        simp only [readout,if_pos h1]; omega
+        simp only [readout,ite_eq_left h1]; omega
       omega
   · omega
 

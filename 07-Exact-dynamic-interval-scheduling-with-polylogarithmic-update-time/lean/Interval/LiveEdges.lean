@@ -23,11 +23,6 @@ def front : Rope τ → Tag τ × Nat
     let z := front l
     (z.1,z.2+1)
 
-def sameTag : Tag τ → Tag τ → Bool
-  | none,none => true
-  | some u,some v => decide (u.count = v.count ∧ u.last = v.last)
-  | _,_ => false
-
 variable {X : Times τ} {F G : Picture} {a b c : Nat}
   {l r t : Rope τ} {k : Point τ} {u v : Tag τ}
 
@@ -67,7 +62,7 @@ theorem front_run (s : Shows X F a b t) :
   | @fork a b k l r low L R bal il ir =>
     have := L.lt
     have := R.lt
-    simp only [border,fork,Bool.false_eq_true,if_false,EndRun,keys,List.mem_append,List.mem_cons]
+    simp only [border,fork,Bool.false_eq_true,ite_false,EndRun,keys,List.mem_append,List.mem_cons]
     cases h : (border false l).1 <;> rw [h,EndRun] at il
     · exact ⟨low,L.lt,R.lt,.inr (.inl rfl),il⟩
     · obtain ⟨ok,ay,yk,m,body⟩ := il
@@ -78,10 +73,10 @@ theorem back_run (s : Shows X F a b t) :
   induction s with
   | run ab _ same =>
     intro x ax xb
-    simp only [if_true]
+    simp only [ite_true]
     exact (same _ ax xb).symm.trans (same _ (by omega) (by omega))
   | @fork a b k l r low L R bal il ir =>
-    simp only [border,fork,if_true,EndRun,keys,List.mem_append,List.mem_cons]
+    simp only [border,fork,ite_true,EndRun,keys,List.mem_append,List.mem_cons]
     cases h : (border true r).1 <;> rw [h,EndRun] at ir
     · exact ⟨low,L.lt,R.lt,.inr (.inl rfl),ir⟩
     · obtain ⟨ok,ky,yb,m,body⟩ := ir

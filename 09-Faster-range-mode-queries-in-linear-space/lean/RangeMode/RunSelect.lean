@@ -1,5 +1,9 @@
-import RangeMode.RunDivisorBound
-import RangeMode.Directory
+module
+
+public import RangeMode.RunDivisorBound
+public import RangeMode.Directory
+
+@[expose] public section
 
 /-! The search may use any score function that differs from the
 nonzero collision count by an unknown additive constant. -/

@@ -1,4 +1,8 @@
-import RangeMode.AgDirected
+module
+
+public import RangeMode.AgDirected
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -23,7 +27,7 @@ theorem SurveyGrid.both (h : SurveyGrid e a A z) (ht : ∀ i, surveyWork (a i)�
     Writes e n v t (fun i => surveySpace (a i)) := by
   have hu i : graphBill (a i) 12≤t i := Nat.le_trans (survey_graph _ (by decide)) (ht i)
   refine (h.schedule false).save hu hn (b:=fun i => 32*(a i).W+gridSpace (a i)) ?_ ?_
-  · intro i; dsimp; have := gridBudget (a i); omega
+  · intro i; have := gridBudget (a i); omega
   intro J g f hf h₀
   refine ((h.pull hf).schedule true).save (fun _ => hu _) (fun _ => hn _)
     (b:=fun i => gridSpace (a (f i))) (fun _ => Nat.le_refl _) ?_

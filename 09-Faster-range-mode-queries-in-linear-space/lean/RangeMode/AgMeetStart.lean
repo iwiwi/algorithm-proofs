@@ -1,5 +1,9 @@
-import RangeMode.AgMeetContent
-import RangeMode.AgStreamWindow
+module
+
+public import RangeMode.AgMeetContent
+public import RangeMode.AgStreamWindow
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -42,7 +46,7 @@ theorem Seeded.start (h : Seeded e a p s) (u : ItemData e a l) :
     have he := Nat.le_trans (Nat.le_mul_of_pos_left _ hz) (Nat.le_of_eq (hs i))
     have := h.sizeP i
     have := twoZ (a i)
-    dsimp only; omega
+    omega
   intro J g f hf ht
   have hh := h.pull hf
   refine ((hh.codec (Know.zero g) (fun _ => Nat.zero_le _)).initial (hh.stats.n (Know.zero g))

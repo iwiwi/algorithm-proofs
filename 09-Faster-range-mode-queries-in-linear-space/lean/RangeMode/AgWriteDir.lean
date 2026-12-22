@@ -1,4 +1,8 @@
-import RangeMode.AgWriteOffsets
+module
+
+public import RangeMode.AgWriteOffsets
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -60,7 +64,7 @@ theorem Zone.record (p : Zone e l h d (fun i => 2*storage (n i) (w i)+s i))
     have := hi i
     have hx : y i+w i (j i)≤total (n i) (w i) := partial_total (hi i) _
     change paint (e.m i) (d i) (2*(j i+1)) _ (d i+2*n i+k)=0
-    rw [paint,if_neg (by omega),Nat.add_assoc]
+    rw [paint,ite_eq_right (by omega),Nat.add_assoc]
     exact p.blank i _ (by unfold storage; omega)
   exact hm.thenDo (hz.extend u (hw.pull hh))
 
@@ -87,7 +91,7 @@ theorem Zone.assemble (p : Zone e l h d (fun i => 2*storage (n i) (w i)+s i))
     (hg.load (p.header.pull hf) p.limit).congr (fun i => by
       simp [b,r,Env.replace,growing,outcome,put])
   have hx : Know (e.replace b) (fun i => storage (n i) (w i)) :=
-    (hn.pull hf).add hy (p.sized (x:=fun i => storage (n i) (w i)) (by intro i; dsimp only; omega))
+    (hn.pull hf).add hy (p.sized (x:=fun i => storage (n i) (w i)) (by intro i; omega))
   apply ((p.start.mono (fun i => Nat.zero_le (T i))).thenDo hb).thenDo
   apply (Act.write hg (p.header.pull hf) (hx.eval T) p.low p.limit).congr
   intro i

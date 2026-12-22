@@ -1,4 +1,8 @@
-import RangeMode.AgMeetLink
+module
+
+public import RangeMode.AgMeetLink
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -13,7 +17,7 @@ theorem RandomList.copy (h : RandomList e v) (he : Room e) :
   · let P := fun i => (v i).length≤0
     have hf := e.on_refines (Subtype.val : Subtype P → I)
     apply ((h.pull hf).emit (he.pull hf) ?_).atTime 2
-    · intro i; dsimp; omega
+    · intro i; omega
     intro i
     have hz : (v i.val).length≤0 := i.property
     exact Nat.lt_of_le_of_lt (by change (v i.val).length+1≤2; omega) ((he.pull hf).width i)

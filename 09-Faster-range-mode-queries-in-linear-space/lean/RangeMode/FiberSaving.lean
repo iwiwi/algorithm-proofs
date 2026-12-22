@@ -1,4 +1,8 @@
-import RangeMode.FiberCodec
+module
+
+public import RangeMode.FiberCodec
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits

@@ -1,5 +1,9 @@
-import RangeMode.RiseRank
-import RangeMode.PackedWord
+module
+
+public import RangeMode.RiseRank
+public import RangeMode.PackedWord
+
+@[expose] public section
 
 namespace RangeMode.Rise
 open Probe Packed Thin Digits Deep

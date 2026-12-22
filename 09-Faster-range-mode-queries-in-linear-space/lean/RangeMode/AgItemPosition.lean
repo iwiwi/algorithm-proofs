@@ -1,4 +1,8 @@
-import RangeMode.AgRankScan
+module
+
+public import RangeMode.AgRankScan
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.AgFormatCode
+module
+
+public import RangeMode.AgFormatCode
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

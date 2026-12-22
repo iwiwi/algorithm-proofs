@@ -35,6 +35,7 @@ theorem cold_at {g : Heap τ} (r : Pathway b x c (.halt v) t h d)
     exact (l.trans List.nil_prefix).eq_of_length len.symm |>.symm
   · exact ((l.trans p.cold).eq_of_length len.symm).symm
 
+set_option backward.isDefEq.respectTransparency false in
 theorem cold_if {u : Operation τ} {s : State τ}
     (r : Pathway b x c (.halt v) t h d)
     (here : after x j = .live (k_settle w s.age s.seed s.delta (erase u)) .empty)
@@ -43,16 +44,16 @@ theorem cold_if {u : Operation τ} {s : State τ}
   simp only [k_settle,Phys.settle,erase] at here len
   split at here
   · rename_i early
-    rw [if_pos early] at len
+    rw [ite_eq_left early] at len
     split at here
     · rename_i low
-      rw [if_pos low] at len
+      rw [ite_eq_left low] at len
       exact .inl (List.eq_nil_of_length_eq_zero len)
     · rename_i high
-      rw [if_neg high] at len
+      rw [ite_eq_right high] at len
       exact .inr (cold_at r here (fun _ ok => ok) len)
   · rename_i late
-    rw [if_neg late] at len
+    rw [ite_eq_right late] at len
     exact .inr (cold_at r here (fun _ ok => ok) len)
 
 theorem cold_start {xs : Jobs τ} (l : Device.Ledger w (.start xs) v c t h d) :

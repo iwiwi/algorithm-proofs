@@ -1,4 +1,8 @@
-import RangeMode.Euclid
+module
+
+public import RangeMode.Euclid
+
+@[expose] public section
 
 /-! Integer interpolation. For each digit sum s select the polynomial
 with roots 2^i at all other points. -/
@@ -14,7 +18,7 @@ theorem distinct {j k : Nat} (h : j ≠ k) : point j - point k ≠ 0 := by
   have ht : point j = point k := by omega
   unfold point at ht
   have hu : (↑(2^j : Nat) : Int) = ↑(2^k : Nat) := by
-    simpa only [Int.natCast_pow] using ht
+    simpa [Int.natCast_pow] using ht
   exact h ((Nat.pow_right_inj (by decide : 1 < 2)).mp (Int.natCast_inj.mp hu))
 
 def shift (f : VectorI) : VectorI
@@ -61,8 +65,8 @@ theorem step (r s x : Nat) :
     val (r+1) s x = if r = s then val r s x else val r s x * (point x-point r) := by
   rw [val]
   by_cases h : r = s
-  · simp only [coeff,if_pos h,eval_scale]
-  simp only [coeff,if_neg h,Int.sub_mul]
+  · simp only [coeff,ite_eq_left h,eval_scale]
+  simp only [coeff,ite_eq_right h,Int.sub_mul]
   rw [sum_sub,eval_shift,Int.mul_sub]
   have he : sumI (r+2) (fun t => coeff s r t * point r * point (t*x)) =
       val r s x * point r := by

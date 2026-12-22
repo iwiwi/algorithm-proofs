@@ -1,4 +1,8 @@
-import RangeMode.PackedPlan
+module
+
+public import RangeMode.PackedPlan
+
+@[expose] public section
 
 /-! Choose a small fixed list of pivots deterministically. Each legal
 pair of endpoints will either have a sampled pivot with few better
@@ -114,7 +118,6 @@ theorem progress {z : Plan} {f : Want} (h : z.Plenty f) (s : Nat) :
   rw [z.d_eq,Nat.mul_assoc] at hh
   have he := Nat.le_of_mul_le_mul_left hh z.bp
   have hf := congrArg (z.t * ·) (z.split_count f s)
-  dsimp only at hf
   rw [Nat.mul_add] at hf
   unfold u at he
   omega

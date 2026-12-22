@@ -1,4 +1,8 @@
-import RangeMode.AgTapeCost
+module
+
+public import RangeMode.AgTapeCost
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

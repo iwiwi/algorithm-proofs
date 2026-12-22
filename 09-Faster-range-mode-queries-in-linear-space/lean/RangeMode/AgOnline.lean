@@ -1,4 +1,8 @@
-import RangeMode.AgAskRate
+module
+
+public import RangeMode.AgAskRate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -26,7 +30,7 @@ theorem Asks.answers (h : Asks Bulk.standard b C)
     rate_le ht hd hs.pace⟩
   · intro j hj i hi
     have hh := hk' j hj i (hp.length ▸ hi : i<kept A.length)
-    exact hh.trans (if_pos hi)
+    exact hh.trans (ite_eq_left hi)
   rw [←scale hs]
   exact Nat.le_trans ht (Nat.mul_le_mul_right _ (Nat.le_trans (firstBudget _) hd))
 

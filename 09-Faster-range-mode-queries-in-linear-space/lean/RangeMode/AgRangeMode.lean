@@ -1,5 +1,9 @@
-import RangeMode.AgOrdinary
-import RangeMode.AgLowerScale
+module
+
+public import RangeMode.AgOrdinary
+public import RangeMode.AgLowerScale
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -51,7 +55,7 @@ theorem range_mode :
       (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.le_add_right ..))),
     Nat.le_trans hb (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (Nat.le_add_left ..))),?_,hp⟩
   · intro i hi
-    exact (congrFun hm i).trans (if_neg (Nat.not_lt.mpr hi))
+    exact (congrFun hm i).trans (ite_eq_right (Nat.not_lt.mpr hi))
   intro l z hl hz
   obtain ⟨j,out,hs,hf,hj,hw,he,hm,hq,_⟩ := hp (fun _ => (l,z)) (fun _ => ⟨hl,hz⟩) 1
   exact ⟨j,out,hs,hf,hj,hw,he,hm,hq⟩

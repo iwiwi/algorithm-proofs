@@ -1,4 +1,8 @@
-import RangeMode.AgTreeDP
+module
+
+public import RangeMode.AgTreeDP
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Bulk

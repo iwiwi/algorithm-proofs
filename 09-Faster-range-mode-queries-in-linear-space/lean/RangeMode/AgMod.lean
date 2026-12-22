@@ -1,4 +1,8 @@
-import RangeMode.AgDenseRate
+module
+
+public import RangeMode.AgDenseRate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

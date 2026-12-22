@@ -17,13 +17,6 @@ variable {R S T U : Region K} {D E : Store K}
 
 variable [LT K] [DecidableLT K] {s s' s'' : Phase K} {mode : Mode K}
 
-/-- The controller uses the first positive integer whose square covers
-the capacity. No square-root instruction is assumed. -/
-structure Scale (n b : Nat) : Prop where
-  pos : 0<b
-  covers : n≤b*b
-  first : ∀ i,0<i → i<b → i*i<n
-
 theorem choose_scale (n : Nat) : ∃ b,Scale n b := by
   induction n with
   | zero => exact ⟨1,by constructor <;> intros <;> omega⟩

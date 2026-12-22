@@ -1,4 +1,8 @@
-import RangeMode.CrossHalving
+module
+
+public import RangeMode.CrossHalving
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -73,7 +77,7 @@ theorem rank_ok {s : Spec} {x : Batch} {z u k : Nat} {m : Mem}
   cases he : heated x k with
   | true =>
     have hl := Nat.lt_of_lt_of_le (weight_strict hk he) h.sparse
-    rw [rankOf,hp,bit_eq he,if_pos (by decide),hr 4 (by decide)]
+    rw [rankOf,hp,bit_eq he,ite_eq_left (by decide),hr 4 (by decide)]
     change (view (view (s.labels m u) s.B) s.B ((weight k (heated x) : Int).toNat)).toNat = _
     rw [Int.toNat_natCast,right_part hh _ hl]
     simp only [Int.toNat_natCast,whereAt_ok hk he]
@@ -83,7 +87,7 @@ theorem rank_ok {s : Spec} {x : Batch} {z u k : Nat} {m : Mem}
     have hj := Nat.mod_lt k s.hw
     have hb (j : Nat) (_ : j < s.w) : s.delta x u (k/s.w) j < s.U+1 :=
       Nat.lt_succ_of_le (Nat.min_le_left _ _)
-    rw [rankOf,hp,he,if_neg (by decide),hr 2 (by decide),left_part hh _ hi,Int.toNat_natCast,
+    rw [rankOf,hp,he,ite_eq_right (by decide),hr 2 (by decide),left_part hh _ hi,Int.toNat_natCast,
       read_lane hb hj]
     simp only [delta,Rule.pair_eta]
     change (x.heads k).rank+min s.U (x.atCut u k-(x.heads k).rank) = _

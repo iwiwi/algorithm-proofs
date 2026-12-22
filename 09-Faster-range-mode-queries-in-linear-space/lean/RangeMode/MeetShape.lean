@@ -1,5 +1,9 @@
-import RangeMode.SweepResult
-import RangeMode.FiberWide
+module
+
+public import RangeMode.SweepResult
+public import RangeMode.FiberWide
+
+@[expose] public section
 
 namespace RangeMode.Meet
 open Probe Packed Thin Digits Deep Fringe Ladder

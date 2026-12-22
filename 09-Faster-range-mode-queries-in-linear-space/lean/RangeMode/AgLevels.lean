@@ -1,4 +1,8 @@
-import RangeMode.AgSlices
+module
+
+public import RangeMode.AgSlices
+
+@[expose] public section
 
 namespace RangeMode.AG
 
@@ -21,7 +25,7 @@ theorem axis_drop {ls : List Axis} {i : Nat} (hi : i<ls.length) :
 
 theorem axis_take {ls : List Axis} {i : Nat} (hi : i<ls.length) :
     ls.take (i+1) = ls.take i ++ [axis ls i] := by
-  rw [List.take_succ,List.getElem?_eq_getElem hi,axis,getD_eq hi]; rfl
+  rw [List.take_add_one,List.getElem?_eq_getElem hi,axis,getD_eq hi]; rfl
 
 theorem src_cat (a b : List Axis) : src (a++b) = src a*src b := by
   induction a with
@@ -82,7 +86,7 @@ theorem level_pair (x : VectorI) {u z : Nat}
     (hu : u < src (ls.take i)) (hz : z < dst (ls.drop i)) :
     level ls x i (pair (dst (ls.drop i)) u z) =
       run ((ls.drop i).map Tensor.dense) (view x (u*src (ls.drop i))) z := by
-  simp only [level,span,if_pos (pair_lt hu hz),pair_fst hz,pair_snd hz]
+  simp only [level,span,ite_eq_left (pair_lt hu hz),pair_fst hz,pair_snd hz]
 
 theorem level_end (ls : List Axis) (x : VectorI) (j : Nat) :
     level ls x ls.length j = if j<src ls then x j else 0 := by
@@ -118,7 +122,7 @@ theorem output_lt (h : Good ls) (hi : i<ls.length) (j : Nat) :
     outputDigit ls i j < (axis ls i).dst := by
   apply (Nat.div_lt_iff_lt_mul (good_sizes (good_drop h (i+1))).2).mpr
   have he := Nat.mod_lt j (good_sizes (good_drop h i)).2
-  rwa [axis_drop hi,dst] at he ⊢
+  rw [axis_drop hi,dst] at he ⊢ <;> assumption
 
 theorem level_step (h : Good ls) (x : VectorI) (hi : i<ls.length) (hj : j<span ls i) :
     level ls x i j = dot (axis ls i).src (fun a => level ls x (i+1) (operand ls i j a))
@@ -131,7 +135,7 @@ theorem level_step (h : Good ls) (x : VectorI) (hi : i<ls.length) (hj : j<span l
         (view x (u*src (axis ls i :: s))) z := by
     unfold level
     dsimp only
-    rw [if_pos hj]
+    rw [ite_eq_left hj]
     change run ((ls.drop i).map Tensor.dense) (view x (u*src (ls.drop i))) z = _
     rw [axis_drop hi]
   rw [step,List.map_cons,run,(dense_dims s).1,(dense_dims s).2,src]

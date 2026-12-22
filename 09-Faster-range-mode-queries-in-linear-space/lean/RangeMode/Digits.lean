@@ -1,4 +1,8 @@
-import RangeMode.Product
+module
+
+public import RangeMode.Product
+
+@[expose] public section
 
 /-! Word-level radix operations for the shared multiplication rule.
 The least significant digit is coordinate 0. -/

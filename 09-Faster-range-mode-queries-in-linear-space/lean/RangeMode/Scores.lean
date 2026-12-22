@@ -1,4 +1,8 @@
-import RangeMode.Patches
+module
+
+public import RangeMode.Patches
+
+@[expose] public section
 
 /-! Realizing a high-entropy set of necessary answers by additive
 frequencies. Each key contains the sums of corresponding digits, with

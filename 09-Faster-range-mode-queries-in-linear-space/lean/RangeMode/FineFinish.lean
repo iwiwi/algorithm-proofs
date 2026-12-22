@@ -1,4 +1,8 @@
-import RangeMode.FineDispatch
+module
+
+public import RangeMode.FineDispatch
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -41,13 +45,13 @@ theorem solve (h : Shape A.length B Q) (hm : Book A B Q m)
       (by simp [Holds,v,put]) ho
     refine ⟨u,hu,(ea.seq (takeYes ?_ (ee.seq eu))).le ?_⟩
     · unfold cap; msimp <;> omega
-    rw [allowance,if_pos ht]; omega
+    rw [allowance,ite_eq_left ht]; omega
   have ho : Opt A (left B l z) (right B l z) ⟨a 12,a 13⟩ :=
     ⟨ha.fits,h13.trans (Nat.min_eq_right (by omega))⟩
   obtain ⟨u,hu,eu⟩ := complete h hm hl hz ha ⟨rfl,rfl⟩ ho
   refine ⟨u,hu,(ea.seq (takeNo ?_ eu)).le ?_⟩
   · unfold cap; msimp <;> omega
-  rw [allowance,if_neg ht]; omega
+  rw [allowance,ite_eq_right ht]; omega
 
 theorem retain (h : Shape A.length B Q) (hm : Book A B Q m) {v : Tape}
     (hk : Keep (12*A.length) m v) : Book A B Q v := by

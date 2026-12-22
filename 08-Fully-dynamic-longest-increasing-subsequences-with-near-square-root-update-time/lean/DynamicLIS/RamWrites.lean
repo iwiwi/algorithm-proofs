@@ -23,10 +23,6 @@ variable {s s' : Stage K} {mode : Frame K}
 
 variable {v v' v'' : Device K}
 
-/-- A request for k adjacent two-word writes, beginning at used.
-A bound of zero does not authorize any write. -/
-def Room (B : Buffer K) (k : Nat) := B.used+k≤B.cells.size
-
 theorem room_zero (B : Buffer K) : Room B 0 := B.cut
 
 theorem Room.write (h : Room B (k+1)) (r w : Ref K) :
@@ -51,10 +47,6 @@ theorem CPU.used_step (s : CPU K) : s.step.mem.used=s.mem.used+s.writes := by
     | nil => rfl
     | cons f l =>
       cases f <;> first | rfl | exact (Buffer.writes _ _ _).1
-
-def Frame.writable : Frame K → Prop
-  | .front _ live => Room live.mem 4
-  | _ => True
 
 def Writable : Stage K → Prop
   | .choose .. | .done .. => True

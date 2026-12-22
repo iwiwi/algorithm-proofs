@@ -1,4 +1,8 @@
-import RangeMode.AgGainTotals
+module
+
+public import RangeMode.AgGainTotals
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -73,7 +77,7 @@ theorem GainRow.write (h : GainRow e a p) :
   have hu i : (p i).G≤niceWork (a i) := by rw [h.widthG]; exact G_nice _
   apply (h.totals.mono (u:=fun i => niceWork (a i)) (fun _ => gain_nice _)).usingTable
     (b:=fun _ => 0) (fun _ => Nat.le_refl _)
-    (fun i => by have := h.gp i; dsimp only; omega) hu hu
+    (fun i => by have := h.gp i; omega) hu hu
   intro J g f hf hc
   apply Writes.pin (h.mass.pull hf)
   intro K l m hm hx

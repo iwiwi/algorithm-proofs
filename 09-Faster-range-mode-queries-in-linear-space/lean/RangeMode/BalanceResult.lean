@@ -1,5 +1,9 @@
-import RangeMode.BalanceChoose
-import RangeMode.RunWidth
+module
+
+public import RangeMode.BalanceChoose
+public import RangeMode.RunWidth
+
+@[expose] public section
 
 namespace RangeMode.Balance
 open Probe Packed Thin Digits Deep

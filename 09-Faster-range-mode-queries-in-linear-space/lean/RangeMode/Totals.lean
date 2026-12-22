@@ -1,4 +1,8 @@
-import RangeMode.Probes
+module
+
+public import RangeMode.Probes
+
+@[expose] public section
 
 /-! Small finite sums for the distributional decision-tree bound. -/
 namespace RangeMode.Probe

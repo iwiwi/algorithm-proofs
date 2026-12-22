@@ -1,4 +1,8 @@
-import RangeMode.FiberPivots
+module
+
+public import RangeMode.FiberPivots
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits

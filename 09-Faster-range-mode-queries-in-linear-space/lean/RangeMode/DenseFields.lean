@@ -1,4 +1,8 @@
-import RangeMode.DenseOrder
+module
+
+public import RangeMode.DenseOrder
+
+@[expose] public section
 
 namespace RangeMode.Dense
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -62,7 +66,7 @@ theorem tag_iff {a : Ref.Core} {P : Prefixes} {g k u v : Nat} (hu : u < a.b.Z) (
     simp [tagOf,e,Nat.ne_of_gt hh]
   | false =>
     have hh := (Ref.Core.assigned e).2.1
-    simp only [tagOf,e,Bool.false_eq_true,if_false,true_and]
+    simp only [tagOf,e,Bool.false_eq_true,ite_false,true_and]
     constructor
     · intro he
       have he₁ := congrArg (· / 4) he

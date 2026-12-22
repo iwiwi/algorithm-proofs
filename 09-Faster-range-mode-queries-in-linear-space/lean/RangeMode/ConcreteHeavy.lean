@@ -1,6 +1,10 @@
-import RangeMode.MachineRepeat
-import RangeMode.ConcreteSample
-import RangeMode.ConcreteFinish
+module
+
+public import RangeMode.MachineRepeat
+public import RangeMode.ConcreteSample
+public import RangeMode.ConcreteFinish
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

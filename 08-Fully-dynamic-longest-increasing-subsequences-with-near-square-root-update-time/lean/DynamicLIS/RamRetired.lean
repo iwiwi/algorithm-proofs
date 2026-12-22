@@ -25,8 +25,6 @@ variable {v v' v'' : Device K}
 
 variable {code : Layout} {unit : Processor K} {P : List Code} {C : Nat}
 
-def Storage.packed (W : Nat) (D : Storage K) := AllWords W D.live.mem ∧ AllWords W D.shadow.mem
-
 def Packed (W : Nat) : Stage K → Prop
   | .choose _ _ _ U V => AllWords W U.mem ∧ AllWords W V.mem
   | .load _ _ R Q => AllWords W R.mem ∧ AllWords W Q.mem

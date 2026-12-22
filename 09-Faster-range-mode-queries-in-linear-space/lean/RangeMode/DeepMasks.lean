@@ -1,4 +1,8 @@
-import RangeMode.DeepLayout
+module
+
+public import RangeMode.DeepLayout
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

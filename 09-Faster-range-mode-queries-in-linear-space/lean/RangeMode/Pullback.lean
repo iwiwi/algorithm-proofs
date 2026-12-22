@@ -1,4 +1,8 @@
-import RangeMode.Rectangle
+module
+
+public import RangeMode.Rectangle
+
+@[expose] public section
 
 namespace RangeMode.Patch
 open Probe

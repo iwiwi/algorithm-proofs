@@ -1,4 +1,8 @@
-import RangeMode.Interaction
+module
+
+public import RangeMode.Interaction
+
+@[expose] public section
 
 namespace RangeMode.Mix
 
@@ -56,11 +60,11 @@ def TwoMessages.store {ps : Parts} {W : Nat} (A : TwoMessages ps W) : Store ps (
     obtain ⟨hl,hr⟩ := join_eq (A.small _ _ _) (A.small _ _ _) he
     have hx : A.send side Z = A.send side X := by
       apply A.localOnly
-      intro T ht hg; rw [h T ht,if_pos hg]
+      intro T ht hg; rw [h T ht,ite_eq_left hg]
     have hy : A.send (fun T => !(side T)) Z = A.send (fun T => !(side T)) Y := by
       apply A.localOnly
       intro T ht hg; simp at hg
-      rw [h T ht,if_neg (by simp [hg])]
+      rw [h T ht,ite_eq_right (by simp [hg])]
     rw [A.correct side X,A.correct side Y,A.correct side Z,hx,hy,hl,hr]
     exact ⟨rfl,rfl⟩
 

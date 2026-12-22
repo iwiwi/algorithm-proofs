@@ -12,19 +12,7 @@ variable {τ : Domain}
 
 namespace Phys
 
-/-- Entire online state. No frame, search page, transition function,
-endpoint universe, future edit or proof is supplied to the worker. -/
-structure State (τ : Domain) where
-  mem : Heap τ
-  ctl : Control τ
-  age : Nat
-  seed : Nat
-  delta : Nat
-  cached : Nat
-
 def query (s : State τ) := output s.cached
-
-def outstanding (s : State τ) := s.mem.length + host s.ctl
 
 /-- dropped and code are observations for accounting. The state
 is the sole output needed by a later call. -/

@@ -1,4 +1,8 @@
-import RangeMode.PackedHigh
+module
+
+public import RangeMode.PackedHigh
+
+@[expose] public section
 
 /-! Connecting the constrained prefix matrix to real keys, with
 unused coordinates padded by zeros. -/

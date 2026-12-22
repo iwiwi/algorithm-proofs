@@ -1,5 +1,9 @@
-import RangeMode.TintResult
-import RangeMode.TwinEngine
+module
+
+public import RangeMode.TintResult
+public import RangeMode.TwinEngine
+
+@[expose] public section
 
 namespace RangeMode.Band
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

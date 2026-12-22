@@ -1,4 +1,8 @@
-import RangeMode.SparsePassBudget
+module
+
+public import RangeMode.SparsePassBudget
+
+@[expose] public section
 
 namespace RangeMode.SparsePass
 open Probe Packed Thin Digits Deep Fringe Ladder

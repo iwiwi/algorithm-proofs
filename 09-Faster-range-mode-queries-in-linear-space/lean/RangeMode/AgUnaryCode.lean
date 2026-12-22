@@ -1,4 +1,8 @@
-import RangeMode.AgSumScan
+module
+
+public import RangeMode.AgSumScan
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -23,7 +27,6 @@ theorem unary_rank (he : Room e) (hs : Know e s) (hn : Know e n)
   apply (sweep (a:=fun i => rank (s i) (v i)) (t:=fun _ => 0) he hn (Know.zero _) _).mono
     (fun i => by simp [steps])
   intro J g f j hf hj hi hk
-  dsimp only at hk ⊢
   apply Know.casesLE hk (hs.pull hf)
   · let P := fun i => rank (s (f i)) (v (f i)) (j i)≤s (f i)
     have hh := hf.trans (g.on_refines (Subtype.val (p:=P)))
@@ -38,7 +41,7 @@ theorem unary_rank (he : Room e) (hs : Know e s) (hn : Know e n)
     apply (hx.eqIf (hj.cut P) hy (hk.cut P)).congr
     intro i; rw [rank]; simp only [show rank _ _ _≤_ from i.property,true_and]
   apply (hk.cut _).congr
-  intro i; rw [rank]; simp only [Nat.not_le_of_lt i.property,false_and,if_false]
+  intro i; rw [rank]; simp only [Nat.not_le_of_lt i.property,false_and,ite_false]
 
 def unaryCost (w : Nat) := steps w w
 

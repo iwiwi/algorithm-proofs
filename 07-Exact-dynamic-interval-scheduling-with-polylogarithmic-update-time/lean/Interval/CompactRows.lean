@@ -91,11 +91,11 @@ theorem small_key (X : Times τ) (z : Fence τ) (t : Tree τ) (u : Book τ) :
 external gaps. The predicate on jobs selects the reached region. -/
 inductive Route (X : Times τ) :
     Fence τ → Tree τ → Nat → Nat → (Job τ.T → Bool) → Prop
-  | top {z} (t) : Route X z t 0 ((bound z).val X) (fun _ => true)
-  | left {z l r m x k b test} :
+  | top {z : _} (t : _) : Route X z t 0 ((bound z).val X) (fun _ => true)
+  | left {z : _} {l : _} {r : _} {m : _} {x : _} {k : _} {b : _} {test : _} :
       Route X z l k b test → Route X z (.node m x l r) (2*k+1) b
         (fun j => test j && leftOf x j)
-  | right {z l r m x k b test} :
+  | right {z : _} {l : _} {r : _} {m : _} {x : _} {k : _} {b : _} {test : _} :
       Route X (some x) r k b test → Route X z (.node m x l r) (2*k+2) b
         (fun j => test j && !leftOf x j)
 
@@ -113,7 +113,7 @@ theorem routed (reg : Direct.Region X z t p) (lay : Direct.Layer X z t p f u A c
       cases t with
       | empty => exact (leaf_blank reg lay).symm
       | node =>
-        simp only [rows,takeSum,takeHere,if_true,takeMiss 0 1 _ (by intro; omega),
+        simp only [rows,takeSum,takeHere,ite_true,takeMiss 0 1 _ (by intro; omega),
           takeMiss 0 2 _ (by intro; omega),List.append_nil]
     have all (v : Pool τ.T) : v.filter (fun _ => true) = v := List.filter_eq_self.mpr (fun _ _ => rfl)
     rw [eq,all,all,image_base]
@@ -123,7 +123,7 @@ theorem routed (reg : Direct.Region X z t p) (lay : Direct.Layer X z t p f u A c
     have h := ih reg.left left le
     rw [← older_lower] at h
     simp only [lower,List.filter_filter] at h
-    simp only [rows,takeSum,takeHere,if_neg (by omega : 2*k+1 ≠ 0),
+    simp only [rows,takeSum,takeHere,ite_eq_right (by omega : 2*k+1 ≠ 0),
       takeLift,takeMiss (2*k+1) 2 _ (by intro; omega),List.nil_append,List.append_nil]
     exact h
   | @right z l r m x k b test _ ih =>
@@ -131,7 +131,7 @@ theorem routed (reg : Direct.Region X z t p) (lay : Direct.Layer X z t p f u A c
     have h := ih reg.right right le
     rw [← older_upper] at h
     simp only [upper,List.filter_filter] at h
-    simp only [rows,takeSum,takeHere,if_neg (by omega : 2*k+2 ≠ 0),
+    simp only [rows,takeSum,takeHere,ite_eq_right (by omega : 2*k+2 ≠ 0),
       takeLift,takeMiss (2*k+2) 1 _ (by intro; omega),List.nil_append,List.append_nil]
     exact h
 

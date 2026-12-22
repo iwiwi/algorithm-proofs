@@ -1,5 +1,9 @@
-import RangeMode.Layout
-import RangeMode.Euclid
+module
+
+public import RangeMode.Layout
+public import RangeMode.Euclid
+
+@[expose] public section
 
 /-! Finite linear maps. Extensionality is required only inside the
 declared input and output lengths. Tensor axes use row-major order. -/

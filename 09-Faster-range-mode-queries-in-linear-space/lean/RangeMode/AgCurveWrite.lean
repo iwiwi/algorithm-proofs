@@ -1,4 +1,8 @@
-import RangeMode.AgCurveLookup
+module
+
+public import RangeMode.AgCurveLookup
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

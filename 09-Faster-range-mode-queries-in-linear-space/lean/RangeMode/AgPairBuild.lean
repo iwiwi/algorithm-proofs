@@ -1,4 +1,8 @@
-import RangeMode.AgPhaseBuild
+module
+
+public import RangeMode.AgPhaseBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -45,7 +49,7 @@ theorem Scalars.printPairs (h : Scalars e a) (k : Nat)
     have hg := h.G.pull hf
     exact Signed.ofNat (run hf (hj.div hg) (fun i =>
       (Nat.div_lt_iff_lt_mul (a _).gp).mpr (hi i)) (hj.mod hg) (fun _ => Nat.mod_lt _ (a _).gp))
-  intro i; dsimp; rw [steps,Nat.mul_add,edge_bill,Nat.mul_one]
+  intro i; rw [steps,Nat.mul_add,edge_bill,Nat.mul_one]
   have := pair_bill (a i) k; omega
 
 end RangeMode.AG

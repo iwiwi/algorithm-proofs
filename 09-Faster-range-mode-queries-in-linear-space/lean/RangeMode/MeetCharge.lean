@@ -1,4 +1,8 @@
-import RangeMode.MeetTile
+module
+
+public import RangeMode.MeetTile
+
+@[expose] public section
 
 namespace RangeMode.Meet
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -41,7 +45,7 @@ theorem flat (p : Shape) : (1+p.depth+p.room)*p.t ≤ 11*p.m := by
     rw [t,m,bits,← Nat.pow_add]
     exact Nat.pow_le_pow_right (by decide) (Nat.add_le_add_right p.low _)
   have hn : p.n 0 * p.t = 2*p.m := by
-    simpa only [Nat.pow_zero,Nat.mul_one] using p.nm (Nat.zero_le p.depth)
+    simpa only [Nat.pow_zero,Nat.mul_one] using! p.nm (Nat.zero_le p.depth)
   have := Nat.le_trans (Nat.mul_le_mul_right p.t ht) h
   rw [Nat.add_mul,room,Nat.mul_assoc 4,hn]
   omega

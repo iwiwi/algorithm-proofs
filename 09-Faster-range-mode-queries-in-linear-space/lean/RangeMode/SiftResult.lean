@@ -1,4 +1,8 @@
-import RangeMode.SiftSeries
+module
+
+public import RangeMode.SiftSeries
+
+@[expose] public section
 
 namespace RangeMode.Sift
 open Probe Packed Thin Digits Deep Fringe Ladder

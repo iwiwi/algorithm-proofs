@@ -1,4 +1,8 @@
-import RangeMode.AgCurveBits
+module
+
+public import RangeMode.AgCurveBits
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -31,7 +35,7 @@ theorem payload_pad {g j w : Nat} {f : Tape} (hb : g≤owner f w g j) :
     have := ordered f w (Nat.le_succ g)
     simp only [Nat.succ_eq_add_one] at *
     simp only [Contour.payload]
-    rw [if_neg (by omega),if_neg (by omega)]
+    rw [ite_eq_right (by omega),ite_eq_right (by omega)]
 
 def payloadEntry (f : Tape) (w g j : Nat) :=
   let b := owner f w g j
@@ -74,13 +78,13 @@ theorem Curve.entry (p : Curve e a g f)
   intro l hh hb
   apply Eval.casesLE (p.count.pull hh) hb
   · apply ((Know.zero _).eval _).congr
-    intro i; exact (if_neg (Nat.not_lt_of_le i.property)).symm
+    intro i; exact (ite_eq_right (Nat.not_lt_of_le i.property)).symm
   let P i := owner (f i) (a i).t (g i) (j i)<g i
   have hf := hh.trans (l.on_refines (Subtype.val (p:=P)))
   have hr := (hj.pull hf).sub ((hc.pull hf).at (hb.cut P)
     (fun i => Nat.lt_succ_of_lt i.property))
   apply ((p.pull hf).low (hb.cut P) (fun i => i.property) hr _).congr
-  · intro i; exact (if_pos i.property).symm
+  · intro i; exact (ite_eq_left i.property).symm
   intro i
   obtain ⟨ha,hc'⟩ := owner_pos (show owner (f i.val) (a i.val).t (g i.val) (j i.val)<_ from i.property)
   rw [plus] at hc'

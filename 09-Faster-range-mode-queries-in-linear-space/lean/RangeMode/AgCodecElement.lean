@@ -1,4 +1,8 @@
-import RangeMode.AgRimLists
+module
+
+public import RangeMode.AgRimLists
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.AgRawData
+module
+
+public import RangeMode.AgRawData
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

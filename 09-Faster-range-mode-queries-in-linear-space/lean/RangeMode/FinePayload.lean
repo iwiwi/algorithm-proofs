@@ -1,4 +1,8 @@
-import RangeMode.FineUniform
+module
+
+public import RangeMode.FineUniform
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -98,7 +102,7 @@ theorem payload_width {A : List Nat} {c : Bulk.Core} {a : Band.Params}
   rw [Band.Stack.write,Band.Stack.volume,table_bound hb]
   have he (i : Nat) (hi : i≤a.u) : (a.level i).p.z=a.course i := by
     by_cases hi' : i<a.u
-    · rw [Band.Params.level,dif_pos hi']; rfl
+    · rw [Band.Params.level,dite_eq_left hi']; rfl
     rw [show i=a.u by omega,a.last_eq]; rfl
   simp only [Band.Params.stack,Band.Layer.words,Band.Layer.image,split_bound,Nat.lt_succ_iff]
   constructor

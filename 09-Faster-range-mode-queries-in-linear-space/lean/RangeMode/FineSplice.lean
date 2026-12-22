@@ -1,4 +1,8 @@
-import RangeMode.FineHigh
+module
+
+public import RangeMode.FineHigh
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -62,13 +66,13 @@ theorem answer_ok (h : Linked c A.length a) (hz : z≤A.length)
       simp [inner,left,right,Nat.not_le.mpr hn,empty_peak A (Nat.le_refl _)] at hx
       omega
     have hh : a.board.z.F≤inner A a.B l z := Nat.le_trans h.limit hx
-    rw [inner,left,right,if_pos hi,if_pos hi] at hh
+    rw [inner,left,right,ite_eq_left hi,ite_eq_left hi] at hh
     have hj : finalCut a.B z<a.Q :=
       (Nat.div_lt_iff_lt_mul a.bp).mpr (Nat.lt_of_le_of_lt hz h.clock.low)
     have eq : a.board.Q=a.Q := a.eq_q
     have hn : A.length<a.board.Q*a.board.B := by rw [eq,he]; exact h.clock.low
     obtain ⟨ho,ht'⟩ := call_ok hn hi (by rw [eq]; exact hj) hh
-    rw [left,right,if_pos hi,if_pos hi]
+    rw [left,right,ite_eq_left hi,ite_eq_left hi]
     have hb := Nat.le_trans ht' a.time
     rw [h.schedule.core] at hb
     exact ⟨ho,Nat.add_le_add_left hb _⟩

@@ -1,4 +1,8 @@
-import RangeMode.AgPrints
+module
+
+public import RangeMode.AgPrints
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

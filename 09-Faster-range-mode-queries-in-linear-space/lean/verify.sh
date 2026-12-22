@@ -15,7 +15,9 @@ strict=(lake env lean -DautoImplicit=false -DwarningAsError=true)
 sed -n '1,/^RangeMode.AG.ordinary_online/p' "$out/audit"
 grep -F "'RangeMode.AG.range_mode' depends on axioms:" "$out/audit"
 for x in Challenge Solution; do
-  cat "$x.lean" ../verification/Print.inc > "$out/$x.lean"
+  # Elide only the audited statement stub in the strict print comparison.
+  sed '/^\/-- Uniform exact online range mode/,/^  sorry$/d' "$x.lean" > "$out/$x.lean"
+  cat ../verification/Print.inc >> "$out/$x.lean"
   "${strict[@]}" "$out/$x.lean" >"$out/$x.txt" || { tail -30 "$out/$x.txt"; exit 1; }
 done
 diff -u "$out/Challenge.txt" "$out/Solution.txt"

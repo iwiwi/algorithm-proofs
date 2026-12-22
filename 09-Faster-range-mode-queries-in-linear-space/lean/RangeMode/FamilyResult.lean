@@ -1,4 +1,8 @@
-import RangeMode.FamilyRepair
+module
+
+public import RangeMode.FamilyRepair
+
+@[expose] public section
 
 namespace RangeMode.Family
 open Probe Packed Thin Digits Deep
@@ -40,7 +44,7 @@ theorem lookup_spec {p : Sim} {r m i j C : Nat} {X X' : Book} {pick seeds : Vec}
   obtain ⟨hb,hs,ht⟩ := match_ok (stages_safe he) (stages_head _) hx hy hx' hy' hsx hsy hz hv hi hj
   refine ⟨hb,?_,ht⟩
   intro k hk a ha
-  simpa only [lookup,shifted,← Nat.add_mod,right] using hs k hk a ha
+  simpa only [lookup,shifted,← Nat.add_mod,right] using! hs k hk a ha
 
 def recover (p : Sim) (C : Nat) (pick seeds : Vec) (mem : Mem) (i j c m : Nat) (X : Book) (f : Stamp) : Work Vec :=
   let u := lookup p C pick seeds (view mem (pool p C).certSize) i j c m

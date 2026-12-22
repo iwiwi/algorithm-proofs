@@ -1,4 +1,8 @@
-import RangeMode.LinearFields
+module
+
+public import RangeMode.LinearFields
+
+@[expose] public section
 
 /-! Two preprocessing invariants. The stable scatter writes exactly the
 specified end boundaries. One growing histogram generates an entire row
@@ -14,7 +18,7 @@ theorem scatter {A : List Nat} {i : Nat} (hi : i < A.length) :
   unfold cell
   rw [endAt_eq h]
   have hp := step hi (key A i)
-  rw [if_pos rfl] at hp
+  rw [ite_eq_left rfl] at hp
   have h1 := (Threshold.reach_spec (Nat.le_of_lt hi) (x := key A i) (f := ord A i+1))
   have h2 := (Threshold.reach_spec (show i+1 ≤ A.length from hi) (x := key A i) (f := ord A i+1))
   unfold ord at *
@@ -75,7 +79,7 @@ theorem peak_step {A : List Nat} {l r : Nat} (hl : l ≤ r) (hr : r < A.length) 
     peak A l (r+1) = max (peak A l r) (freq A l r (key A r)+1) := by
   have hp := peak_mono A l (show r ≤ r+1 by omega)
   have hx := upper A l (r+1) (key A r)
-  rw [freq_step hl hr,if_pos rfl] at hx
+  rw [freq_step hl hr,ite_eq_left rfl] at hx
   let y := topKey A l (r+1)
   have hu := upper A l r y
   have he : peak A l (r+1) = freq A l r y + if key A r = y then 1 else 0 := freq_step hl hr y

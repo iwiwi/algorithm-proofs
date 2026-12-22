@@ -1,4 +1,8 @@
-import RangeMode.AgGainMarks
+module
+
+public import RangeMode.AgGainMarks
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

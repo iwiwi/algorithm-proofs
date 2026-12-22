@@ -1,4 +1,8 @@
-import RangeMode.MeetKeep
+module
+
+public import RangeMode.MeetKeep
+
+@[expose] public section
 
 namespace RangeMode.Meet
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -25,7 +29,7 @@ theorem one_hash {l r : Items} {p : Shape} {k i : Nat}
     Sweep.union_le u (fun s _ h => Or.inr ((r.exists_iff _).mp h)) hu
   have hz : weight p.seeds (fun _ => false) = 0 := by simp [weight,bit,total_const]
   rw [hz,Nat.zero_add] at hv
-  simp only [bit,he,Bool.false_eq_true,if_false,Nat.mul_zero,Nat.zero_add]
+  simp only [bit,he,Bool.false_eq_true,ite_false,Nat.mul_zero,Nat.zero_add]
   apply Nat.le_trans (Nat.mul_le_mul_left _ (Nat.le_trans hv
     (Nat.mul_le_mul_right _ hr.1)))
   have ht : 2^(2*p.b-(p.bits+2*i))*2^p.bits*2^(2*i)=p.seeds := by

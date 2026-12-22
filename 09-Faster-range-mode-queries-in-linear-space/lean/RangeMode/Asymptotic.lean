@@ -1,4 +1,8 @@
-import RangeMode.Time
+module
+
+public import RangeMode.Time
+
+@[expose] public section
 
 /-! Rational exponents without real-analysis axioms. K is the denominator
 and a the numerator of the space exponent saving. -/

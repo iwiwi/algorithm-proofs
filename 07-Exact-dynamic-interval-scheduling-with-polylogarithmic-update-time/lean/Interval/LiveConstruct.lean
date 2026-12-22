@@ -86,7 +86,7 @@ theorem build_leaf {i : Job τ.T} {is : Pool τ.T}
   have al : Anchors X f p = [(num X i).r] := by rw [Anchors,alone]; rfl
   refine ⟨_,⟨⟨?_,Within.refl _,blank_ok reg.regular (Compact.gap reg).1,
     ?_,?_,⟨Nat.le_refl _,Nat.le_refl _⟩,?_⟩,rfl⟩,build_min ..,.idle (Nat.le_refl _),?_⟩
-  · simpa [al] using first
+  · simpa [al] using! first
   · rw [eq]; exact .job ok
   · rw [alone]; exact .job ok
   · rw [alone]; exact .inr ⟨i,rfl,rfl⟩

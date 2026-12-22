@@ -1,5 +1,9 @@
-import RangeMode.BandBook
-import RangeMode.WideChoose
+module
+
+public import RangeMode.BandBook
+public import RangeMode.WideChoose
+
+@[expose] public section
 
 namespace RangeMode.Band
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

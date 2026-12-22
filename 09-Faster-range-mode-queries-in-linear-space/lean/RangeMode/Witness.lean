@@ -1,4 +1,8 @@
-import RangeMode.BulkBounds
+module
+
+public import RangeMode.BulkBounds
+
+@[expose] public section
 
 /-! One Boolean witness, with one product per group.
 All products use virtual restrictions of the same predicates. -/
@@ -26,6 +30,7 @@ theorem scan_spec {n : Nat} {f : Test} {P : Nat → Prop}
     have ht := h n (by omega)
     have he := ih (fun i hi => h i (by omega))
     rw [scan]
+    dsimp only
     split
     · exact ⟨by omega,ht.mp (by assumption)⟩
     · rename_i hn
@@ -48,6 +53,7 @@ theorem scan_time {f : Test} {t : Nat} (ht : ∀ i, (f i).time ≤ t) (n : Nat) 
   | succ n ih =>
     have := ht n
     rw [scan,Nat.succ_mul]
+    dsimp only
     split <;> simp only [Work.charge] <;> omega
 
 abbrev Gate := Nat → Nat → Bool

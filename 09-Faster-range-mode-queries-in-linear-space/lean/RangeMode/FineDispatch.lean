@@ -1,4 +1,8 @@
-import RangeMode.FineProbe
+module
+
+public import RangeMode.FineProbe
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -33,12 +37,12 @@ theorem region (hb : 0<B) (hl : l<z) :
   have hv := Nat.mod_lt z hb
   have hh := Nat.div_add_mod' l B
   have hx := Nat.div_add_mod' z B
-  simp only [left,right,firstCut,finalCut]
-  split
-  · rename_i h
+  unfold left right firstCut finalCut
+  by_cases hc : l/B+1 ≤ z/B <;> simp only [hc, ite_true, ite_false]
+  · have h := hc
     have := Nat.mul_le_mul_right B h
     rw [Nat.succ_mul] at this ⊢; omega
-  · rename_i h
+  · have h := hc
     have := Nat.mul_le_mul_right B (show z/B≤l/B by omega)
     omega
 
@@ -84,8 +88,8 @@ theorem dispatch_spec (h : Shape A.length B Q) (hm : Book A B Q m)
     have k := ka.chain ku
     have hyes : LEtest (cap A.length) v m (R 8) (R 9) :=
       ⟨trivial,trivial,by change v 8≤v 9; omega⟩
-    have hh : left B l z=i*B := if_pos hle
-    have hg : right B l z=j*B := if_pos hle
+    have hh : left B l z=i*B := ite_eq_left hle
+    have hg : right B l z=j*B := ite_eq_left hle
     refine ⟨u,⟨(k.eq 0).trans e0,(k.eq 1).trans e1,(k.eq 2).trans e2,(k.eq 6).trans h6,
       by rw [ku.eq 10,hh]; simp [a,put],by rw [ku.eq 11,hg]; simp [a,put],
       by rwa [inner,hh,hg],by rwa [hh,hg]⟩,
@@ -97,8 +101,8 @@ theorem dispatch_spec (h : Shape A.length B Q) (hm : Book A B Q m)
     refine .seq (assign (z:=l) ?_) (.seq (assign (z:=l) ?_)
       (.seq (assign (z:=0) ?_) (assign ?_)))
     all_goals unfold cap; msimp <;> omega
-  have hh : left B l z=l := if_neg hle
-  have hg : right B l z=l := if_neg hle
+  have hh : left B l z=l := ite_eq_right hle
+  have hg : right B l z=l := ite_eq_right hle
   refine ⟨a,⟨e0,e1,e2,h6,?_,?_,?_,?_⟩,(ee.seq (ev.seq (takeNo hno he))).le (by omega)⟩
   all_goals simp [a,put,inner,hh,hg,empty_peak A (Nat.le_refl _)]
 

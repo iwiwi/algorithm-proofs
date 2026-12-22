@@ -1,5 +1,9 @@
-import RangeMode.RunProducts
-import RangeMode.Magnitude
+module
+
+public import RangeMode.RunProducts
+public import RangeMode.Magnitude
+
+@[expose] public section
 
 namespace RangeMode.Run.Roots
 open Probe

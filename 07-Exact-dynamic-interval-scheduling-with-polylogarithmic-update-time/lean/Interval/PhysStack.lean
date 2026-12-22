@@ -12,25 +12,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-structure LayerRef (τ : Domain) where
-  rank : Nat
-  patch : Region τ
-  next : Ptr τ
-
-def peekF (h : Heap τ) : Ptr τ → Option (LayerRef τ)
-  | .addr i => match h[i]? with
-    | some ⟨.frame k,s⟩ => some ⟨k,⟨⟨s.a,s.b⟩,s.c,s.d,s.e⟩,s.f⟩
-    | _ => none
-  | _ => none
-
-def current (h : Heap τ) (p : Ptr τ) : Base τ :=
-  match peekF h p with
-  | none => .empty _
-  | some b => b.patch.main
-
-def save (h : Heap τ) (r : Nat) (q : Region τ) (p : Ptr τ) :=
-  push h (.frame r) {a:=q.main.tree,b:=q.main.starts,c:=q.mask,d:=q.ends,e:=q.bag,f:=p}
-
 variable {B n i : Nat} {h : Heap τ} {p : Ptr τ} {f : Frame τ} {s : Frames τ}
   {u : Region τ} {t : Tree τ} {b : Book τ}
 

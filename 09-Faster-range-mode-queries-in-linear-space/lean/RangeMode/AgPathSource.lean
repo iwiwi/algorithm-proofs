@@ -1,4 +1,8 @@
-import RangeMode.AgTrack
+module
+
+public import RangeMode.AgTrack
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -15,9 +19,9 @@ theorem Track.endpoint (h : Track e a z) (p : Dataset e a A) (hu : Know e u) :
     have hs := (hu.cut _).add (h.B.cut _) (pp.broad (fun i => by
       have := i.property; have := link_small (p.link i.val); have := h.BN i.val; omega))
     apply ((h.q.cut _).min ((hs.sub pp.room.one).div (h.B.cut _))).congr
-    intro i; rw [blockEnd,if_pos i.property]
+    intro i; rw [blockEnd,ite_eq_left i.property]
   apply (h.q.cut _).congr
-  intro i; rw [blockEnd,if_neg (Nat.not_le_of_lt i.property)]
+  intro i; rw [blockEnd,ite_eq_right (Nat.not_le_of_lt i.property)]
 
 theorem Track.coord (h : Track e a z) (p : Dataset e a A)
     (hk : ∀ i, k i<(z i).F)

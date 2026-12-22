@@ -1,4 +1,8 @@
-import RangeMode.AgTint
+module
+
+public import RangeMode.AgTint
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

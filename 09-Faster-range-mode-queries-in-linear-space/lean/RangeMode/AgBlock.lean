@@ -1,4 +1,8 @@
-import RangeMode.AgTrace
+module
+
+public import RangeMode.AgTrace
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

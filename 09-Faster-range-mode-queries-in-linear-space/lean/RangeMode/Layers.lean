@@ -1,4 +1,8 @@
-import RangeMode.Arms
+module
+
+public import RangeMode.Arms
+
+@[expose] public section
 
 /-! Realizing a nondecreasing family of histograms as nested prefixes. -/
 namespace RangeMode.Patch
@@ -22,7 +26,7 @@ theorem emit_count (F : Counts) (K z : Nat) : (emit F K).count z = if z < K then
     rw [emit,List.count_append,ih,List.count_replicate]
     by_cases he : k = z
     · subst k; simp
-    · simp only [beq_iff_eq,if_neg he,Nat.add_zero]
+    · simp only [beq_iff_eq,ite_eq_right he,Nat.add_zero]
       split <;> split <;> omega
 
 def layers (K : Nat) (F : Nat → Counts) : Nat → List Nat
@@ -122,7 +126,7 @@ theorem count_piece (E : List Nat) (i j z : Nat) :
 theorem winner (E : List Nat) (q pad : Nat) {i j z : Nat} (h : i < q) (g : j < q)
     (hz : Exact (hard E q pad) (lo E q i) (hi E q j) z) : z = target E i j := by
   have hb := hz.2.2.2 (target E i j)
-  rw [slice_hard E q pad h g,count_piece,count_piece,if_pos (target_lt E i j)] at hb
+  rw [slice_hard E q pad h g,count_piece,count_piece,ite_eq_left (target_lt E i j)] at hb
   split at hb
   · rename_i hs
     exact (score_best E i j z hs).2 (by omega)

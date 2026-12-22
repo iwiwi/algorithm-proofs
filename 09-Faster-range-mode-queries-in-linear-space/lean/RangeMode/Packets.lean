@@ -1,5 +1,9 @@
-import RangeMode.MaskCost
-import RangeMode.TensorWork
+module
+
+public import RangeMode.MaskCost
+public import RangeMode.TensorWork
+
+@[expose] public section
 
 /-! A dense read-only image of additional words. Original coordinates
 may be supplied by a virtual array with an explicit access charge. -/
@@ -17,7 +21,7 @@ def write (b : Base) (s : Nat) (x : VectorI) (cs : List Bool) : Mem :=
 
 theorem write_agrees (b : Base) (s : Nat) (x : VectorI) (cs : List Bool) :
     Agrees (dst (b.storage true cs)) (b.write s x cs) (b.extended s x cs) :=
-  fun _ hj => if_pos hj
+  fun _ hj => ite_eq_left hj
 
 def image (b : Base) (s w : Nat) (x : VectorI) : List (List Bool) → Mem
   | [] => fun _ => 0
@@ -58,10 +62,10 @@ theorem request_eq {b : Base} {g s : Nat} {us : List Nat} {cs : List Bool}
       rw [b.storage_raw_dst,b.raw_is_input,e]
       exact hr
     | true =>
-      simp only [if_true]
+      simp only [ite_true]
       intro i hi
       rw [hm i (Nat.lt_of_lt_of_le hi (fits_stride p he e)),b.write_agrees _ _ _ i hi,
-        extended,if_pos he]
+        extended,ite_eq_left he]
   have ht := readAndRun_eq hs em a
   rw [(b.stage_lists e _).2,(b.term_dims e).2] at ht
   exact ht

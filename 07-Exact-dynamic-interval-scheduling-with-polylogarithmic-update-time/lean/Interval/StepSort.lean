@@ -41,7 +41,7 @@ theorem weave_ok (xs ys : Jobs τ) :
         rw [List.length_cons] at len
         refine ⟨by arith_step,?_⟩
         enter_step
-        simp only [dispatch,op_weave,left,if_true]
+        simp only [dispatch,op_weave,left,ite_true]
         refine invoke go ?_ (by arith_step) (by arith_step)
         rw [resume,k_cons]
         stop_step
@@ -50,7 +50,7 @@ theorem weave_ok (xs ys : Jobs τ) :
         rw [List.length_cons] at len
         refine ⟨by arith_step,?_⟩
         enter_step
-        simp only [dispatch,op_weave,if_neg right]
+        simp only [dispatch,op_weave,ite_eq_right right]
         refine invoke go ?_ (by arith_step) (by arith_step)
         rw [resume,k_cons]
         stop_step

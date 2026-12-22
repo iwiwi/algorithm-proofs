@@ -1,4 +1,8 @@
-import RangeMode.Striping
+module
+
+public import RangeMode.Striping
+
+@[expose] public section
 
 /-! One compressed factor index. Output chunks are concatenated in
 lane order. Query time pays for *every* chunk. -/

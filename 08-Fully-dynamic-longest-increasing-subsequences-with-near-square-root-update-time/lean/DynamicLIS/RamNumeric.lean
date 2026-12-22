@@ -21,17 +21,8 @@ variable [LT K] [DecidableLT K] {cpu : CPU K}
 
 variable {P : List Code} {u' v' : Code}
 
-structure Processor (K : Type) where
-  mem : Buffer K
-  stack : List (Return K)
-  ctrl : Register K
-
 def CPU.numeric (P : List Code) (s : CPU K) : Processor K :=
   ⟨s.mem,s.stack.map (place P),number P s.ctrl⟩
-
-def Processor.valid (W n : Nat) (s : Processor K) :=
-  Clean W s.mem.view ∧ s.ctrl.bounded W s.mem.used n ∧
-    ∀ r∈s.stack,r.bounded W s.mem.used n
 
 def Processor.space (s : Processor K) := 2*s.mem.used+5*s.stack.length+6
 
@@ -45,21 +36,6 @@ theorem CPU.numeric_valid (h : Machine.Valid W P cpu.view) :
 theorem CPU.numeric_space (s : CPU K) (P : List Code) :
     (s.numeric P).space=s.view.space := by
   simp [numeric,Processor.space,view,State.space,Buffer.view]
-
-def Processor.step (rom : Array Instruction) : Processor K → Processor K
-  | ⟨B,l,.run s pc x⟩ =>
-    match rom[pc]?.getD .again with
-    | .op o => ⟨B,l,.ret (o.register B.view x)⟩
-    | .seq a b => ⟨B,.next s b::l,.run s a x⟩
-    | .pair a b => ⟨B,.right s b x::l,.run s a x⟩
-    | .branch a b c => ⟨B,.branch s b c x::l,.run s a x⟩
-    | .fix a => ⟨B,l,.run a a x⟩
-    | .again => ⟨B,l,.run s s x⟩
-  | ⟨B,.next s a::l,.ret x⟩ => ⟨B,l,.run s a x⟩
-  | ⟨B,.right s a y::l,.ret x⟩ => ⟨B,.collect x::l,.run s a y⟩
-  | ⟨B,.collect y::l,.ret x⟩ => ⟨B.push y x,l,.ret (.ptr B.used)⟩
-  | ⟨B,.branch s a b y::l,.ret x⟩ => ⟨B,l,.run s (if x.truth then a else b) y⟩
-  | ⟨B,[],.ret x⟩ => ⟨B,[],.ret x⟩
 
 theorem CPU.numeric_step (h : Machine.Valid W P cpu.view) :
     (cpu.numeric P).step (assemble P) = cpu.step.numeric P := by

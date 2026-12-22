@@ -16,13 +16,6 @@ set_option Elab.async false
 
 namespace Storage
 
-def prior : Action τ → Banks τ
-  | .start _ => ⟨[],[]⟩
-  | .edit s _ => ⟨[],s.mem⟩
-
-def entry (w : Params) (a : Action τ) : Config τ .finished :=
-  .live (.go (a.req w)) .empty
-
 theorem prior_count (a : Action τ) : (prior a).count = a.old := by
   cases a <;> simp [Banks.count,prior,Action.old]
 

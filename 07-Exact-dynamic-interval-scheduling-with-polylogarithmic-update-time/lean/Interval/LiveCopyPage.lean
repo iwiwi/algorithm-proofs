@@ -9,11 +9,6 @@ open Direct
 open Direct.Rope Retention
 variable {τ : Domain}
 
-
-def say : Tag τ → Action τ
-  | none => .clear
-  | some v => .paint v
-
 def send (a : Point τ) : Rope τ → Commands τ → Batch τ
   | .run v, tail => ⟨(a,say v)::tail,1,1⟩
   | .node _ _ _ k l r, tail =>

@@ -1,4 +1,8 @@
-import RangeMode.TwinBank
+module
+
+public import RangeMode.TwinBank
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

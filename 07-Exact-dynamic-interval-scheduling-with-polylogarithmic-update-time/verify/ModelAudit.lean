@@ -2,10 +2,7 @@ module
 
 import Lean
 -- Inspect the bodies of generated equality proofs and proof projections.
-import all Interval.Endpoint
-import all Interval.Markers
-import all Interval.Target
-import all Interval.OnlineInput
+import all Interval.Model
 import Interval.FormatTheorem
 
 /- A read-only source audit. Traverse executable local definitions.
@@ -36,6 +33,7 @@ def walk (env : Environment) : Nat → NameSet → List Name → IO Unit
 
 run_cmd do
   let roots := [
+    `Interval.Live.Engine.dispatch, `Interval.Live.Engine.resume,
     `Interval.Live.Engine.program, `Interval.Live.Engine.next,
     `Interval.Live.Engine.Device.logStep, `Interval.Live.Engine.Device.boot,
     `Interval.Live.Engine.Device.score, `Interval.Live.Engine.Online.ticket,

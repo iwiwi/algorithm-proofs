@@ -1,4 +1,8 @@
-import RangeMode.BandPaths
+module
+
+public import RangeMode.BandPaths
+
+@[expose] public section
 
 namespace RangeMode.Band
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep
@@ -27,7 +31,7 @@ theorem layers (a : Params) (A : List Nat) {i : Nat} (hi : i ≤ a.u) :
     (a.level i).words A*2^i ≤ 700*a.W := by
   rcases Nat.eq_or_lt_of_le hi with h|h
   · subst i; rw [a.last_eq]; have := a.last_space A; omega
-  rw [level,dif_pos h]; exact a.strip_space A h
+  rw [level,dite_eq_left h]; exact a.strip_space A h
 
 theorem geometric {n W : Nat} {f : Nat → Nat} (h : ∀ i < n, f i*2^i ≤ W) :
     total n f ≤ 2*W := by

@@ -1,4 +1,8 @@
-import RangeMode.AgDraft
+module
+
+public import RangeMode.AgDraft
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -12,7 +16,7 @@ variable {I J : Type} {e : Env I} {g : Env J} {f : J → I}
 theorem GameLog.earlier (l : GameLog e p (fun i => (p i).rounds)) (h : GameBoard e a p)
     (hk : Know e k) (hi : ∀ i, k i<(p i).rounds) :
     Know e (fun i => (p i).game.seed (k i)) :=
-  (l.prev h hk hi).congr (fun i => if_pos (hi i))
+  (l.prev h hk hi).congr (fun i => ite_eq_left (hi i))
 
 theorem GameLog.throughLast (l : GameLog e p (fun i => (p i).rounds))
     (h : GameBoard e a p) (last : Know e (fun i => (p i).game.seed (p i).rounds))

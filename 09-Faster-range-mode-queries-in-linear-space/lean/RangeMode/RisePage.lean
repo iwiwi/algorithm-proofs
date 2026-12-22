@@ -1,4 +1,8 @@
-import RangeMode.RiseStream
+module
+
+public import RangeMode.RiseStream
+
+@[expose] public section
 
 namespace RangeMode.Rise
 open Probe Packed Thin Digits Deep

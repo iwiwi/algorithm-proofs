@@ -1,4 +1,8 @@
-import RangeMode.Schedule
+module
+
+public import RangeMode.Schedule
+
+@[expose] public section
 
 /-! Space in words, including stored keys, dense prefix tables,
 threshold witnesses, padded exception directories, terminal factors,

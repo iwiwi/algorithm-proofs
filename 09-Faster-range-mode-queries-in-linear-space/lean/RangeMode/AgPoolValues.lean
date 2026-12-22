@@ -1,4 +1,8 @@
-import RangeMode.AgPicks
+module
+
+public import RangeMode.AgPicks
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

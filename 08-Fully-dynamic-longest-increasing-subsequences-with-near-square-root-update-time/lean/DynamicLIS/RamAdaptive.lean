@@ -27,14 +27,6 @@ variable {v v' v'' : Device K}
 
 variable {C h : Nat}
 
-/-- The next operation may use the full post-state and the observed
-running time. The continuation may retain arbitrary earlier history.
-The environment can stop early, including at capacity zero. -/
-inductive Policy (K : Type) (n : Nat) : List K → Nat → Type where
-  | stop {w : List K} {h : Nat} : Policy K n w h
-  | send {w : List K} {h : Nat} (ed : Edit K) (ok : ed.legal n w)
-      (more : Nat → Storage K → Policy K n (ed.apply w) h) : Policy K n w (h+1)
-
 /-- Observe the actual first stopping time without any correctness
 or space premise on the run. -/
 def Observed (v : Device K) (t : Nat) (E : Storage K) :=

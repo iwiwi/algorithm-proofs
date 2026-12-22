@@ -1,5 +1,9 @@
-import RangeMode.AgPathSource
-import RangeMode.AgSelectBuild
+module
+
+public import RangeMode.AgPathSource
+public import RangeMode.AgSelectBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

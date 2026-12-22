@@ -1,4 +1,8 @@
-import RangeMode.AgAtoms
+module
+
+public import RangeMode.AgAtoms
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

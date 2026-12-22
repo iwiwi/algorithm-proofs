@@ -11,12 +11,6 @@ variable {τ : Domain}
 
 namespace Eval
 
-/-- Only an output and the counter used by the allocation trigger
-need travel up the actual recursion. -/
-structure Packet (α : Type) where
-  out : α
-  heap : Nat
-
 def partition (x : Token τ) : Pool τ.T → Proc (Pool τ.T × Pool τ.T)
   | [] => .pure ([],[])
   | i::is =>

@@ -1,4 +1,8 @@
-import RangeMode.AgPoolValues
+module
+
+public import RangeMode.AgPoolValues
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

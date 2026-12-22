@@ -73,7 +73,7 @@ def check(long):
             cells = sorted((handles[k], x, y) for k, (x, y) in live.items())
             lines.append(" ".join(map(str, line)))
             oracle.append((n, m, t, returned, optimum, top, free[::-1], cells))
-    run = subprocess.run(["lake", "env", "lean", "-Dexperimental.module=true", "--trust=0", "-j2", "-M4096",
+    run = subprocess.run(["lake", "env", "lean", "--trust=0", "-j2", "-M4096",
                           "-DwarningAsError=true", "--run", "../verify/OnlineCheck.lean"],
                          cwd=ROOT, text=True, input="\n".join(lines)+"\n",
                          capture_output=True)

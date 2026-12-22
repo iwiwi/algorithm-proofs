@@ -1,4 +1,8 @@
-import RangeMode.AgPackets
+module
+
+public import RangeMode.AgPackets
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Packet

@@ -1,4 +1,8 @@
-import RangeMode.PackedSignals
+module
+
+public import RangeMode.PackedSignals
+
+@[expose] public section
 
 /-! A single, input-independent table with all possible packets.
 One record stores a count followed by the selected lane indices. -/
@@ -19,7 +23,7 @@ theorem decode_hit {z : Plan} (P : Prefixes) (u i j b : Nat) {l : Nat} (hl : l <
     z.decode (z.signals P u i j b) l = z.keep P (z.sample P u) (pair z.t b l) i j := by
   have he : ∀ v < 4, z.signals P u i j b (v+6) = z.inputs P u j b v := by
     intro v hv
-    simp only [signals,bundle,if_neg (by omega : ¬v+6 < 6),if_pos (by omega : v+6 < 12),
+    simp only [signals,bundle,ite_eq_right (by omega : ¬v+6 < 6),ite_eq_left (by omega : v+6 < 12),
       Nat.add_sub_cancel]
   have e2 : z.signals P u i j b 2 = z.inputs P u i b 2 := rfl
   have e4 : z.signals P u i j b 4 = z.inputs P u i b 4 := rfl

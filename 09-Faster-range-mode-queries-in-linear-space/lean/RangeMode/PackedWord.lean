@@ -1,4 +1,8 @@
-import RangeMode.PackedOverflow
+module
+
+public import RangeMode.PackedOverflow
+
+@[expose] public section
 
 /-! A fixed radix per lane. Both levels of packing use powers of two,
 so one dynamic lane is extracted by a shift and a mask. -/

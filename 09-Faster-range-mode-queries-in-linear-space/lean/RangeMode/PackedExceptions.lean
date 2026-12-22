@@ -1,4 +1,8 @@
-import RangeMode.PackedScan
+module
+
+public import RangeMode.PackedScan
+
+@[expose] public section
 
 namespace RangeMode.Packed.Plan
 open Thin Digits Probe Directory

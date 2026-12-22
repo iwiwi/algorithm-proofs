@@ -1,4 +1,8 @@
-import RangeMode.AgPatternIndex
+module
+
+public import RangeMode.AgPatternIndex
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -42,7 +46,7 @@ theorem IndexedGrid.desk (h : IndexedGrid e a A z) :
   apply Prints.grid (m:=fun _ => 4*3) (h.G.pull hf) (fun _ => by dsimp; decide) (fun _ => edge_pos _ _)
   intro K l u y hu hy hl
   apply Prints.grid (m:=fun _ => 3) ((h.lit 4 (by decide)).pull (hf.trans hu))
-    (fun _ => by dsimp; decide) (fun _ => edge_pos _ _)
+    (fun _ => by decide) (fun _ => edge_pos _ _)
   intro L p w j hw hj _
   have hh := hu.trans hw
   exact (h.pull (hf.trans hh)).ticket (hx.pull hh) (fun _ => hi _)

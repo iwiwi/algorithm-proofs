@@ -1,4 +1,8 @@
-import RangeMode.AgStoreAxes
+module
+
+public import RangeMode.AgStoreAxes
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -69,7 +73,7 @@ theorem Mask.write (h : Mask e b u k s j)
   have ht := hp.mono (fun i => Nat.le_of_eq (maskWork_eq b (mask_length (h.lt (f i)))))
   apply ht.usingTable (b:=fun _ => 0)
     (fun i => by rw [mask_src b (h.lt (f i))]; omega)
-    (fun i => by dsimp only; rw [mask_src b (h.lt (f i))]; omega)
+    (fun i => by rw [mask_src b (h.lt (f i))]; omega)
     (fun i => by rw [mask_src b (h.lt (f i))]; exact mask_raw ..)
     (fun _ => Nat.le_trans (Nat.div_le_self ..) (mask_raw ..))
   intro K d m hm hc

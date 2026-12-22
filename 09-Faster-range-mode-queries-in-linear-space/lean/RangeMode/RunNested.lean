@@ -1,4 +1,8 @@
-import RangeMode.RunVolume
+module
+
+public import RangeMode.RunVolume
+
+@[expose] public section
 
 namespace RangeMode.Run
 

@@ -1,4 +1,8 @@
-import RangeMode.AgSiftInitial
+module
+
+public import RangeMode.AgSiftInitial
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -22,12 +26,12 @@ theorem Ends.assembled {n : Nat} {w : Tape} {f : Nat → Mem}
     (h : ∀ i<n, Ends (w i) (f i)) :
     Ends (storage n w) (Ladder.assemble n w f) := by
   intro i hi; unfold storage at hi
-  rw [Ladder.assemble,Thin.append,if_neg (by omega)]
+  rw [Ladder.assemble,Thin.append,ite_eq_right (by omega)]
   cases n with
   | zero => rfl
   | succ n =>
     rw [total] at hi
-    rw [Ladder.concat,Thin.append,if_neg (by omega)]
+    rw [Ladder.concat,Thin.append,ite_eq_right (by omega)]
     exact h n (by omega) _ (by omega)
 
 theorem stream_end (n : Nat) (v : Sift.Stream) :

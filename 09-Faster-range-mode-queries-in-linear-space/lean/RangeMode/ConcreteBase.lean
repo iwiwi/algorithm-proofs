@@ -1,4 +1,8 @@
-import RangeMode.ConcreteStage
+module
+
+public import RangeMode.ConcreteStage
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

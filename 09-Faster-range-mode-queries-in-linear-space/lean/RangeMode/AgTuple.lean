@@ -1,4 +1,8 @@
-import RangeMode.AgRepeat
+module
+
+public import RangeMode.AgRepeat
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -43,7 +47,7 @@ theorem Env.more_refines (e : Env I) (n : Nat) (v : I → Tape) :
   refine ⟨?_,hr.mem⟩
   intro j hj
   rw [hr.regs j (Nat.lt_of_lt_of_le hj (Nat.le_add_right ..))]
-  exact if_pos hj
+  exact ite_eq_left hj
 
 theorem Know.more {x : I → Nat} (h : Know e x) (n : Nat) (v : I → Tape) :
     Know (e.more n v) x := h.pull (e.more_refines n v)

@@ -1,4 +1,8 @@
-import RangeMode.DenseFields
+module
+
+public import RangeMode.DenseFields
+
+@[expose] public section
 
 namespace RangeMode.Dense
 open Probe Packed Thin Digits Deep Fringe Ladder

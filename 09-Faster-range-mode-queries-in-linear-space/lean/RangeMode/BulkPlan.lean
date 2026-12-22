@@ -1,4 +1,8 @@
-import RangeMode.Bulk
+module
+
+public import RangeMode.Bulk
+
+@[expose] public section
 
 /-! Explicit integral dimensions. G and the tile dimensions are
 constants. Powers in the packet length can be enormous, so the proofs
@@ -107,9 +111,9 @@ theorem side_lanes {c : Core} {T : Tile} {i J B : Nat} (hx : T.R = 2^i)
   have he := Nat.le_trans (enough hi J) hb
   have hw : (c.side T i J B hx hd).width = 2^(c.beta i*c.M*c.K J) := by
     change (((T.grouped c.h).base (2^c.beta i) _).Z)^c.K J = _
-    rw [Tile.base_Z]
-    change ((2^c.beta i)^(T.M^c.h))^_ = _
-    rw [hm,← Nat.pow_mul,← Nat.pow_mul,← Nat.mul_assoc]; rfl
+    exact (congrArg (· ^ c.K J) (Tile.base_Z (T.grouped c.h) (r := 2^c.beta i) (Nat.pow_pos (by decide)))).trans (by
+      change ((2^c.beta i)^(T.M^c.h))^_ = _
+      rw [hm,← Nat.pow_mul,← Nat.pow_mul,← Nat.mul_assoc]; rfl)
   rw [Index.lanes,hw]
   change 2^(B-c.depth J-c.beta i*c.M*c.K J) * _ = _
   rw [← Nat.pow_add,Nat.sub_add_cancel (by omega)]

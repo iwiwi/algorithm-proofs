@@ -1,6 +1,6 @@
 module
 
-public import Std
+public import Interval.Model
 
 @[expose] public section
 
@@ -10,15 +10,6 @@ machines specialize it to natural numbers and start from zero. Jobs
 can have identical endpoints, and handles can be reused after deletion.
 -/
 namespace Interval
-
-structure Job (α : Type := Nat) [LT α] where
-  key : Nat
-  l : α
-  r : α
-  pos : l < r
-deriving DecidableEq, Repr
-
-abbrev Pool (α : Type := Nat) [LT α] := List (Job α)
 
 /-- A feasible list in execution order, with release threshold t. -/
 def Fits (t : Nat) : List Job → Prop
@@ -59,11 +50,6 @@ theorem Fits.no_reuse {xs : List Job} {a : Nat} (h : Fits a xs) : xs.Nodup := by
   | nil => exact .nil
   | cons i js ih =>
     exact List.nodup_cons.mpr ⟨fun hin => Nat.not_le_of_gt i.pos (h.2.lower i hin), ih h.2⟩
-
-inductive Edit (α : Type := Nat) [LT α] where
-  | put (i : Job α)
-  | del (key : Nat)
-deriving DecidableEq, Repr
 
 variable {α : Type} [LT α]
 

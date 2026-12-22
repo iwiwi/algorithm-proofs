@@ -15,44 +15,9 @@ variable {K : Type} {x y z : Value K} {a c : Code}
 
 variable {B B' : Buffer K}
 
-structure Bank (K : Type) where
-  mem : Buffer K
-  root : Ref K
-
-structure Storage (K : Type) where
-  live : Bank K
-  shadow : Bank K
-
-def Bank.view (R : Bank K) : Region K := ⟨R.mem.view,R.root⟩
-
-def Storage.view (D : Storage K) : Store K := ⟨D.live.view,D.shadow.view⟩
-def Storage.report (D : Storage K) := D.view.report
-
-structure Blank (K : Type) where
-  mem : Buffer K
-  empty : mem.view=Region.fresh.heap
-
-def Blank.allocate (cap : Nat) : Blank K := ⟨.zero cap,Buffer.view_zero _⟩
-def Blank.bank (Q : Blank K) : Bank K := ⟨Q.mem,.num 0⟩
-
 theorem Blank.view (Q : Blank K) : Q.bank.view=Region.fresh := by
   simp only [bank,Bank.view,Q.empty]
   rfl
-
-def Bank.discard (R : Bank K) : Bank K := ⟨R.mem.reset,.num 0⟩
-def Bank.cons (R : Bank K) (r : Ref K) : Bank K :=
-  ⟨R.mem.push r R.root,.ptr R.mem.used⟩
-
-def Bank.fst (R : Bank K) : Bank K := ⟨R.mem,R.view.read.1⟩
-def Bank.snd (R : Bank K) : Bank K := ⟨R.mem,R.view.read.2⟩
-
-def Bank.withEdit (R : Bank K) (ed : Edit K) :=
-  let sub : Bank K := ⟨R.mem,.ofBool (isSub ed)⟩
-  let E := (sub.cons (.num (rankOf ed))).cons (atom (valueOf ed))
-  Bank.cons ⟨E.mem,R.root⟩ E.root
-
-def Bank.withPacket (R : Bank K) (flag cap words : Ref K) : Bank K :=
-  ((Bank.cons ⟨R.mem,words⟩ cap).cons flag).cons R.root
 
 theorem Bank.view_discard (R : Bank K) : R.discard.view=R.view.discard := rfl
 theorem Bank.view_cons (R : Bank K) (r : Ref K) : (R.cons r).view=R.view.cons r := by

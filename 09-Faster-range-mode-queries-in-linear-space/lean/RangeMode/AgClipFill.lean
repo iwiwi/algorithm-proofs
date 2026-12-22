@@ -1,4 +1,8 @@
-import RangeMode.AgClipMap
+module
+
+public import RangeMode.AgClipMap
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

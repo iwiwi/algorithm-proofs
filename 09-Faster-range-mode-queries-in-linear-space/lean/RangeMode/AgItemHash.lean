@@ -1,4 +1,8 @@
-import RangeMode.AgLocalShape
+module
+
+public import RangeMode.AgLocalShape
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

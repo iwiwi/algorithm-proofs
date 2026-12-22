@@ -50,8 +50,6 @@ theorem Layout.budget (l : Layout w.w r s) :
     have := (ih tail).2 nil
     exact ⟨by omega,fun _ => by omega⟩
 
-def stackCap (w : Params) := 14000000000000*w.n
-
 theorem Layout.grants_le (l : Layout w.w r s) (tight : Narrow w) : grants w s ≤ stackCap w := by
   have lim : 2*2^(w.w+1) ≤ 8*w.n := by rw [Nat.pow_succ]; unfold Narrow at tight; omega
   have := Retention.allowance_mono (8*w.n) lim

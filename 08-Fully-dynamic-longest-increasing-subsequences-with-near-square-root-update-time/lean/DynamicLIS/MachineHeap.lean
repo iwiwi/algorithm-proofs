@@ -10,25 +10,10 @@ region is arbitrary and need not be initialized. -/
 set_option autoImplicit false
 namespace DynamicLIS.Machine
 
-inductive Ref (K : Type) where
-  | num : Int → Ref K
-  | key : K → Ref K
-  | ptr : Nat → Ref K
-
 variable {K : Type}
-
-structure Heap (K : Type) where
-  used : Nat
-  read : Nat → Ref K × Ref K
 
 def Heap.push (h : Heap K) (p q : Ref K) : Heap K :=
   ⟨h.used+1,fun i => if i=h.used then (p,q) else h.read i⟩
-
-def Ref.truth : Ref K → Bool
-  | .num x => decide (x≠0)
-  | _ => true
-
-def Ref.ofBool (b : Bool) : Ref K := .num (if b then 1 else 0)
 
 def Keeps (h h' : Heap K) := h.used≤h'.used ∧ ∀ i,i<h.used → h'.read i=h.read i
 
@@ -86,29 +71,6 @@ theorem At.bounded {W : Nat} (ha : At h p a) (hw : Fits W a) :
   | pair hi => exact hi
 
 variable [LT K] [DecidableLT K]
-
-def Op.regPair (op : Op) (x y : Ref K) : Ref K :=
-  match op,x,y with
-  | .left,a,_ => a
-  | .right,_,b => b
-  | .isPair,_,_ => .num 1
-  | .add,.num a,.num b => .num (a+b)
-  | .sub,.num a,.num b => .num (a-b)
-  | .mul,.num a,.num b => .num (a*b)
-  | .le,.num a,.num b => .ofBool (decide (a≤b))
-  | .lt,.num a,.num b => .ofBool (decide (a<b))
-  | .eq,.num a,.num b => .ofBool (decide (a=b))
-  | .lessKey,.key a,.key b => .ofBool (decide (a<b))
-  | _,_,_ => .num 0
-
-def Op.register (op : Op) (h : Heap K) (p : Ref K) : Ref K :=
-  match op,p with
-  | .copy,x => x
-  | .one,_ => .num 1
-  | .isKey,.key _ => .num 1
-  | .half,.num x => .num (x/2)
-  | o,.ptr i => o.regPair (h.read i).1 (h.read i).2
-  | _,_ => .num 0
 
 omit [LT K] [DecidableLT K] in
 theorem reg_bool (h : Heap K) (v : Bool) : At h (.ofBool v) (.ofBool v) := .num _

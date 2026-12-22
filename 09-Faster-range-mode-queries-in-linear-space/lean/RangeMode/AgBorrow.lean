@@ -1,4 +1,8 @@
-import RangeMode.AgCheckMode
+module
+
+public import RangeMode.AgCheckMode
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

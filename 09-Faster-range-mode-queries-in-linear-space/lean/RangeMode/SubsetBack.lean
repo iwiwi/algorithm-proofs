@@ -1,4 +1,8 @@
-import RangeMode.SubsetLane
+module
+
+public import RangeMode.SubsetLane
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep
@@ -28,15 +32,15 @@ theorem place_back {p : Shape} {S : Mask} {k : Nat} (h : p.laneID S k < p.U) :
   have hh : p.U ≤ p.pad := p.room
   split at h
   · rename_i hx
-    rw [if_pos hx]
+    rw [ite_eq_left hx]
     unfold join at h ⊢
     split at h
     · rename_i hg
-      rw [if_pos hg]
+      rw [ite_eq_left hg]
       exact item_at hx hg.1 hg.2
     · omega
   · unfold join at h
-    simp only [Nat.lt_irrefl,and_false,if_false] at h; omega
+    simp only [Nat.lt_irrefl,and_false,ite_false] at h; omega
 
 def back (p : Shape) (S : Mask) (x : Nat) :=
   if x < p.U then (if S x then p.place S x else p.D)
@@ -49,10 +53,10 @@ theorem back_key {p : Shape} {S : Mask} {k : Nat} (hk : k < p.D) :
   have hu : p.U ≤ p.pad := p.room
   by_cases h : p.laneID S k < p.U
   · obtain ⟨hs,he⟩ := place_back h
-    have hx : p.key S k = p.laneID S k := if_pos h
-    rw [hx,back,if_pos h,if_pos hs,he]
-  · have hx : p.key S k = p.pad+k := if_neg h
-    rw [hx,back,if_neg (by omega),Nat.add_sub_cancel_left,if_pos ⟨by omega,hk⟩,if_pos hx]
+    have hx : p.key S k = p.laneID S k := ite_eq_left h
+    rw [hx,back,ite_eq_left h,ite_eq_left hs,he]
+  · have hx : p.key S k = p.pad+k := ite_eq_right h
+    rw [hx,back,ite_eq_right (by omega),Nat.add_sub_cancel_left,ite_eq_left ⟨by omega,hk⟩,ite_eq_left hx]
 
 theorem key_back {p : Shape} {S : Mask} {x : Nat} (h : p.Fits S) (hx : p.back S x < p.D) :
     p.key S (p.back S x) = x := by
@@ -62,14 +66,14 @@ theorem key_back {p : Shape} {S : Mask} {x : Nat} (h : p.Fits S) (hx : p.back S 
     split at hx
     · rename_i hs
       have hu := (place_spec h hv hs).2
-      rw [if_pos hv,if_pos hs,key,hu,if_pos hv]
+      rw [ite_eq_left hv,ite_eq_left hs,key,hu,ite_eq_left hv]
     · omega
   · rename_i hv
     split at hx
     · rename_i hs
       split at hx
       · rename_i he
-        rw [if_neg hv,if_pos hs,if_pos he,he]
+        rw [ite_eq_right hv,ite_eq_left hs,ite_eq_left he,he]
       · omega
     · omega
 
@@ -85,7 +89,7 @@ theorem included {p : Shape} {S : Mask} {x : Nat}
   obtain ⟨ha,he⟩ := place_spec h hx hs
   refine ⟨_,ha,?_⟩
   change p.key S (p.place S x) = x
-  rw [key,he,if_pos hx]
+  rw [key,he,ite_eq_left hx]
 
 end Shape
 

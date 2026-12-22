@@ -1,4 +1,8 @@
-import RangeMode.RunRoots
+module
+
+public import RangeMode.RunRoots
+
+@[expose] public section
 
 namespace RangeMode.Run.Roots
 open Euclid
@@ -24,10 +28,10 @@ theorem prod_rest (r s n : Nat) :
     rw [prod,ih,exclude]
     by_cases he : s = i
     · subst s; simp
-    · rw [if_neg (Ne.symm he)]
+    · rw [ite_eq_right (Ne.symm he)]
       by_cases hl : s < i
-      · rw [if_pos hl,if_pos (by omega),Int.mul_right_comm]
-      · rw [if_neg hl,if_neg (by omega)]
+      · rw [ite_eq_left hl,ite_eq_left (by omega),Int.mul_right_comm]
+      · rw [ite_eq_right hl,ite_eq_right (by omega)]
 
 def factor (r t s : Nat) := coeff s r t * exclude r s r
 
@@ -42,7 +46,7 @@ theorem unit {r x y : Nat} (hx : x+y < r) {s : Nat} (hs : s < r) :
   rw [hv]
   split
   · rename_i h
-    rw [h,prod_rest r s r,if_pos hs]
+    rw [h,prod_rest r s r,ite_eq_left hs]
   · rename_i h
     rw [other hx h,Int.mul_zero]
 

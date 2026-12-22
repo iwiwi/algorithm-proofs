@@ -1,4 +1,8 @@
-import RangeMode.AgRetained
+module
+
+public import RangeMode.AgRetained
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -23,7 +27,7 @@ theorem shifting (h : Small a.w r) (K : Nat) :
   | zero => exact Goes.skip
   | succ k ih =>
     have hr : Op.apply .shr a.w (shiftRegs r k 4) (shiftRegs r k 5) = r 0/2^(k+1) := by
-      simp only [shiftRegs,put,show (5:Nat)≠4 by decide,if_false,if_true]
+      simp only [shiftRegs,put,show (5:Nat)≠4 by decide,ite_false,ite_true]
       rw [Nat.pow_succ,← Nat.div_div_eq_div_mul]
       exact Bin.sound (a:=.shift) (M:=2^a.w)
         ⟨fun g => False.elim (g rfl),fun g => by cases g⟩ (Nat.le_refl _)
@@ -61,7 +65,7 @@ theorem Goes.above (h : Goes a big r m u v t)
     (hs : 2^K≤r 0) (small : Block) :
     Goes a (bySize K big small) r m u v (K+6+t) := by
   have hh : shiftRegs r K 5 ≤ shiftRegs r K 4 := by
-    simp only [shiftRegs,put,show (5:Nat)≠4 by decide,if_false,if_true]
+    simp only [shiftRegs,put,show (5:Nat)≠4 by decide,ite_false,ite_true]
     exact Nat.div_pos hs (Nat.pow_pos (by decide))
   exact ((test_length hv hw).seq (Goes.yes hh ((undo_test h4 h5).seq h))).le (by omega)
 

@@ -36,7 +36,7 @@ theorem run_count (alt : alternates m xs) :
     cases hx : m x with
     | none =>
       simp only [List.length_cons, List.filter_cons,hx,Option.isSome_none,
-        Bool.false_eq_true,if_false]
+        Bool.false_eq_true,ite_false]
       rw [show creditBlank m (x::xs) = 1 by simp [creditBlank,hx]]
       cases xs with
       | nil => simp
@@ -45,7 +45,7 @@ theorem run_count (alt : alternates m xs) :
         have : creditBlank m (y::ys) = 0 := by simp [creditBlank,hit]
         omega
     | some z =>
-      simp only [List.length_cons,List.filter_cons,hx,Option.isSome_some,if_true]
+      simp only [List.length_cons,List.filter_cons,hx,Option.isSome_some,ite_true]
       omega
 
 theorem sparse_runs (reg : Regular (scan p) B) (ok : ValidMask B p f A m)
@@ -94,7 +94,7 @@ theorem full_runs (reg : Regular (scan p) B)
     simp [empty]
 
 theorem high_positive (p : Pool) (B : Nat) (yes : high p) : 0 < outputs B p := by
-  rw [outputs,if_pos yes]
+  rw [outputs,ite_eq_left yes]
   have m : (scan p 0).last ∈ terminals p B :=
     terminal_iff.mpr ⟨0,Nat.zero_le _,rfl⟩
   exact List.length_pos_of_mem m
@@ -105,7 +105,7 @@ theorem patch_charge (reg : Regular (scan p) B) (A : List Nat)
     k ≤ 16*min a (outputs B p) := by
   have u := potential_bound reg A
   have z := high_positive p B yes
-  rw [outputs,if_pos yes] at z ⊢
+  rw [outputs,ite_eq_left yes] at z ⊢
   omega
 
 theorem collect_charge (reg : Regular (scan p) B) (ok : ValidMask B p f A m)
@@ -116,7 +116,7 @@ theorem collect_charge (reg : Regular (scan p) B) (ok : ValidMask B p f A m)
     xs.length ≤ 16*min a (outputs B p) := by
   have u := sparse_runs reg ok within alt sep
   have z := high_positive p B yes
-  rw [outputs,if_pos yes] at z ⊢
+  rw [outputs,ite_eq_left yes] at z ⊢
   omega
 
 theorem collect_value (o : Sorted p) (ok : ValidMask B p f A m) {x : Nat} (xl : x ≤ B) :

@@ -1,4 +1,8 @@
-import RangeMode.AgFrameRead
+module
+
+public import RangeMode.AgFrameRead
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -10,9 +14,9 @@ theorem spill_set (m : Tape) (d k x : Nat) (xs : List Nat) (hk : k<xs.length) :
   by_cases hi : i=d+k
   · subst i
     simp [hk,show d+k<d+xs.length by omega]
-  rw [if_neg hi]
+  rw [ite_eq_right hi]
   split
-  · rw [if_neg (show k≠i-d by omega)]
+  · rw [ite_eq_right (show k≠i-d by omega)]
   rfl
 
 theorem frame_update {v : Rows} {n j : Nat} (hj : j<n) (m : Tape) (d : Nat) :
@@ -47,7 +51,6 @@ theorem RandomList.recodeAccess (h : RandomList e v) (hr : Room e) :
     intro j
     have := hi j.val; have := j.property; omega))
   intro j
-  dsimp
   have hd : k j.val=k j.val-1+1 := by have := j.property; omega
   conv => rhs; rw [hd]
   rfl

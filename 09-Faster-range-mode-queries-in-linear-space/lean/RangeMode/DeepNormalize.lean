@@ -1,4 +1,8 @@
-import RangeMode.DeepTower
+module
+
+public import RangeMode.DeepTower
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -43,7 +47,7 @@ theorem norm_iff {U t : Nat} (ht : 0 < t) {x y : Vec} (hx : ∀ i < t, x i ≤ U
       | true =>
         have := h _ (hp i hi) (chosen hi hs)
         have := h i hi hs
-        rw [normal,normal,if_pos hs,if_pos hs]; omega
+        rw [normal,normal,ite_eq_left hs,ite_eq_left hs]; omega
     · dsimp only [heads,headVal]
       split
       · rename_i he
@@ -51,11 +55,11 @@ theorem norm_iff {U t : Nat} (ht : 0 < t) {x y : Vec} (hx : ∀ i < t, x i ≤ U
       · omega
   · rintro ⟨hn,hh⟩ i hi hs
     have he := hn i hi
-    rw [normal,normal,if_pos hs,if_pos hs] at he
+    rw [normal,normal,ite_eq_left hs,ite_eq_left hs] at he
     have hj := chosen hi hs
     have := hx _ (hp i hi)
     have := hy _ (hp i hi)
-    simp only [heads,headVal,hj,if_true] at hh
+    simp only [heads,headVal,hj,ite_true] at hh
     omega
 
 namespace Sim
@@ -90,7 +94,7 @@ theorem clean_iff {p : Sim} {X : Book} {m : Mem}
       name p.G p.t Y (Y i) = name p.G p.t Y (Y j) ∧
       heads (headVal p.t s (segment p.t r (X i))) (headVal p.t s (segment p.t r (X j))) c := by
     simp only [clean,certAt,decide_eq_true_eq,ha 0 (by decide),ha 1 (by decide),
-      hb 0 (by decide),hb 1 (by decide),if_true,if_neg (by decide : ¬(1:Nat) = 0),
+      hb 0 (by decide),hb 1 (by decide),ite_true,ite_eq_right (by decide : ¬(1:Nat) = 0),
       Int.toNat_natCast,Int.ofNat_inj,heads]
     rfl
   have hbnd {a : Nat} (ha : a < p.G) (u : Nat) (hu : u < p.t) :

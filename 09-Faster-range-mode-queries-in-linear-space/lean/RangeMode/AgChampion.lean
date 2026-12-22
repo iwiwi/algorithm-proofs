@@ -1,4 +1,8 @@
-import RangeMode.AgCompose
+module
+
+public import RangeMode.AgCompose
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -46,8 +50,8 @@ theorem tournament (he : Room e) (hn : Know e n) (hp : ∀ i, 0<n i)
     have fresh : Eval g (fun p => if j=0 then key p.i p.j else val p.i p.j)
         (fun p => τ p.i p.j) := by
       by_cases hz : j=0
-      · exact hk.congr (fun _ => (if_pos hz).symm)
-      exact hw.congr (fun _ => (if_neg hz).symm)
+      · exact hk.congr (fun _ => (ite_eq_left hz).symm)
+      exact hw.congr (fun _ => (ite_eq_right hz).symm)
     have inner := (prv.eval _).choose hw fresh (keep.eval _)
     apply ((idx.eval _).choose ((he.pull ref).one.eval _) fresh inner).congr
     intro p
@@ -55,7 +59,7 @@ theorem tournament (he : Room e) (hn : Know e n) (hp : ∀ i, 0<n i)
     exact (running_succ ..).symm
   apply (iterate0 (v:=v) (τ:=τ) he hn start step 0 (by decide : 0<2)).congr
   intro i
-  exact if_neg (Nat.ne_of_gt (hp i))
+  exact ite_eq_right (Nat.ne_of_gt (hp i))
 
 theorem contest (he : Room e) (hn : Know e n) (hp : ∀ i, 0<n i)
     (score : Instant e val)

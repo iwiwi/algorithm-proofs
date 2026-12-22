@@ -1,4 +1,8 @@
-import RangeMode.AgCompactWrite
+module
+
+public import RangeMode.AgCompactWrite
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -9,7 +13,7 @@ def TailAt (n : Nat) (v : Mem) (a : Nat) := ∀ i, n≤i → v i=(a : Int)
 
 theorem TailAt.append {n m a : Nat} {v w : Mem} (h : TailAt n w a) :
     TailAt (m+n) (Thin.append m v w) a := by
-  intro i hi; rw [Thin.append,if_neg (by omega)]; exact h _ (by omega)
+  intro i hi; rw [Thin.append,ite_eq_right (by omega)]; exact h _ (by omega)
 
 theorem TailAt.assembled {n a : Nat} {w : Tape} {v : Nat → Mem} (hn : 0<n)
     (h : TailAt (w (n-1)) (v (n-1)) a) :

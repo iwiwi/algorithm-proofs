@@ -1,4 +1,8 @@
-import RangeMode.SubsetLists
+module
+
+public import RangeMode.SubsetLists
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep

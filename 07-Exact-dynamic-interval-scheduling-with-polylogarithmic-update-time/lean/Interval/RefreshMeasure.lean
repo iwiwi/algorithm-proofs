@@ -68,7 +68,7 @@ theorem refresh_le (v : Valid p.n xs) (link : Tracks p dict xs)
     simp only [refreshTicks, refresh, List.length_cons, Nat.mul_succ (8*(p.w+1))]
     cases e : hit p dict t with
     | none =>
-      simp only
+      try simp only
       have := ih hf inv
       omega
     | some j =>

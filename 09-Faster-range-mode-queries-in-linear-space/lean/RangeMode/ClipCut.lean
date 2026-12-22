@@ -1,4 +1,8 @@
-import RangeMode.TwinResult
+module
+
+public import RangeMode.TwinResult
+
+@[expose] public section
 
 namespace RangeMode.Clip
 open Probe Packed Thin Digits Deep Fringe Ladder Meet

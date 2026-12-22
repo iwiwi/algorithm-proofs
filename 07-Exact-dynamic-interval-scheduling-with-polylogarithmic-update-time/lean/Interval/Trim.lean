@@ -101,8 +101,8 @@ theorem glue_ok (key : y.Low X) (left : Shows X F a b l) (right : Shows X G a b 
   obtain ⟨ll, hl, cl⟩ := before_ok key left ay yb
   obtain ⟨rr, hr, cr⟩ := after_ok key right ay yb
   have h := join_ok (F := blend (y.val X) F G) key
-    (ll.congr fun x _ xy => by rw [blend, if_pos xy])
-    (rr.congr fun x yx _ => by rw [blend, if_neg (Nat.not_lt.mpr yx)])
+    (ll.congr fun x _ xy => by rw [blend, ite_eq_left xy])
+    (rr.congr fun x yx _ => by rw [blend, ite_eq_right (Nat.not_lt.mpr yx)])
   have := h.cost
   exact ⟨h.ok, by simp only [glue]; omega⟩
 

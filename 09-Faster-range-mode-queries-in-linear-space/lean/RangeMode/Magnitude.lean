@@ -1,4 +1,8 @@
-import RangeMode.Tradeoff
+module
+
+public import RangeMode.Tradeoff
+
+@[expose] public section
 
 /-! Signed word bounds for the algebraic part. This also checks the
 range of the row, column and inner addresses used during encoding. -/

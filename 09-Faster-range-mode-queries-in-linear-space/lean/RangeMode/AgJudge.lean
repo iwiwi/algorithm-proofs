@@ -1,4 +1,8 @@
-import RangeMode.AgBorrow
+module
+
+public import RangeMode.AgBorrow
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -63,7 +67,7 @@ theorem Judge.run (p : Judge (e.showing d) q A m h t)
     (fun i x hx => p.pad i x (by omega))
   refine hg.useEval (n:=fun i => stateSize q (h i+t i))
     (s:=fun i => 2*stateSize q (h i+t i)+1) (v:=fun i => snap q (out i))
-    hb p.toLimits.size (by intro i; unfold judgeCost simSpace; dsimp only; omega)
+    hb p.toLimits.size (by intro i; unfold judgeCost simSpace; omega)
     (hw.mono (by intro i; unfold judgeCost; omega)) ?_
   intro J g f hf hc
   have ha := p.pull hf

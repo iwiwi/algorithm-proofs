@@ -1,4 +1,8 @@
-import RangeMode.AgGameChoice
+module
+
+public import RangeMode.AgGameChoice
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -53,7 +57,7 @@ theorem GameLog.copy (h : GameLog e p j) (u : Ballot e a p j)
   have hv := (h.pull hf).prev (u.toGameBoard.pull hf) hk hi
   apply (hk.eqIf (u.round.pull hf) (hs.pull hf) hv).congr
   intro i; split
-  · rename_i he; rw [he,if_pos (Nat.lt_succ_self _)]
+  · rename_i he; rw [he,ite_eq_left (Nat.lt_succ_self _)]
   split <;> split <;> first | rfl | omega
 
 theorem GameLog.tick (h : GameLog e p j) (u : Ballot e a p j)

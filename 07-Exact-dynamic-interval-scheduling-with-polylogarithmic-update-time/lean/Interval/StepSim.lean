@@ -26,7 +26,7 @@ theorem refine_start (w : Params) (xs : Jobs τ)
   have sim := refine_run (w:=w) (a:=.start xs) (z:=z) (mid:=v.value.out) (drop:=false)
     (init_ok w xs) (Nat.le_trans le localTime)
   simpa only [Phys.start,p,v,z,Action.old,Action.input,Action.prior,
-    (Eval.param_ok w).eq,Bool.false_eq_true,if_false] using sim
+    (Eval.param_ok w).eq,Bool.false_eq_true,ite_false] using sim
 
 theorem refine_edit (w : Params) (s : State τ) (e : Edit τ.T) (bal : s.ctl.tree.balanced)
     (localTime : (Phys.edit w s e).work ≤ Width.span w.n) :
@@ -44,7 +44,7 @@ theorem refine_edit (w : Params) (s : State τ) (e : Edit τ.T) (bal : s.ctl.tre
     unfold retirement
     split <;> rfl
   rw [eq] at sim
-  simpa only [Phys.edit,p,v,z,Action.old,Action.input,Action.prior,(Eval.param_ok w).eq] using sim
+  simpa only [Phys.edit,p,v,z,Action.old,Action.input,Action.prior,(Eval.param_ok w).eq] using! sim
 
 theorem PhysBalanced {w : Params} {xs : Jobs τ} {r : Result (State τ)} {budget : Nat}
     {es : List (Edit τ.T)} (u : Phys.Current w xs r budget es) : r.state.ctl.tree.balanced := by

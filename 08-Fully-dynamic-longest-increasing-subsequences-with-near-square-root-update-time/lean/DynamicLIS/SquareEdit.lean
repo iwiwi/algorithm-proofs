@@ -24,17 +24,6 @@ variable {s s' l' r' : STree K} {a₁ a₂ a₃ a₄ o : Counts} {u' v' w' : Bun
 variable {cell other : Block K} {input output : Value K}
   {cells rest : List (Block K)} {ed : Edit K} {key : Option K}
 
-def rankOf : Edit K → Nat
-  | .insert i _ | .delete i | .substitute i _ => i
-
-def valueOf : Edit K → Option K
-  | .insert _ A | .substitute _ A => some A
-  | .delete _ => none
-
-def isSub : Edit K → Bool
-  | .substitute .. => true
-  | _ => false
-
 def editArg (ed : Edit K) :=
   Value.pair (opt (valueOf ed)) (.pair (.nat (rankOf ed)) (.ofBool (isSub ed)))
 

@@ -1,5 +1,9 @@
-import RangeMode.SweepTree
-import RangeMode.SparsePassSpace
+module
+
+public import RangeMode.SweepTree
+public import RangeMode.SparsePassSpace
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -80,9 +84,9 @@ theorem span_size (s : Screen) {i : Nat} (hi : i ≤ s.rounds) :
   unfold rounds at hi
   have hm : s.n i*2^(s.r-1+i) = s.B*2^s.r := by
     rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
-    · rw [n,if_pos rfl,Nat.add_zero,Nat.mul_comm 2, Nat.mul_assoc,← Nat.pow_succ',
+    · rw [n,ite_eq_left rfl,Nat.add_zero,Nat.mul_comm 2, Nat.mul_assoc,← Nat.pow_succ',
         show (s.r-1).succ=s.r by omega]
-    · rw [n,if_neg (by decide),show s.r-1+1=s.r by omega]
+    · rw [n,ite_eq_right (by decide),show s.r-1+1=s.r by omega]
   rw [← hm]; ac_rfl
 
 def circuit (s : Screen) : Sift.Circuit where

@@ -1,4 +1,8 @@
-import RangeMode.Mixing
+module
+
+public import RangeMode.Mixing
+
+@[expose] public section
 
 namespace RangeMode.Mix
 open Probe
@@ -30,7 +34,7 @@ theorem no_both {a b : Nat} (he : a ≠ b) (D : Data) (T : Component) :
     · simp [owns,h,he]
     by_cases g : i = b
     · simp [owns,g,Ne.symm he]
-    rw [owns,owns,if_neg h,if_neg h,if_neg g,if_neg g]
+    rw [owns,owns,ite_eq_right h,ite_eq_right h,ite_eq_right g,ite_eq_right g]
     exact ih _
 
 theorem cost_one {a b : Nat} (he : a ≠ b) (D : Data) (T : Component) :

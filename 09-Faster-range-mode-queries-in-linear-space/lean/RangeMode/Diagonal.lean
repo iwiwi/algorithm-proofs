@@ -1,4 +1,8 @@
-import RangeMode.Traffic
+module
+
+public import RangeMode.Traffic
+
+@[expose] public section
 
 /-! A fooling set argument for the block-interaction model. Every
 diagonal pair (x, complement x) has Boolean dot product zero. If two

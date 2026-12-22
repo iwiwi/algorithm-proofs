@@ -11,26 +11,10 @@ suffices to decide equality and the half-open compatibility test.
 -/
 namespace Interval
 
-structure Domain where
-  T : Type
-  lt : T → T → Prop
-  test : DecidableRel lt
-  irrefl : ∀ a, ¬lt a a
-  chain : ∀ {a b c}, lt a b → lt b c → lt a c
-  antisymm : ∀ {a b}, ¬lt a b → ¬lt b a → a = b
-
 namespace Domain
 
-instance (s : Domain) : LT s.T := ⟨s.lt⟩
-instance (s : Domain) : LE s.T := ⟨fun a b => ¬s.lt b a⟩
-instance (s : Domain) : DecidableLT s.T := s.test
 instance (s : Domain) : DecidableLE s.T :=
   fun x y => inferInstanceAs (Decidable (¬ y < x))
-
-instance (s : Domain) : DecidableEq s.T := fun a b =>
-  if h : a < b then .isFalse (fun e => s.irrefl a (e ▸ h))
-  else if g : b < a then .isFalse (fun e => s.irrefl b (e ▸ g))
-  else .isTrue (s.antisymm h g)
 
 def natural : Domain where
   T := Nat

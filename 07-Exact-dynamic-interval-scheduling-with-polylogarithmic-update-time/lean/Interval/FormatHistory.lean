@@ -23,16 +23,6 @@ variable {w : Params} {a : Engine.Action τ} {tight : Narrow w}
    {q : Reply τ} {xs : Jobs τ} {es : List (Request τ)}
 variable {c : Shell}
 
-def stepAction (q : Reply τ) (e : Request τ) : Engine.Action τ :=
-  .edit q.server.core (ticket q.server.pool e).edit
-
-/-- Read-only accounting over consecutive public replies. -/
-def totals (w : Params) (a : Engine.Action τ) (q : Reply τ)
-    (c : Shell) : List (Request τ) → Layout.Tally
-  | [] => tally w a c
-  | e::es => (tally w a c).add (totals w (stepAction q e)
-      (Online.edit w q.server e) (update q.server.pool e) es)
-
 /-- The same physical call handles the actual user action and produces
 the reported public state. The last call is included on an empty tail. -/
 def Trace (w : Params) (tight : Narrow w) (a : Engine.Action τ) (q : Reply τ)

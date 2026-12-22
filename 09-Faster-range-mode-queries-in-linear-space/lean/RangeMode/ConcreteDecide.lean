@@ -1,4 +1,8 @@
-import RangeMode.ConcreteRank
+module
+
+public import RangeMode.ConcreteRank
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -21,15 +25,15 @@ theorem compare_spec {n : Nat} {r m : Tape} (one : Bool) {p k a}
       u 16 = (if k ≤ (if one then a else p-a) then r 16 else p) ∧
       Exec (cap n) (compare one) r m u m 2 := by
   by_cases h : k ≤ (if one then a else p-a)
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     refine ⟨r,Keep.self _ _,rfl,rfl,(takeYes ?_ .skip).le (by decide)⟩
     unfold cap
-    cases one <;> simp only [Bool.false_eq_true,if_false,if_true] at h <;> msimp <;> omega
-  · rw [if_neg h]
+    cases one <;> simp only [Bool.false_eq_true,ite_false,ite_true] at h <;> msimp <;> omega
+  · rw [ite_eq_right h]
     refine ⟨put r 16 p,(Keep.self r 16).edit 16 _,rfl,by simp [put],
       takeNo ?_ (assign (e := R 18) (z := p) ⟨trivial,h2⟩)⟩
     unfold cap
-    cases one <;> simp only [Bool.false_eq_true,if_false,if_true] at h <;> msimp <;> omega
+    cases one <;> simp only [Bool.false_eq_true,ite_false,ite_true] at h <;> msimp <;> omega
 
 theorem decide_spec {A : List Nat} {m : Tape} {g b L i j p k}
     (h : Linear.Scale A.length g b L) (hm : Packed A g b L m)

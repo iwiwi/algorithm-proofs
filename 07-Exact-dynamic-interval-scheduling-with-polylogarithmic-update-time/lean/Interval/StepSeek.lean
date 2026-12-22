@@ -21,11 +21,11 @@ theorem seek_ok (h : Heap τ) (u : Window τ) (k : Nat) (z : Point τ) :
   split
   next big =>
     enter_step
-    simp only [dispatch,op_seek,big,if_true]
+    simp only [dispatch,op_seek,big,ite_true]
     exact jump (inverse_ok ..) (by arith_step) (by arith_step)
   next small =>
     enter_step
-    simp only [dispatch,op_seek,if_neg small]
+    simp only [dispatch,op_seek,ite_eq_right small]
     refine invoke (inverse_ok ..) ?_ (by arith_step) (by arith_step)
     rw [resume,k_threshold]
     split
@@ -43,19 +43,19 @@ theorem ask_ok (h : Heap τ) (u : Window τ) (a b : Point τ) (i j : Value τ) :
   split
   next zero =>
     enter_step
-    simp only [dispatch,op_ask,zero,if_true]
+    simp only [dispatch,op_ask,zero,ite_true]
     stop_step
   next pos =>
     split
     next one =>
       enter_step
-      simp only [dispatch,op_ask,one,if_true]
+      simp only [dispatch,op_ask,one,ite_true]
       refine invoke (locate_ok ..) ?_ (by arith_step) (by arith_step)
       rw [resume,k_filter]
       stop_step
     next high =>
       enter_step
-      simp only [dispatch,op_ask,if_neg pos,if_neg high]
+      simp only [dispatch,op_ask,ite_eq_right pos,ite_eq_right high]
       refine invoke (span_ok ..) ?_ (by arith_step) (by arith_step)
       rw [resume,k_last]
       stop_step

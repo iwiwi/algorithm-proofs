@@ -1,5 +1,9 @@
-import RangeMode.AgScreenBuild
-import RangeMode.AgSort
+module
+
+public import RangeMode.AgScreenBuild
+public import RangeMode.AgSort
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

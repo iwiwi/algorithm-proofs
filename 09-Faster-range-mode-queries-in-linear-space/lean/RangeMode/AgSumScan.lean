@@ -1,4 +1,8 @@
-import RangeMode.AgTableScan
+module
+
+public import RangeMode.AgTableScan
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

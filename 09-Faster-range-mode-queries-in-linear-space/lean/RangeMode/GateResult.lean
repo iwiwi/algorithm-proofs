@@ -1,4 +1,8 @@
-import RangeMode.GateDirectory
+module
+
+public import RangeMode.GateDirectory
+
+@[expose] public section
 
 namespace RangeMode.Gate
 open Probe Packed Thin Digits Deep

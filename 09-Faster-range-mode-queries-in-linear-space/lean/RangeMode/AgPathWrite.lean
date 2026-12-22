@@ -1,4 +1,8 @@
-import RangeMode.AgCurveWrite
+module
+
+public import RangeMode.AgCurveWrite
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -69,7 +73,6 @@ theorem Track.table (h : Track e a z) (p : Dataset e a A) :
       (fun i => (a i).N) (fun i => 32*(a i).W) := by
     have eq1 := congrArg (fun x : I → Nat => fun i => selWords (x i)) ht
     have eq2 := congrArg (fun x : I → Nat => fun i => selTable (x i)) ht
-    dsimp only at eq1 eq2
     rw [eq1,eq2]
     exact p.selectTable _
   apply hd.append

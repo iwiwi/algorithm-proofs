@@ -35,7 +35,7 @@ theorem plan_ok (d n : Nat) (xs : Commands τ) :
       have shorter : xs.tail.length ≤ xs.length := by simp
       refine ⟨shorter,rfl,rfl,Nat.le_refl _,?_⟩
       enter_step
-      simp only [dispatch,op_plan,small,if_true]
+      simp only [dispatch,op_plan,small,ite_true]
       refine finishStep rfl (by arith_step) ?_
       simp only [resultCells,planCells,Proc.pure,leaf_high]
       omega
@@ -44,7 +44,7 @@ theorem plan_ok (d n : Nat) (xs : Commands τ) :
       obtain ⟨rl,rp,rt,rh,ri⟩ := ih (n-n/2) (planning d (n/2) xs).value.rest
       refine ⟨Nat.le_trans rl ll,by simp only [planCells,lp,rp],by arith_step,by arith_step,?_⟩
       enter_step
-      simp only [dispatch,op_plan,if_neg big]
+      simp only [dispatch,op_plan,ite_eq_right big]
       refine invoke li ?_ (by arith_step) (by arith_step)
       rw [resume,k_planL]
       refine invoke ri ?_ (by arith_step) (by arith_step)

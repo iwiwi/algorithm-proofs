@@ -1,4 +1,8 @@
-import RangeMode.AgBinBounds
+module
+
+public import RangeMode.AgBinBounds
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,5 +1,9 @@
-import RangeMode.ThinnerResult
-import RangeMode.DuoTriangle
+module
+
+public import RangeMode.ThinnerResult
+public import RangeMode.DuoTriangle
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder

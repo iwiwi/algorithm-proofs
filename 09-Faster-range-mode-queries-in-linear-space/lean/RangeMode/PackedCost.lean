@@ -1,4 +1,8 @@
-import RangeMode.PackedFields
+module
+
+public import RangeMode.PackedFields
+
+@[expose] public section
 
 /-! Separate word budgets for streaming construction, auxiliary space
 and queries. The loop counts behind prepare are specified in the report.

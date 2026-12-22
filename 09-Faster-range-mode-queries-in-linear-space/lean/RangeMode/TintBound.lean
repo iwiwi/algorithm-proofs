@@ -1,4 +1,8 @@
-import RangeMode.BalanceTable
+module
+
+public import RangeMode.BalanceTable
+
+@[expose] public section
 
 namespace RangeMode.Tint
 open Probe Packed Thin Digits Deep Fringe Ladder Meet Clip Sweep

@@ -1,4 +1,8 @@
-import RangeMode.AgRegion
+module
+
+public import RangeMode.AgRegion
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -12,7 +16,7 @@ theorem paint_adjacent (m v : Tape) (d n t : Nat) :
   split
   · rename_i h
     dsimp only
-    rw [if_pos (by omega),show n+(i-(d+n))=i-d by omega]
+    rw [ite_eq_left (by omega),show n+(i-(d+n))=i-d by omega]
   split <;> split <;> first | rfl | omega
 
 variable {I J : Type} {e : Env I} {g : Env J} {f : J → I} {l d b n c : I → Nat}

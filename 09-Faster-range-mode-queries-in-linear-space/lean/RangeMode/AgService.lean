@@ -1,4 +1,8 @@
-import RangeMode.AgReusable
+module
+
+public import RangeMode.AgReusable
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

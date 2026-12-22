@@ -31,10 +31,6 @@ def edge : Rope τ → Tag τ
 def sample : Rope τ → Tag τ
   | .run v | .node _ _ v .. => v
 
-def pick : Tag τ → Tag τ → Tag τ
-  | some e, _ => some e
-  | none, t => t
-
 def fork (k : Point τ) (l r : Rope τ) : Rope τ :=
   .node (max l.height r.height + 1) r.edge (pick l.sample r.sample) k l r
 
@@ -135,7 +131,7 @@ theorem tilt_left (key : k.Low X) (left : Shows X F a (k.val X) l)
     rw [height_fork] at h
     by_cases le : v.height ≤ u.height
     · rw [show tiltL k (fork x u v) r = fork x u (fork k v r) by
-        simp only [tiltL, fork, if_pos le]]
+        simp only [tiltL, fork, ite_eq_left le]]
       refine ⟨.fork low L (.fork key R right (by omega)) ?_, ?_, ?_, ?_⟩ <;>
         simp only [height_fork] <;> omega
     cases R with
@@ -158,7 +154,7 @@ theorem tilt_right (key : k.Low X) (left : Shows X F a (k.val X) l)
     rw [height_fork] at h
     by_cases le : u.height ≤ v.height
     · rw [show tiltR k l (fork x u v) = fork x (fork k l u) v by
-        simp only [tiltR, fork, if_pos le]]
+        simp only [tiltR, fork, ite_eq_left le]]
       refine ⟨.fork low (.fork key left L (by omega)) R ?_, ?_, ?_, ?_⟩ <;>
         simp only [height_fork] <;> omega
     cases L with

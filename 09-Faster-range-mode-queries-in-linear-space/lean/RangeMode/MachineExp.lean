@@ -1,4 +1,8 @@
-import RangeMode.MachineLang
+module
+
+public import RangeMode.MachineLang
+
+@[expose] public section
 
 namespace RangeMode.Machine
 open RAM
@@ -42,7 +46,7 @@ theorem Exp.compile {e : Exp} {M w r m} (ho : e.ok M r m) (hw : M ≤ 2^w)
     simp only [List.length_append,List.length_cons,List.length_nil]
     refine ⟨_,ph,by dsimp; omega,sa.aux _ _ _,?_,by simp [put,sa.2,val]⟩
     intro j hj
-    simp only [put,if_neg (temp_ne hj),ra _ hj]
+    simp only [put,ite_eq_right (temp_ne hj),ra _ hj]
   | «calc» b x y ix iy =>
     rw [ok] at ho
     rw [code] at hc ⊢
@@ -58,6 +62,6 @@ theorem Exp.compile {e : Exp} {M w r m} (ho : e.ok M r m) (hw : M ≤ 2^w)
     simp only [List.length_append,List.length_cons,List.length_nil]
     refine ⟨_,ph,by dsimp; omega,sd.aux _ _ _,?_,by simp [put,val]⟩
     intro j hj
-    simp only [put,if_neg (temp_ne hj),rd _ (show j < k+1 by omega),ra _ hj]
+    simp only [put,ite_eq_right (temp_ne hj),rd _ (show j < k+1 by omega),ra _ hj]
 
 end RangeMode.Machine

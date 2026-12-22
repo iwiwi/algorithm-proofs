@@ -1,4 +1,8 @@
-import RangeMode.AgIndices
+module
+
+public import RangeMode.AgIndices
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Bulk Packet

@@ -1,4 +1,8 @@
-import RangeMode.AgUntypedUnary
+module
+
+public import RangeMode.AgUntypedUnary
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

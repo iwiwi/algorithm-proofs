@@ -1,4 +1,8 @@
-import RangeMode.AgFrameUpdate
+module
+
+public import RangeMode.AgFrameUpdate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -16,7 +20,7 @@ theorem Pad.patch (h : Pad e d n) (hx : Know (e.showing d) x)
   have hp := h.next z
   have ha := Act.write hp.room ((hx.pull h.fixed).next z) ((hy.next z).eval t)
     (fun i => Nat.le_trans (h.low i) (hl i)) hu
-  have hb := hp.safe (u:=f) (fun i a hi => if_neg (by have := hl i; omega))
+  have hb := hp.safe (u:=f) (fun i a hi => ite_eq_right (by have := hl i; omega))
   apply ha.thenDo
   exact Act.write hb.room (hb.base.pull hb.fixed)
     ((Know.bound (e.replace f) z).eval t) h.low (fun i => Nat.lt_of_le_of_lt (hl i) (hu i))

@@ -74,7 +74,7 @@ theorem threshold {age used cost : Nat}
     rw [← Nat.mul_assoc (4096*(w.w+1)) 2,
       Nat.mul_right_comm 4096 (w.w+1) 2, show 4096*2 = 8192 from rfl] at paid
     rw [scale,← Nat.mul_assoc]
-    omega
+    exact Nat.le_trans paid (Nat.le_add_left _ _)
   unfold capacity at low
   omega
 

@@ -1,6 +1,10 @@
-import RangeMode.AgTestRun
-import RangeMode.AgRefs
-import RangeMode.AgAggregate
+module
+
+public import RangeMode.AgTestRun
+public import RangeMode.AgRefs
+public import RangeMode.AgAggregate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

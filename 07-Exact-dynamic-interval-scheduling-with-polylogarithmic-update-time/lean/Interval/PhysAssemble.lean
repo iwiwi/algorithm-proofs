@@ -11,10 +11,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-structure Sources (τ : Domain) where
-  old : Two τ
-  base : Ptr τ
-
 structure SourcesRep (h : Heap τ) (p : Sources τ) (s : Input τ) : Prop where
   old : TwoRep h p.old s.old
   base : NamesR h p.base s.base
@@ -54,11 +50,6 @@ theorem slicing_ok {cut : Heap τ → Point τ → Nat → Ptr τ → Op τ (Ptr
   exact ⟨((l.grow.add r.grow).add y.grow).le (by simp only [call_time,Trace.time]; omega),
     ⟨⟨y.grow.lift r.root,(r.grow.add y.grow).lift l.root⟩,y.root⟩,
     ⟨⟨r.page,l.page⟩,y.page⟩,by rw [l.code,r.code,y.code]⟩
-
-def taking (p : Sources τ) : Action τ → Two τ
-  | .keep => p.old
-  | .clear => ⟨.flat none,p.base⟩
-  | .paint v => ⟨.flat (some v),.flat (some v)⟩
 
 theorem taking_ok (a : SourcesRep h p s) (act : Action τ) :
     TwoRep h (taking p act) (takePage s act) := by

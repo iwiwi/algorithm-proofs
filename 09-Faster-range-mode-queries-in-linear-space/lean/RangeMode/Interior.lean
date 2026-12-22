@@ -1,5 +1,9 @@
-import RangeMode.Expand
-import RangeMode.Select
+module
+
+public import RangeMode.Expand
+public import RangeMode.Select
+
+@[expose] public section
 
 /-! Span queries by capped frequency and a list of all globally frequent
 keys. The same block decomposition works for both. -/

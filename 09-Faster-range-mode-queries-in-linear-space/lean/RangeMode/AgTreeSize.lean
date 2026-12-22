@@ -1,4 +1,8 @@
-import RangeMode.AgPascal
+module
+
+public import RangeMode.AgPascal
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Rule Thin Bulk

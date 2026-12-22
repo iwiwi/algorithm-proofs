@@ -1,5 +1,9 @@
-import RangeMode.Product
-import RangeMode.Totals
+module
+
+public import RangeMode.Product
+public import RangeMode.Totals
+
+@[expose] public section
 
 /-! Finite sums and dot products over the integers. -/
 namespace RangeMode.Euclid
@@ -59,9 +63,9 @@ theorem sum_single {i n : Nat} (hi : i < n) (x : Int) :
     rw [sumI]
     by_cases he : i = n
     · subst i
-      rw [if_pos rfl,sumI_congr (y := fun _ => 0) (fun j hj => if_neg (by omega))]
+      rw [ite_eq_left rfl,sumI_congr (y := fun _ => 0) (fun j hj => ite_eq_right (by omega))]
       simp [sum_const]
-    · rw [if_neg he,ih (by omega),Int.add_zero]
+    · rw [ite_eq_right he,ih (by omega),Int.add_zero]
 
 theorem sq_nonneg (x : Int) : 0 ≤ x*x := by
   by_cases h : 0 ≤ x

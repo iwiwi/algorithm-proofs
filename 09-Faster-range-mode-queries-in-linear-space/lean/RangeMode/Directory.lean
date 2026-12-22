@@ -1,4 +1,8 @@
-import RangeMode.Product
+module
+
+public import RangeMode.Product
+
+@[expose] public section
 
 /-! Heavy-key dictionary and deterministic exception lookup. Logical lists
 describe dense, random-access arrays. No hash tables or advice. -/
@@ -117,6 +121,7 @@ theorem champion_spec {d : Nat} (hd : 0 < d) (f : Nat → Nat) :
       simp [champion]
     · obtain ⟨hi,hm⟩ := ih (by omega)
       rw [champion]
+      dsimp only
       split
       · refine ⟨by omega,fun i h => ?_⟩
         by_cases he : i = d
@@ -137,7 +142,7 @@ theorem sorted_spec (xs : List Nat) : (sorted xs).Pairwise (· ≤ ·) := by
   have total : ∀ a b : Nat, decide (a ≤ b) || decide (b ≤ a) := by
     simp only [Bool.or_eq_true, decide_eq_true_eq]
     intro a b; omega
-  simpa [sorted] using List.sorted_mergeSort (le := fun a b => decide (a ≤ b)) trans total xs
+  simpa [sorted] using List.pairwise_mergeSort (le := fun a b => decide (a ≤ b)) trans total xs
 
 /-- Predicate on prefix lengths. Out of range reads use a bounds check. -/
 def test (xs : List Nat) (l j : Nat) : Work Bool :=

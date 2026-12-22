@@ -1,4 +1,8 @@
-import RangeMode.PackedTrade
+module
+
+public import RangeMode.PackedTrade
+
+@[expose] public section
 
 /-! Lookup table for a short monotone word. A single indexed read
 implements the selection of the jth mark for all legal encodings. -/
@@ -12,8 +16,8 @@ theorem count_cut (u k : Nat) :
   | succ u ih =>
     rw [total,ih]
     by_cases h : u ≤ k
-    · simp only [h,decide_true,bit,if_true]; omega
-    · simp only [h,decide_false,bit,Bool.false_eq_true,if_false]; omega
+    · simp only [h,decide_true,bit,ite_true]; omega
+    · simp only [h,decide_false,bit,Bool.false_eq_true,ite_false]; omega
 
 def selectVal (w x j : Nat) :=
   total (2*w) (fun i => bit (decide ((Unary.pop i x).val ≤ j))) - (j+1)

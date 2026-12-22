@@ -1,4 +1,8 @@
-import RangeMode.Diagonal
+module
+
+public import RangeMode.Diagonal
+
+@[expose] public section
 
 /-! Counting on a finite product of alphabets. -/
 namespace RangeMode.Mix

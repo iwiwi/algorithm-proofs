@@ -1,4 +1,8 @@
-import RangeMode.AgMaskIndex
+module
+
+public import RangeMode.AgMaskIndex
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Packet Bulk

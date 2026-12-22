@@ -220,8 +220,9 @@ def resume : {a b : Port} → Frame τ a b → Payload τ a → Instr τ b
   | _,_,.install x0 x1 x2 x3,out => k_install x0 x1 x2 x3 out
   | _,_,.finish x0 x1 x2 x3 x4 x5 x6 x7,out => k_finish x0 x1 x2 x3 x4 x5 x6 x7 out
 
-def program (τ : Domain) : Code τ := ⟨dispatch,resume⟩
-
 attribute [local simp] dispatch resume
+/-- The rule-by-rule dispatcher agrees with the consolidated table. -/
+theorem fromTable (τ : Domain) : program τ = ⟨dispatch,resume⟩ := rfl
+
 end Engine
 end Interval.Live

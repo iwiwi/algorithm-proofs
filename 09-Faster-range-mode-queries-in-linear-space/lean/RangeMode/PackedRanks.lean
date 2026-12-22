@@ -1,4 +1,8 @@
-import RangeMode.PackedCounts
+module
+
+public import RangeMode.PackedCounts
+
+@[expose] public section
 
 /-! Rounded comparisons with a uniform bound on false positives.
 Using an upper cut also for the left value avoids any need to record

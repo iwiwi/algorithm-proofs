@@ -1,5 +1,9 @@
-import RangeMode.TwinReverse
-import RangeMode.MeetResult
+module
+
+public import RangeMode.TwinReverse
+public import RangeMode.MeetResult
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

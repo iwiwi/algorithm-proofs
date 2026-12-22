@@ -1,4 +1,8 @@
-import RangeMode.Tile
+module
+
+public import RangeMode.Tile
+
+@[expose] public section
 
 /-! The mixed-radix permutation is computed at access time.
 Outer and contraction digits come off the low end, lane digits

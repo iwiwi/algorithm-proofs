@@ -1,4 +1,8 @@
-import RangeMode.FiberBits
+module
+
+public import RangeMode.FiberBits
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits
@@ -8,8 +12,8 @@ theorem halves (x : Bag) (f : Nat → Bool) :
   induction x with
   | nil => rfl
   | cons a x ih =>
-    cases h : f a <;> simp only [List.filter_cons,h,Bool.not_true,Bool.not_false,if_true,
-      Bool.false_eq_true,if_false,List.length_cons] <;> omega
+    cases h : f a <;> simp only [List.filter_cons,h,Bool.not_true,Bool.not_false,ite_true,
+      Bool.false_eq_true,ite_false,List.length_cons] <;> omega
 
 def Same (k : Nat) (I : Bag) (a b : Nat) :=
   ∀ i ∈ I, lane k a i = lane k b i

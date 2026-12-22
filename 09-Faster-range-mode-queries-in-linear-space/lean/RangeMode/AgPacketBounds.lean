@@ -1,4 +1,8 @@
-import RangeMode.AgWriteIndex
+module
+
+public import RangeMode.AgWriteIndex
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.AgUnaryCode
+module
+
+public import RangeMode.AgUnaryCode
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -24,7 +28,6 @@ theorem KnownPop (he : Room e) (hn : Know e n) (hw : Word e n) (hx : Know e x) :
   apply (sweep (a:=fun i k => (pop k (x i)).val) (t:=fun _ => 0) he hn (Know.zero _) _).mono
     (fun i => by simp [steps])
   intro J g f k hf hk hi hu
-  dsimp only at hu ⊢
   apply (hu.add (((hx.pull hf).shr hk).mod (he.two.pull hf)) ((hw.pull hf).le ?_)).congr
   · intro i; exact (pop_succ ..).symm
   intro i; rw [←pop_succ]; exact Nat.le_trans (pop_bound ..) (hi i)

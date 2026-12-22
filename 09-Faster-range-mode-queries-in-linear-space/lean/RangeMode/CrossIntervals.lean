@@ -1,4 +1,8 @@
-import RangeMode.CrossOrder
+module
+
+public import RangeMode.CrossOrder
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -73,7 +77,7 @@ theorem row_eq {s : Spec} {k : Nat} (hk : k < s.m) (A : List Nat) (i : Nat) :
     let a := s.localId A i k
     s.rowsOf A i k =
       ⟨a,value A a,s.prefixAt A i a,decide (s.U < mult A (s.portion A (i/s.w)) a)⟩ := by
-  simp only [rowsOf,extract,hk,if_true,data,Function.comp_apply,Rule.pair_eta,arm,localId]
+  simp only [rowsOf,extract,hk,ite_true,data,Function.comp_apply,Rule.pair_eta,arm,localId]; rfl
 
 theorem sorted (s : Spec) (A : List Nat) (i : Nat) : s.Sorted (s.rowsOf A i) := by
   constructor
@@ -82,7 +86,7 @@ theorem sorted (s : Spec) (A : List Nat) (i : Nat) : s.Sorted (s.rowsOf A i) := 
     exact index_mono _ _ h
   · have hh : countHot s.m (s.rowsOf A i) = countHot s.m (s.data A (i/s.w)).heads := by
       apply total_congr
-      intro k hk; simp only [rowsOf,extract,hk,if_true]
+      intro k hk; simp only [rowsOf,extract,hk,ite_true]
     rw [hh]; exact s.heated_le A _
 
 theorem row_bound {s : Spec} {k : Nat} (hk : k < s.m) (A : List Nat) (i : Nat) :

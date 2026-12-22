@@ -1,4 +1,8 @@
-import RangeMode.AgRequestOffset
+module
+
+public import RangeMode.AgRequestOffset
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

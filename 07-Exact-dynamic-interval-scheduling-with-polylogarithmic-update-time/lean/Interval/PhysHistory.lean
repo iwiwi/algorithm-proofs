@@ -41,13 +41,6 @@ theorem all_words (w : Params) (xs : Pool τ.T) (es : List (Edit τ.T))
   exact fields_continue i (start_ok w xs valid).rep (shape_init ..)
     (HostFields.first (w:=effective w) valid.2.2) legal
 
-/-- Fold of the actual resource readings. All counters in this
-observer are specification variables, including the prefix total. -/
-structure Usage where
-  work : Nat
-  peak : Nat
-  disposal : Nat
-
 def usage (w : Params) (r : Result (State τ)) : List (Edit τ.T) → Usage
   | [] => ⟨r.work,r.peak,outstanding r.state⟩
   | e::es =>

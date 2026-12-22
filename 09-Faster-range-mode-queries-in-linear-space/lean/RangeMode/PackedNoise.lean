@@ -1,4 +1,8 @@
-import RangeMode.PackedGate
+module
+
+public import RangeMode.PackedGate
+
+@[expose] public section
 
 namespace RangeMode.Packed.Plan
 open Probe Patch

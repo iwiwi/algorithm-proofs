@@ -1,4 +1,8 @@
-import RangeMode.AgScreenDirectory
+module
+
+public import RangeMode.AgScreenDirectory
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -22,7 +22,7 @@ def lookup (s : Locator τ) (x : Point τ) : Value τ :=
 theorem Holds.lookup_ok (h : Holds X false p s) (ok : x.Ok X) :
     Direct.Represents X x (lookup s x) (firstJob p (x.val X)) := by
   obtain ⟨eq,safe⟩ := h.find_ok ok
-  simp only [first,key,Bool.false_eq_true,if_false] at eq
+  simp only [first,key,Bool.false_eq_true,ite_false] at eq
   unfold lookup firstJob
   cases a : (find x s).1 <;> rw [a] at eq safe <;>
     cases b : p.find? (fun i => decide (x.val X ≤ i.l)) <;> rw [b] at eq
@@ -57,7 +57,7 @@ theorem first_zero {b y : Nat} :
   unfold firstJob
   cases e : p.find? (fun i => decide (b ≤ i.l)) with
   | none =>
-    have none : ∀ i ∈ p, i.l < b := by simpa using (List.find?_eq_none.mp e)
+    have none : ∀ i ∈ p, i.l < b := by simpa using! (List.find?_eq_none.mp e)
     simp [Beyond]; exact fun _ => none
   | some i =>
     have m := List.mem_of_find?_eq_some e
@@ -78,13 +78,13 @@ theorem Holds.suffix (h : Holds X false p s) (ord : Sorted p)
   rcases Nat.eq_zero_or_pos k with rfl | pos
   · have r := later_ok top.1 ok
     refine ⟨r.1,fun x => ?_⟩
-    rw [tailSearch,if_pos rfl,r.2,Nat.max_le,top.2,first_zero]
+    rw [tailSearch,ite_eq_left rfl,r.2,Nat.max_le,top.2,first_zero]
     rfl
   · have one : k = 1 := by omega
     subst k
     have r := h.before_ok ok.ok
     refine ⟨r.1,fun x => ?_⟩
-    rw [tailSearch,if_neg (by decide),r.2,first_one ord]
+    rw [tailSearch,ite_eq_right (by decide),r.2,first_one ord]
     rfl
 
 theorem any_iff (p : Pool) (x : Nat) :
@@ -104,7 +104,7 @@ theorem high_iff (p : Pool) :
   | nil => simp [Retention.high,scan,first]
   | cons i p =>
     have eq : Retention.high (i::p) ↔ 0 < (scan p i.r).count := by
-      simp only [Retention.high,scan,Nat.zero_le,if_true,Out.add]
+      simp only [Retention.high,scan,Nat.zero_le,ite_true,Out.add]
       omega
     rw [eq,any_iff]
     simp [first,key,List.find?_isSome,Nat.not_le.mpr i.pos]

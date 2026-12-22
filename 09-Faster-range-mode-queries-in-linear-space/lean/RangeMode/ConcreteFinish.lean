@@ -1,4 +1,8 @@
-import RangeMode.ConcreteScan
+module
+
+public import RangeMode.ConcreteScan
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -44,7 +48,7 @@ theorem finish_spec {A : List Nat} {m : Tape} (hm : Positions.Correct A (occ A.l
   have hout : Exec (cap A.length) (set 0 (R 12)) a m (put a 0 p.val.key) m 1 :=
     assign ⟨trivial,sa.1⟩
   refine ⟨_,?_,(eb.seq (ed.seq (hd.seq (ea.seq hout)))).le ?_⟩
-  · simpa only [put,if_pos rfl] using hop.exact hp hz
+  · simpa only [put,ite_true] using hop.exact hp hz
   · change 3+(f.time+(3+(p.time+1))) ≤ _
     omega
 

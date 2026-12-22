@@ -1,4 +1,8 @@
-import RangeMode.Words
+module
+
+public import RangeMode.Words
+
+@[expose] public section
 
 /-! Key and index fields, including sentinels and a bias for the signed
 suffix of the image. The memory representation has one natural word per
@@ -30,6 +34,7 @@ theorem earliest_fields {M : Nat} (xs : List Nat) (f : Nat)
     obtain ⟨hl,hk⟩ := ih (fun y hy => keys y (List.mem_cons_of_mem _ hy))
     have hx := keys x List.mem_cons_self
     rw [Threshold.earliest,List.length_cons]
+    dsimp only
     split <;> dsimp <;> omega
 
 theorem palette_fields {M g : Nat} {A : List Nat}

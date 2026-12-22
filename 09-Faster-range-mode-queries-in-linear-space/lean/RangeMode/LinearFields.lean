@@ -1,5 +1,9 @@
-import RangeMode.Rounding
-import RangeMode.Fields
+module
+
+public import RangeMode.Rounding
+public import RangeMode.Fields
+
+@[expose] public section
 
 /-! Explicit bounds for all stored fields, including the packed strings,
 with full-width original keys. -/
@@ -98,8 +102,8 @@ theorem Scale.image_spec {A : List Nat} {g b L M : Nat} (h : Scale A.length g b 
     · have ht := hh i (by assumption); omega
     · exact Nat.zero_lt_of_lt hM
   · intro i hi
-    exact if_neg (Nat.not_lt.mpr hi)
+    exact ite_eq_right (Nat.not_lt.mpr hi)
   · intro i hi
-    simp only [access,image,if_pos hi,Int.toNat_of_nonneg (hh i hi).1]
+    simp only [access,image,ite_eq_left hi,Int.toNat_of_nonneg (hh i hi).1]
 
 end RangeMode.Linear

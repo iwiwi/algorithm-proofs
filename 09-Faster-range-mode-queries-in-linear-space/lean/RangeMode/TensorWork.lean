@@ -1,5 +1,9 @@
-import RangeMode.Stage
-import RangeMode.Magnitude
+module
+
+public import RangeMode.Stage
+public import RangeMode.Magnitude
+
+@[expose] public section
 
 /-! Scalar operation accounting for the suffix tables. A static axis
 is implemented by a coefficient array, including its zero entries. -/

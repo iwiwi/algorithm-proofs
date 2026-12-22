@@ -1,4 +1,8 @@
-import RangeMode.AgAnswer
+module
+
+public import RangeMode.AgAnswer
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -38,7 +42,7 @@ theorem interpose (c : Bulk.Core) :
     ((h₃.weaken (by decide)).trans (h₁.weaken (by decide))),?_⟩
   change put z 26 (z 33) 24=s.result.key ∧ put z 26 (z 33) 26=s.result.freq
   simp only [z,put,show (24:Nat)≠26 by decide,show (33:Nat)≠24 by decide,
-    if_false,if_true,hk,h₄,and_self]
+    ite_false,ite_true,hk,h₄,and_self]
 
 set_option maxHeartbeats 600000 in
 theorem finish (s : CallState c) {r : Tape} (hr : s.Returned r)

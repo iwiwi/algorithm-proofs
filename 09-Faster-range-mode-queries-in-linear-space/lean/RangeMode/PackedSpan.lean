@@ -1,4 +1,8 @@
-import RangeMode.PackedLow
+module
+
+public import RangeMode.PackedLow
+
+@[expose] public section
 
 /-! One contiguous memory and the aligned part of a real query. -/
 namespace RangeMode.Packed.Plan

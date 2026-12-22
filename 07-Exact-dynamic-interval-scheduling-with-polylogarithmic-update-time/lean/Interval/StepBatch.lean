@@ -12,11 +12,6 @@ variable {τ : Domain}
 
 namespace Engine
 
-def choose (h : Heap τ) (test : Test τ) (x y : Point τ) : Req τ .choice :=
-  match test.prior with
-  | none => .joinTest h test.u test.v x y
-  | some (p,z) => .changeTest h test.u test.v p z x y
-
 def op_emit (h : Heap τ) (test : Test τ) (n : Nat) (a : Point τ) (b : Point τ) (rest : Commands τ) :
     Instr τ .batch :=
   match n with

@@ -70,11 +70,11 @@ theorem width_ok (n d : Nat) :
     split
     next zero =>
       enter_step
-      simp only [dispatch,op_width,zero,if_true]
+      simp only [dispatch,op_width,zero,ite_true]
       stop_step
     next pos =>
       enter_step
-      simp only [dispatch,op_width,if_neg pos]
+      simp only [dispatch,op_width,ite_eq_right pos]
       refine invoke (ih _) ?_ (by arith_step) (by arith_step)
       rw [resume,k_width]
       stop_step
@@ -82,7 +82,7 @@ theorem width_ok (n d : Nat) :
 theorem parameters_ok (w : Params) :
     parameters w (Eval.width w.n w.w).value = (Eval.param w).value := by
   have le : w.n ≤ 2^(Eval.width w.n w.w).value := (Eval.param w).value.fits
-  rw [parameters,dif_pos le]
+  rw [parameters,dite_eq_left le]
   rfl
 
 end Engine

@@ -1,4 +1,8 @@
-import RangeMode.SubsetNth
+module
+
+public import RangeMode.SubsetNth
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep
@@ -64,7 +68,7 @@ theorem unpack_le (p : Shape) (v x : Nat) : p.unpack v x ≤ p.n := by unfold un
 theorem unpack_at {p : Shape} (S : Mask) (g h : Nat) {x : Nat} (hx : x < p.a) :
     p.unpack (p.pattern S g h) x = p.item S g h x := by
   have he : encode p.base p.a (p.rest S g h) < p.low := encode_lt (fun i _ => p.rest_lt S g h i)
-  rw [unpack,if_pos hx,pattern,pair_fst he,pair_snd he,
+  rw [unpack,ite_eq_left hx,pattern,pair_fst he,pair_snd he,
     Contour.selectVal_ok (p.hi_row S g h) (Nat.lt_of_lt_of_le hx p.slots),
     read_lane (fun i _ => p.rest_lt S g h i) hx,high,rest,Nat.div_add_mod']
   exact Nat.min_eq_right (nth_le _ _ _)

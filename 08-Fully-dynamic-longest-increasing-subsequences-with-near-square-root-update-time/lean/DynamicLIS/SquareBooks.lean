@@ -27,7 +27,6 @@ variable {cell other : Block K} {input output : Value K}
 variable {b₀ quota age size slots N T : Nat} {live prefixSlots : List (Block K)}
   {liveVal copyVal : Value K}
 
-def limit (b : Nat) := 16*(b+1)^2
 def depth (b : Nat) := logFactor (limit b)
 
 theorem limits (b : Nat) :

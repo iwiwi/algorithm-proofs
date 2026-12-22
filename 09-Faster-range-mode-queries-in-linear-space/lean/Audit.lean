@@ -1,4 +1,6 @@
-import RangeMode.AgRangeMode
+module
+
+import Solution
 
 open RangeMode
 
@@ -71,3 +73,6 @@ open RangeMode
 #print axioms Fine.payload_width
 #print axioms Packet.Base.write_agrees
 #print axioms RAM.run_valid
+
+#check RangeMode.static_mode
+#print axioms RangeMode.static_mode

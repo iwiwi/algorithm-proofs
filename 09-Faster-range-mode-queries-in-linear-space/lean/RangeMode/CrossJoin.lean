@@ -1,4 +1,8 @@
-import RangeMode.CrossIntervals
+module
+
+public import RangeMode.CrossIntervals
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -92,7 +96,7 @@ theorem found {s : Spec} {i j : Nat} {A : List Nat} (hij : i ≤ j)
   have hw := Nat.lt_of_lt_of_le hv' (s.portion_le A _)
   refine ⟨u,hu',v,hw,?_⟩
   rw [row_eq hu',row_eq hw]
-  simp only [localId,hl,hr,readout,if_true,s.prefix_diff A hij,Nat.add_sub_cancel_left,hv]
+  simp only [localId,hl,hr,readout,ite_true,s.prefix_diff A hij,Nat.add_sub_cancel_left,hv]
 
 end Spec
 

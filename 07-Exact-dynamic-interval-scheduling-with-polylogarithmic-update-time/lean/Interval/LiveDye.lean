@@ -63,7 +63,7 @@ theorem dyeEnd_ok (s : Sheet X p f A a b t) (ok : Safe X (some v))
     have := trim_size k t.mask
     have := runs_pos (Rope.after k t.mask).tree
     refine ⟨⟨_,res.page,tag,?_⟩,?_,?_,?_⟩
-    · rw [blend,if_neg (by omega)]
+    · rw [blend,ite_eq_right (by omega)]
     all_goals simp only [Rope.height,runs] at * <;> omega
 
 def dyeStart (t : Table τ) (v : Value τ) : Made τ :=
@@ -109,7 +109,7 @@ theorem dyeStart_ok (s : Sheet X p f A a b t) (ok : Safe X (some v))
     have := trim_size k t.mask
     have := runs_pos (Rope.before k t.mask).tree
     refine ⟨⟨_,res.page,tag,?_⟩,?_,?_,?_⟩
-    · rw [blend,if_pos ak]
+    · rw [blend,ite_eq_left ak]
     all_goals simp only [Rope.height,runs] at * <;> omega
 
 end Interval.Live

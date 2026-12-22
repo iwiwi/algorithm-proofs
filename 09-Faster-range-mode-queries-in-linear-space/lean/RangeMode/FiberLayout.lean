@@ -1,4 +1,8 @@
-import RangeMode.FiberAddress
+module
+
+public import RangeMode.FiberAddress
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits
@@ -44,7 +48,7 @@ theorem specific {z : Layout} {x v : Nat} {J : Bag} {y : Data} (h : Legal z.t z.
     Same z.k (surviving z.t J) x v := by
   have hh : z.Uses v (z.loc x J y) := by
     apply Classical.byContradiction; intro he
-    apply hv; rw [entry,if_neg he]
+    apply hv; rw [entry,ite_eq_right he]
   obtain ⟨K,y',hg,hu,_,he⟩ := hh
   have h₁ : word z.u y J < z.u^z.s := by simpa only [h.len] using word_lt hy J
   have h₂ : word z.u y' K < z.u^z.s := by simpa only [hg.len] using word_lt hu K

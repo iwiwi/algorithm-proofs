@@ -74,18 +74,7 @@ theorem Clean.push (ok : Clean B h) (c : Cell τ)
   rw [List.getElem?_concat_length] at p
   exact Option.some.inj p ▸ fits
 
-/-- Result of an actual arena transformer. The trace is a cost
-interpretation. It does not appear in any addressable field. -/
-structure Op (τ : Domain) (α : Type) where
-  mem : Heap τ
-  value : α
-  code : Trace
-
 def Op.only {α : Type} (h : Heap τ) (v : α) : Op τ α := ⟨h,v,leaf⟩
-def Op.same {α : Type} (h : Heap τ) (v : α) : Op τ α := ⟨h,v,.done⟩
-
-def push (h : Heap τ) (head : Header τ) (p : Links τ) : Op τ (Ptr τ) :=
-  ⟨h ++ [⟨head,p⟩],.addr h.length,.done⟩
 
 def level : Ptr τ → Nat
   | .addr i => i+1

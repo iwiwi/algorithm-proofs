@@ -1,4 +1,8 @@
-import RangeMode.AgAssembler
+module
+
+public import RangeMode.AgAssembler
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -15,7 +19,7 @@ theorem path_tail {M w t : Nat} {p : Program} {s u : State}
     cases ins <;> first | rfl | skip
     simp only [exec,put]
     unfold Machine.Access at ok
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
   | join _ _ h₁ h₂ => exact h₂.trans h₁
 
 namespace Subject

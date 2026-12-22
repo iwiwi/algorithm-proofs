@@ -55,7 +55,7 @@ theorem enumerate_ok (h : Heap τ) (n : Nat) (p : Ptr τ) :
       next empty =>
         refine ⟨by arith_step,?_⟩
         enter_step
-        simp only [dispatch,op_enumerate,e,empty,if_true]
+        simp only [dispatch,op_enumerate,e,empty,ite_true]
         stop_step
       next nonempty =>
         obtain ⟨_,il⟩ := ih l
@@ -64,7 +64,7 @@ theorem enumerate_ok (h : Heap τ) (n : Nat) (p : Ptr τ) :
         · simp only [List.length_append]
           arith_step
         enter_step
-        simp only [dispatch,op_enumerate,e,if_neg nonempty]
+        simp only [dispatch,op_enumerate,e,ite_eq_right nonempty]
         refine invoke il ?_ (by arith_step) (by arith_step)
         rw [resume,k_listedL]
         refine invoke ir ?_ (by arith_step) (by arith_step)

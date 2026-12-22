@@ -1,4 +1,8 @@
-import RangeMode.AgStream
+module
+
+public import RangeMode.AgStream
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Probe Packed Deep Fringe Ladder

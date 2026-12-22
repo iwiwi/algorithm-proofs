@@ -1,4 +1,8 @@
-import RangeMode.SweepTables
+module
+
+public import RangeMode.SweepTables
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder

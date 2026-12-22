@@ -1,4 +1,8 @@
-import RangeMode.SweepColor
+module
+
+public import RangeMode.SweepColor
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -56,7 +60,7 @@ theorem partition {s : Screen} {P : Prefixes} {i z g h k : Nat}
     | true => rfl
     | false =>
       dsimp only [X,left] at he
-      rw [if_neg (by simp [ht])] at he
+      rw [ite_eq_right (by simp [ht])] at he
       have hh : s.Y P g h c i k < 2^(s.len i) := hash_bound (s.len_le i hi) _ _
       omega
   by_cases ha : s.a.b.quotient P g k + c = s.a.b.quotient P h k
@@ -68,7 +72,7 @@ theorem partition {s : Screen} {P : Prefixes} {i z g h k : Nat}
     exact Or.inl (decide_eq_true ⟨hv,ha⟩)
   right
   dsimp only [X,left] at he
-  rw [if_pos hf] at he
+  rw [ite_eq_left hf] at he
   exact decide_eq_true ⟨hv,he⟩
 
 theorem survivors {s : Screen} {P : Prefixes} {i z g h : Nat}

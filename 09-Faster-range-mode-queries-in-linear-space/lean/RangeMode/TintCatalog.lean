@@ -1,4 +1,8 @@
-import RangeMode.TintOffset
+module
+
+public import RangeMode.TintOffset
+
+@[expose] public section
 
 namespace RangeMode.Tint
 open Probe Packed Thin Digits Deep Fringe Ladder Meet Clip Sweep

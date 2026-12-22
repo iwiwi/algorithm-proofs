@@ -1,4 +1,8 @@
-import RangeMode.ConcreteFilter
+module
+
+public import RangeMode.ConcreteFilter
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

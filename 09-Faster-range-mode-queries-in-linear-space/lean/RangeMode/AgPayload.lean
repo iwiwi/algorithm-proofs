@@ -1,4 +1,8 @@
-import RangeMode.AgRoute
+module
+
+public import RangeMode.AgRoute
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Probe Packed Deep Fringe Ladder

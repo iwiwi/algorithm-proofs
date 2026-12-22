@@ -45,16 +45,6 @@ theorem rom_ok : (assemble program).size=program.length ∧
     ∀ i,i<program.length → ∃ ins,(assemble program)[i]?=some ins ∧ ins.fits program.length :=
   valid_rom _ (fun _ => program_closed)
 
-inductive Return (K : Type) where
-  | next (proc pc : Nat)
-  | right (proc pc : Nat) (r : Ref K)
-  | collect (r : Ref K)
-  | branch (proc yes no : Nat) (r : Ref K)
-
-inductive Register (K : Type) where
-  | run (proc pc : Nat) (r : Ref K)
-  | ret (r : Ref K)
-
 def place (P : List Code) : Cont K → Return K
   | .next proc a => .next (addr P proc) (addr P a)
   | .right proc a x => .right (addr P proc) (addr P a) x
@@ -64,16 +54,6 @@ def place (P : List Code) : Cont K → Return K
 def number (P : List Code) : Control K → Register K
   | .run proc a x => .run (addr P proc) (addr P a) x
   | .ret x => .ret x
-
-def Return.bounded (W m n : Nat) : Return K → Prop
-  | .next i j => i<n ∧ j<n
-  | .right i j x => i<n ∧ j<n ∧ Sized W m x
-  | .collect x => Sized W m x
-  | .branch i j k x => i<n ∧ j<n ∧ k<n ∧ Sized W m x
-
-def Register.bounded (W m n : Nat) : Register K → Prop
-  | .run i j x => i<n ∧ j<n ∧ Sized W m x
-  | .ret x => Sized W m x
 
 theorem place_ok {f : Cont K} (h : FrameOK W m P f) :
     (place P f).bounded W m P.length := by

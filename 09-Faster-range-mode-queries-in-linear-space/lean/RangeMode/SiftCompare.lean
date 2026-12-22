@@ -1,4 +1,8 @@
-import RangeMode.SiftCarry
+module
+
+public import RangeMode.SiftCarry
+
+@[expose] public section
 
 namespace RangeMode.Sift
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -55,7 +59,7 @@ theorem digit {z : Pass} {f : Vec} (hf : ∀ k, f k < z.base) {g c i : Nat}
     · exact Nat.mod_lt _ z.hb
     · exact z.hb
   rw [reply,read_lane hh (Nat.lt_of_lt_of_le hi (Format.len_le hc))]
-  simp only [X,if_pos hi,Nat.mod_eq_of_lt (hf _)]
+  simp only [X,ite_eq_left hi,Nat.mod_eq_of_lt (hf _)]
 
 def keep (z : Pass) (c A B : Nat) :=
   ((List.range (z.p.len c)).filter

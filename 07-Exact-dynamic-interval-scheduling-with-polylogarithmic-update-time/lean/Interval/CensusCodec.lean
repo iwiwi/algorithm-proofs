@@ -95,7 +95,7 @@ theorem decision (a : Choice τ) : readout Format.decision a = [] := by
 theorem prev (p : Option (Ptr τ × Point τ)) : readout Format.previous p = [] := by
   cases p with
   | none => rfl
-  | some v => rw [Format.previous,optional]; simp only [byPair,pointer,point,List.nil_append]
+  | some v => change readout (Format.pair Format.pointer Format.point) v = []; rw [byPair,pointer,point]; rfl
 
 theorem pairFit (p : Two τ) : readout Format.two p = [] := by
   rw [Format.two,via,byPair,pointer,pointer]; rfl

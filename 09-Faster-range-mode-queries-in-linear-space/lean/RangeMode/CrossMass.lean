@@ -1,4 +1,8 @@
-import RangeMode.CrossRoute
+module
+
+public import RangeMode.CrossRoute
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -97,7 +101,7 @@ theorem faults_rate {s : Spec} {t : Nat} {x y : Strip}
   apply total_bound; intro k _
   by_cases hv : s.live (s.pos x y k)
   · obtain ⟨hi,hj⟩ := of_decide_eq_true hv
-    simp only [loss,visit,hv,if_true,pieces]
+    simp only [loss,visit,hv,ite_true,pieces]
     exact box_rate (fun _ hu => ha _ (pair_lt hi hu)) (fun _ hu => hb _ (pair_lt hj hu))
   · simp [loss,visit,hv,total_const]
 

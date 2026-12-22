@@ -1,4 +1,8 @@
-import RangeMode.AgFilterRun
+module
+
+public import RangeMode.AgFilterRun
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

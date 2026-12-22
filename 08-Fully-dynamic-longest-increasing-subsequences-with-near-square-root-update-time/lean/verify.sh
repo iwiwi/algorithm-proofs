@@ -15,6 +15,6 @@ fi
 tail -n 1 "$log"
 python3 -I -S audit.py
 if [[ $* == --fresh ]]; then
-  lake env leanchecker --fresh DynamicLIS.RamMain
-  echo "PASS fresh kernel replay of DynamicLIS.RamMain"
+  lake env leanchecker --fresh Solution
+  echo "PASS fresh kernel replay of Solution (including DynamicLIS.RamMain)"
 fi

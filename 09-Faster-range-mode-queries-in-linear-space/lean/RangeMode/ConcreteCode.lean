@@ -1,4 +1,8 @@
-import RangeMode.ConcreteBuild
+module
+
+public import RangeMode.ConcreteBuild
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -29,6 +33,7 @@ theorem query_readonly {w : Nat} {s : State} (t : Nat) :
   | zero => rfl
   | succ t ih =>
     rw [run]
+    dsimp only
     split
     · exact ih
     · rename_i ins h

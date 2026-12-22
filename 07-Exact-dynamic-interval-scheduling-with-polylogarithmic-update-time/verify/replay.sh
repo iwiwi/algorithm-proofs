@@ -12,4 +12,4 @@ python3 -E -s -S -B online.py "$@"
 python3 -E -s -S -B device.py "$@"
 python3 -E -s -S -B physical.py "$@"
 cd ../lean
-lake env lean -Dexperimental.module=true --trust=0 -j2 -M4096 -DwarningAsError=true --run ../verify/FormatCheck.lean
+lake env lean --trust=0 -j2 -M4096 -DwarningAsError=true --run ../verify/FormatCheck.lean

@@ -1,4 +1,8 @@
-import RangeMode.AgCellMeaning
+module
+
+public import RangeMode.AgCellMeaning
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -41,7 +45,7 @@ theorem PreparedTree.descend (h : PreparedTree e a) (r : Snap e q)
   · have hf := e.on_refines (Subtype.val (p:=fun i => (q i).cut (a i).H≤(q i).off))
     have he (i : {i // (q i).cut (a i).H≤(q i).off}) :
         (q i.val).follow (a i.val).H=(q i.val).viaS (a i.val).H := by
-      rw [Cursor.follow,if_neg (Nat.ne_of_gt (hs _)),if_neg (Nat.not_lt.mpr i.property)]
+      rw [Cursor.follow,ite_eq_right (Nat.ne_of_gt (hs _)),ite_eq_right (Nat.not_lt.mpr i.property)]
     apply SnapEval.congr (q:=fun i => (q i.val).viaS (a i.val).H) _ (fun i => (he i).symm)
     apply (h.pull hf).down (r.pull hf) _ ((r.s.sub h.room.one).pull hf)
       (((r.off.sub hc).mod hx).pull hf)
@@ -50,7 +54,7 @@ theorem PreparedTree.descend (h : PreparedTree e a) (r : Snap e q)
   have hf := e.on_refines (Subtype.val (p:=fun i => (q i).off<(q i).cut (a i).H))
   have he (i : {i // (q i).off<(q i).cut (a i).H}) :
       (q i.val).follow (a i.val).H=(q i.val).viaP (a i.val).H := by
-    rw [Cursor.follow,if_neg (Nat.ne_of_gt (hs _)),if_pos i.property]
+    rw [Cursor.follow,ite_eq_right (Nat.ne_of_gt (hs _)),ite_eq_left i.property]
   apply SnapEval.congr (q:=fun i => (q i.val).viaP (a i.val).H) _ (fun i => (he i).symm)
   apply (h.pull hf).down (r.pull hf) _ (r.s.pull hf) ((r.off.mod hp).pull hf)
     ((r.off.div hp).pull hf).addr
@@ -62,7 +66,7 @@ theorem PreparedTree.follow (h : PreparedTree e a) (r : Snap e q)
   apply SnapEval.split r.s (Know.zero _)
   · have hf := e.on_refines (Subtype.val (p:=fun i => (q i).s≤0))
     apply ((r.pull hf).eval _).congr
-    intro i; rw [Cursor.follow,if_pos (Nat.eq_zero_of_le_zero i.property)]
+    intro i; rw [Cursor.follow,ite_eq_left (Nat.eq_zero_of_le_zero i.property)]
   have hf := e.on_refines (Subtype.val (p:=fun i => 0<(q i).s))
   exact (h.pull hf).descend (r.pull hf) (fun _ => hi _) (fun i => i.property)
 

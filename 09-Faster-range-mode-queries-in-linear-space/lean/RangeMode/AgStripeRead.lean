@@ -1,4 +1,8 @@
-import RangeMode.AgPermutation
+module
+
+public import RangeMode.AgPermutation
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Bulk Digits

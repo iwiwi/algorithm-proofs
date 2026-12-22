@@ -11,10 +11,6 @@ variable {τ : Domain}
 
 namespace Eval
 
-def planCells : Plan τ → Nat
-  | .page _ => 1
-  | .node _ l r => planCells l+planCells r+1
-
 /-- Each active record becomes the corresponding plan record.
 The completed left child stays allocated through the right call. -/
 def planning : Nat → Nat → Commands τ → Proc (Median τ)

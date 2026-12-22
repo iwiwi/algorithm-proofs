@@ -8,12 +8,6 @@ namespace Interval.Live
 open Direct
 variable {τ : Domain}
 
-/- A locator is a path-copied tree. For a prefix it indexes starts.
-For a single batch it indexes finishes. A limit is one position
-past the maximum, or bottom for the empty set. -/
-
-def later (x y : Point τ) : Point τ := if x.lt y then y else x
-
 variable {X : Times τ} {x y : Point τ}
 
 theorem later_ok (hx : x.Low X) (hy : y.Low X) :
@@ -82,7 +76,7 @@ variable {fin : Bool} {p q : Pool} {t : Locator τ} {i : Job τ.T}
 theorem single_limit (h : Known X i) (fin : Bool) :
     (one fin i).limit.Low X ∧ (one fin i).limit.val X = key fin (num X i) + 1 := by
   have start : (Point.center i.l).Real X := ⟨h.1,rfl⟩
-  cases fin <;> simp only [one,limit,key,Bool.false_eq_true,if_false,if_true,h.coords.1,h.coords.2]
+  cases fin <;> simp only [one,limit,key,Bool.false_eq_true,ite_false,ite_true,h.coords.1,h.coords.2]
   · exact start.next_low
   · exact h.real.next_low
 

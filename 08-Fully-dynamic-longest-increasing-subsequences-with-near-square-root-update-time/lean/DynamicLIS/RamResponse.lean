@@ -28,11 +28,6 @@ variable {code : Layout} {unit : Processor K} {P : List Code} {C : Nat}
 
 variable {s₀ : Engine K} {post : Nat → Storage K → Prop}
 
-/-- The observable event depends only on the first stop of the
-numeric machine. In particular, there is no correctness premise. -/
-def Reply (code : Layout) (s : Engine K) (t : Nat) (D : Storage K) :=
-  s.runFor code t=.done D D.report ∧ ∀ i,i<t → (s.runFor code i).complete=false
-
 theorem Reply.unique (h : Reply code s₀ t D) (g : Reply code s₀ u E) : t=u ∧ D=E := by
   have he : t=u := by
     rcases Nat.lt_trichotomy t u with hl|hl|hl

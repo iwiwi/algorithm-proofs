@@ -1,4 +1,8 @@
-import RangeMode.ClipExpectation
+module
+
+public import RangeMode.ClipExpectation
+
+@[expose] public section
 
 namespace RangeMode.Clip
 open Probe Packed Thin Digits Deep Fringe Ladder Meet

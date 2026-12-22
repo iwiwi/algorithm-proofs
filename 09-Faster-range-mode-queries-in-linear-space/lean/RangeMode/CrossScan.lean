@@ -1,4 +1,8 @@
-import RangeMode.CrossMass
+module
+
+public import RangeMode.CrossMass
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -39,7 +43,7 @@ theorem round_spec {s : Spec} {z t k : Nat} {x y : Strip} {v : Vec} {tab a b : M
   · obtain ⟨hi,hj⟩ := of_decide_eq_true hp
     have hs : s.Short t (s.sliceAt x (s.pos x y k).1) (s.sliceAt y (s.pos x y k).2) :=
       fun _ hu _ hv => h.short _ (pair_lt hi hu) _ (pair_lt hj hv)
-    simp only [roundAt,hp,ha _ hi,hb _ hj,Int.toNat_natCast,peek_ok hm,if_true,
+    simp only [roundAt,hp,ha _ hi,hb _ hj,Int.toNat_natCast,peek_ok hm,ite_true,
       allowance,hotStep,loss,visit,pieces]
     obtain ⟨he,ht⟩ := inspect_spec (z := z) hs rfl
     obtain ⟨i,hu,j,hv,hx⟩ := he.1

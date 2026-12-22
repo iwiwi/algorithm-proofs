@@ -1,4 +1,8 @@
-import RangeMode.Combine
+module
+
+public import RangeMode.Combine
+
+@[expose] public section
 
 /-! Sorted ranks, one-sided rounding, and an explicit enumeration of the
 possible errors. The left table is a permutation of N boundaries. For a
@@ -37,7 +41,7 @@ theorem order_sorted (N : Nat) (x : Weights) :
     simp only [Bool.or_eq_true, decide_eq_true_eq]
     intro a b
     omega
-  simpa [order] using List.sorted_mergeSort
+  simpa [order] using List.pairwise_mergeSort
     (le := fun a b => decide (x a ≤ x b)) trans total (List.range N)
 
 theorem cut_spec {xs : List Nat} {x : Weights} {i : Nat} (hi : i ∈ xs)

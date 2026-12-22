@@ -1,4 +1,8 @@
-import RangeMode.AgSaltGame
+module
+
+public import RangeMode.AgSaltGame
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -36,8 +40,8 @@ theorem fill_count (p : Format) (n : Nat) (xs : List Nat) :
   | zero => simp [Acc.fill,completeChunks]
   | succ n ih =>
     by_cases h : xs.length<p.a
-    · rw [Acc.fill,if_pos h,chunks_zero _ _ h]; rfl
-    rw [Acc.fill,if_neg h,chunks_succ _ _ (Nat.le_of_not_lt h)]
+    · rw [Acc.fill,ite_eq_left h,chunks_zero _ _ h]; rfl
+    rw [Acc.fill,ite_eq_right h,chunks_succ _ _ (Nat.le_of_not_lt h)]
     exact congrArg (·+1) (ih _)
 
 theorem fill_last (p : Format) (n : Nat) (xs : List Nat) :
@@ -47,7 +51,7 @@ theorem fill_last (p : Format) (n : Nat) (xs : List Nat) :
   | succ n ih =>
     by_cases h : xs.length<p.a
     · simp [Acc.fill,h,chunks_zero p _ h]
-    rw [Acc.fill,if_neg h,chunks_succ _ _ (Nat.le_of_not_lt h),Nat.succ_mul,Nat.add_comm _ p.a,
+    rw [Acc.fill,ite_eq_right h,chunks_succ _ _ (Nat.le_of_not_lt h),Nat.succ_mul,Nat.add_comm _ p.a,
       ←List.drop_drop]
     exact ih _
 
@@ -59,7 +63,7 @@ theorem fill_field (p : Format) (n : Nat) (xs : List Nat) (j : Nat) :
   | succ n ih =>
     by_cases h : xs.length<p.a
     · simp [Acc.fill,h,chunks_zero p _ h,nth]
-    rw [Acc.fill,if_neg h,chunks_succ _ _ (Nat.le_of_not_lt h)]
+    rw [Acc.fill,ite_eq_right h,chunks_succ _ _ (Nat.le_of_not_lt h)]
     cases j with
     | zero => simp [nth]
     | succ j =>

@@ -1,4 +1,8 @@
-import RangeMode.Linear
+module
+
+public import RangeMode.Linear
+
+@[expose] public section
 
 /-! Explicit finite inequalities for the packed linear-space index.
 L is the payload width, g the log number of blocks and b the log block

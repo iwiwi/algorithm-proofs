@@ -1,4 +1,8 @@
-import RangeMode.Interior
+module
+
+public import RangeMode.Interior
+
+@[expose] public section
 
 /-! A finite contiguous index for the linear-space benchmark.
 The query sees n and its parameter header, one persistent array,

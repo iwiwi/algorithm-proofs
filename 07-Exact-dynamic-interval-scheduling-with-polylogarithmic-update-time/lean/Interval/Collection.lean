@@ -84,14 +84,14 @@ theorem round_bound {e : Request} {s : Arena} (good : Arena.Good n s)
   next reset =>
     dsimp only
     rcases reset with roll|large
-    · rw [if_pos roll]
+    · rw [ite_eq_left roll]
       unfold factor at *
       omega
     · split <;> unfold factor at * <;> omega
   next ordinary =>
     dsimp only
     have no := not_or.mp ordinary
-    rw [if_neg no.1]
+    rw [ite_eq_right no.1]
     unfold factor at *
     omega
 

@@ -1,4 +1,8 @@
-import RangeMode.AgAsk
+module
+
+public import RangeMode.AgAsk
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -42,10 +46,10 @@ variable {A : List Nat} {a : Band.Params} {c : Bulk.Core} {pre : State}
 
 theorem Installed.memory (h : Installed A a pre) (hs : Fine.Linked c A.length a) :
     StoredIndex A a (retained pre (pre.reg 0)) :=
-  h.index.preserve hs (fun i hi => by rw [retained,h.length,if_pos hi])
+  h.index.preserve hs (fun i hi => by rw [retained,h.length,ite_eq_left hi])
 
 theorem Installed.pad (h : Installed A a pre) (i : Nat) (hi : kept A.length≤i) :
-    retained pre (pre.reg 0) i=0 := by rw [retained,h.length,if_neg (Nat.not_lt.mpr hi)]
+    retained pre (pre.reg 0) i=0 := by rw [retained,h.length,ite_eq_right (Nat.not_lt.mpr hi)]
 
 theorem Installed.start (h : Installed A a pre) (hs : Fine.Linked c A.length a)
     (hl : l<z) (hz : z≤A.length) :

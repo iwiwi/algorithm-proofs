@@ -12,14 +12,6 @@ variable {τ : Domain}
 
 namespace Engine
 
-def top (h : Heap τ) (l r : Rgn τ) : Req τ .flag :=
-  .tall h l.main.starts r.main.starts
-
-def returnParent (h : Heap τ) (x : Token τ) (m : Two τ) (l r : Rgn τ) (n : Nat) :
-    Instr τ .region :=
-  let y := Phys.parent h x m l r
-  .ret ⟨y.mem,⟨y.value,n⟩⟩
-
 def op_append (xs : Jobs τ) (ys : Jobs τ) :
     Instr τ .jobs :=
   match xs with

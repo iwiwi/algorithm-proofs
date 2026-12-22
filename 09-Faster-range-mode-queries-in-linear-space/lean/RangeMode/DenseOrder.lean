@@ -1,4 +1,8 @@
-import RangeMode.RefBackup
+module
+
+public import RangeMode.RefBackup
+
+@[expose] public section
 
 namespace RangeMode.Dense
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -22,7 +26,7 @@ theorem ordered (d : Nat) (f : Nat → Int) :
     simp only [decide_eq_true_eq]; intro a b c h₁ h₂; omega
   have hv : ∀ a b : Nat, decide (f a ≤ f b) || decide (f b ≤ f a) := by
     simp only [Bool.or_eq_true,decide_eq_true_eq]; intro a b; omega
-  simpa [sorted] using List.sorted_mergeSort (le := fun i j => decide (f i ≤ f j))
+  simpa [sorted] using List.pairwise_mergeSort (le := fun i j => decide (f i ≤ f j))
     ht hv (List.range d)
 
 theorem rank_eq {d k : Nat} (hk : k < d) (f : Nat → Int) :

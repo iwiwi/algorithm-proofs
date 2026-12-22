@@ -1,4 +1,8 @@
-import RangeMode.ConcreteGrow
+module
+
+public import RangeMode.ConcreteGrow
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -35,7 +39,7 @@ theorem emitValue_spec {n s p j q} {r m : Tape} (h : p+j < cap n)
     store (by msimp)
   cases row
   · exact ev.le (by decide)
-  · simp only [emitValue,if_true]
+  · simp only [emitValue,ite_true]
     by_cases hs : q ≤ s
     · rw [Nat.min_eq_right hs]
       exact takeYes (by msimp) ev
@@ -49,7 +53,7 @@ theorem RowPart.next {m p j f} (h : RowPart m p j f) :
   intro i hi
   by_cases he : i = j
   · subst i; simp [put]
-  · rw [put,if_neg (by omega),h _ (by omega)]
+  · rw [put,ite_eq_right (by omega),h _ (by omega)]
 
 theorem RowPart.keep {m p j f s v} (h : RowPart m p j f) (hk : Keep s m v)
     (hs : p+j ≤ s) : RowPart v p j f :=

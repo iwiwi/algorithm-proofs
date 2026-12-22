@@ -1,4 +1,8 @@
-import RangeMode.AgTintSwitch
+module
+
+public import RangeMode.AgTintSwitch
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -24,7 +28,7 @@ theorem KitStats.tint (h : KitStats (e.showing l) p)
     intro i
     rw [(p i).count]
     have hh := ht i
-    unfold Tint.query at hh; dsimp only; omega
+    unfold Tint.query at hh; omega
   intro J g f j hf hj hi hh
   have hm := hd.short hf
   have he := h.pull hm

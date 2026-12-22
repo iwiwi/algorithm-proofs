@@ -1,4 +1,8 @@
-import RangeMode.DeepMasks
+module
+
+public import RangeMode.DeepMasks
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

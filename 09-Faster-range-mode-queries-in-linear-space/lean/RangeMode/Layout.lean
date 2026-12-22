@@ -1,4 +1,8 @@
-import RangeMode.Peel
+module
+
+public import RangeMode.Peel
+
+@[expose] public section
 
 /-! A contiguous representation of the pruned product index. The row
 and column factors r,c are the sizes at depth t; the top sizes are
@@ -51,12 +55,12 @@ theorem pack_at {w n i : Nat} {mem : Mem} {blocks : Nat → Mem}
 theorem left_part {n m : Nat} {mem a b : Mem} (h : Agrees (n+m) mem (append n a b)) :
     Agrees n mem a := by
   intro i hi
-  rw [h i (by omega), append, if_pos hi]
+  rw [h i (by omega), append, ite_eq_left hi]
 
 theorem right_part {n m : Nat} {mem a b : Mem} (h : Agrees (n+m) mem (append n a b)) :
     Agrees m (view mem n) b := by
   intro i hi
-  rw [view, h (n+i) (by omega), append, if_neg (by omega), Nat.add_sub_cancel_left]
+  rw [view, h (n+i) (by omega), append, ite_eq_right (by omega), Nat.add_sub_cancel_left]
 
 /-- Compiler specification. Evaluate each shared or private child
     matrix once, then recurse on it. No input rows need to be retained

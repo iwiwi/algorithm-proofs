@@ -1,4 +1,8 @@
-import RangeMode.AgItemPosition
+module
+
+public import RangeMode.AgItemPosition
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

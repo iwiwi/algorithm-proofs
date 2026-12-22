@@ -1,4 +1,8 @@
-import RangeMode.AgIndexGrid
+module
+
+public import RangeMode.AgIndexGrid
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Bulk Packet

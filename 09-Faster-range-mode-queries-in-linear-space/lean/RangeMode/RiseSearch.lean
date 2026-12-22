@@ -1,4 +1,8 @@
-import RangeMode.RisePage
+module
+
+public import RangeMode.RisePage
+
+@[expose] public section
 
 namespace RangeMode.Rise
 open Probe Packed Thin Digits Deep

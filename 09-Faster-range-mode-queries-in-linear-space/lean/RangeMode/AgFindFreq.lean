@@ -1,4 +1,8 @@
-import RangeMode.AgPathSearch
+module
+
+public import RangeMode.AgPathSearch
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -35,14 +39,14 @@ theorem findFreq (h : PathStats e (fun i => (p i).z)) (hu : Know e (fun i => (p 
   apply Eval.casesLE hb hh
   · apply ((Know.zero _).eval _).congr
     intro i
-    rw [Ladder.Span.seek,if_neg (Nat.not_lt.mpr i.property)]
+    rw [Ladder.Span.seek,ite_eq_right (Nat.not_lt.mpr i.property)]
   let P := fun i => x i/(p i).u+1<y i/(p i).u
   have hc := h.pull (e.on_refines (Subtype.val : Subtype P → I))
   have hk (i : Subtype P) := Ladder.Span.covers (p:=p i.val) (hj i.val)
   apply (hc.capped (hm.cut P) (hh.cut P) (hb.cut P) (fun _ => ha _)
     (fun i => Nat.lt_trans i.property (hk i)) hk).congr
   intro i
-  rw [Ladder.Span.seek,if_pos i.property]
+  rw [Ladder.Span.seek,ite_eq_left i.property]
   dsimp only
   split
   · assumption

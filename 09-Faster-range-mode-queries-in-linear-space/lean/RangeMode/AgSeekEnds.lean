@@ -1,4 +1,8 @@
-import RangeMode.AgFindFreq
+module
+
+public import RangeMode.AgFindFreq
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -32,7 +36,7 @@ theorem levelPath (a : Band.Params) (j : Nat) (hj : j≤a.u) :
     (a.level j).p=a.span j hj := by
   rcases Nat.eq_or_lt_of_le hj with h|h
   · subst j; rw [a.last_eq]; rfl
-  rw [Band.Params.level,dif_pos h]; rfl
+  rw [Band.Params.level,dite_eq_left h]; rfl
 
 theorem levelCourse (a : Band.Params) (j : Nat) (hj : j≤a.u) :
     (a.level j).p.z=a.course j := by rw [levelPath a j hj]; rfl

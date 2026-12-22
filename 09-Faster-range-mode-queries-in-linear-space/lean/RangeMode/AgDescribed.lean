@@ -1,4 +1,8 @@
-import RangeMode.AgProductBuild
+module
+
+public import RangeMode.AgProductBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -52,6 +56,7 @@ theorem Described.leftMatrix (h : Described e a A) (hc : Know e c) :
   intro i
   have hy' : y i<(a (f i)).core.b.p.D := by rw [frameD]; exact hm _
   simp only [Dense.left,flag_pair,Dense.describe,(field_valid _ _).tag _ (ha i) _ hy']
+  rfl
 
 theorem Described.rightMatrix (h : Described e a A) (hc : Know e c)
     (hi : ∀ i, c i<Dense.classes (a i).core) (hd : Know e d) :

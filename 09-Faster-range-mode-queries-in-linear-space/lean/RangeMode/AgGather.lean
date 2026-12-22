@@ -1,4 +1,8 @@
-import RangeMode.AgTensor
+module
+
+public import RangeMode.AgTensor
+
+@[expose] public section
 
 namespace RangeMode.AG
 

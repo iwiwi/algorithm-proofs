@@ -1,4 +1,8 @@
-import RangeMode.Family
+module
+
+public import RangeMode.Family
+
+@[expose] public section
 
 namespace RangeMode.Shape
 open Bucket Thin Directory

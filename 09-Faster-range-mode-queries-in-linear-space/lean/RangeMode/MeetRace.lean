@@ -1,4 +1,8 @@
-import RangeMode.MeetView
+module
+
+public import RangeMode.MeetView
+
+@[expose] public section
 
 namespace RangeMode.Meet
 open Probe Packed Thin Digits Deep Fringe Ladder

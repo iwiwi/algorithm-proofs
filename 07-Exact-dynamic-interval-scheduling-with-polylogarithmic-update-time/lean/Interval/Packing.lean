@@ -14,14 +14,6 @@ namespace Interval
 section
 variable {α : Type} [LT α] [LE α]
 
-def Compatible (i j : Job α) : Prop := i.r ≤ j.l ∨ j.r ≤ i.l
-
-def Independent (s x : Pool α) : Prop := x ⊆ s ∧ x.Pairwise Compatible
-
-def MaximumPacking (s : Pool α) (k : Nat) : Prop :=
-  (∃ x, Independent s x ∧ x.length = k) ∧
-  ∀ x, Independent s x → x.length ≤ k
-
 theorem MaximumPacking.perm {p q : Pool α} {k : Nat}
     (h : MaximumPacking p k) (e : p.Perm q) : MaximumPacking q k := by
   obtain ⟨⟨ys, ⟨sy, fy⟩, len⟩, dom⟩ := h
@@ -63,7 +55,7 @@ theorem Independent.feasible_order {s x : Pool} (h : Independent s x) :
   have pw : y.Pairwise Compatible :=
     perm.symm.pairwise h.2 fun p => Or.symm p
   have ord : y.Pairwise (fun i j => i.r ≤ j.r) := by
-    have := List.sorted_mergeSort (le := rel) (by intros; simp [rel] at *; omega)
+    have := List.pairwise_mergeSort (le := rel) (by intros; simp [rel] at *; omega)
       (by intros; simp [rel]; omega) x
     simpa [rel, y] using this
   refine ⟨y, ⟨fun i m => h.1 (perm.subset m), ordered_fits ?_ (fun _ _ => Nat.zero_le _)⟩,

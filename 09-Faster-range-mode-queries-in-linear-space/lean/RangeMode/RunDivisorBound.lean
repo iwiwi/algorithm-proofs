@@ -1,4 +1,8 @@
-import RangeMode.RunDivisors
+module
+
+public import RangeMode.RunDivisors
+
+@[expose] public section
 
 namespace RangeMode.Run
 open Probe
@@ -28,7 +32,7 @@ theorem divisor_list {k n : Nat} (hk : 0 < k) (hn : 0 < n) (b : Nat)
     by_cases he : n = 1
     · subst n
       exact ⟨[1],fun _ h => by simp [Nat.eq_one_of_dvd_one h],
-        by simpa using Nat.pow_pos (constant_pos hk) (n := 2^k-b)⟩
+        by simpa using! Nat.pow_pos (constant_pos hk) (n := 2^k-b)⟩
     obtain ⟨p,hp⟩ := least_factor (show 1 < n by omega)
     obtain ⟨e,r,hr,hnr⟩ := strip_all hp.1 n hn
     have ht : r ∣ n := ⟨p^e,by rw [hr,Nat.mul_comm]⟩

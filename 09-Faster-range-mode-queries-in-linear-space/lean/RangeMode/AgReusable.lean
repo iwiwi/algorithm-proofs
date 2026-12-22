@@ -1,4 +1,8 @@
-import RangeMode.AgBuildCost
+module
+
+public import RangeMode.AgBuildCost
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -43,7 +47,7 @@ theorem frozen_pre (hv : Valid (words 20 A.length) p) (hs : p.reg 0+1≤16385*A.
   · intro j; unfold retained; split
     · exact hv.2 _
     exact Nat.pow_pos (by decide)
-  intro j hj; rw [retained,if_neg (Nat.not_lt.mpr hj)]
+  intro j hj; rw [retained,ite_eq_right (Nat.not_lt.mpr hj)]
 
 theorem Frozen.start (hp : Frozen A h m) (hl : l<z) (hz : z≤A.length) :
     Valid (words 20 A.length) (init [A.length,l,z,h] m) := by
@@ -65,7 +69,7 @@ theorem ReadyIndex.answers (hp : ReadyIndex q A (p.reg 0) (retained p (p.reg 0))
   refine ⟨j,b,hf,within_mono hw (Nat.add_le_add_left ht _),?_,he,
     Nat.le_trans hj ht,rate_sub hj (Nat.le_refl _) hr⟩
   intro k hk i hi
-  exact (hm k hk i hi).trans (if_pos hi)
+  exact (hm k hk i hi).trans (ite_eq_left hi)
 
 theorem rate_scale (c : Nat) {n : Nat} (ht : Rate d n t) :
     Rate (c^2*d) n (c*t) := by

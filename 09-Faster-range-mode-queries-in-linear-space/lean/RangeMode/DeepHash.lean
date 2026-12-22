@@ -1,5 +1,9 @@
-import RangeMode.PackedPlan
-import RangeMode.RunChoose
+module
+
+public import RangeMode.PackedPlan
+public import RangeMode.RunChoose
+
+@[expose] public section
 
 /-! A family of short labels. Use a register twice as wide as the
 input. Counting short arcs can then be done without a coprimality

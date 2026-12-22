@@ -1,5 +1,9 @@
-import RangeMode.RunTensor
-import RangeMode.RunCorrect
+module
+
+public import RangeMode.RunTensor
+public import RangeMode.RunCorrect
+
+@[expose] public section
 
 /-! Use ordinary products either in the query-pair orientation or
 in the rotated orientation for computing all pivot votes at once. -/

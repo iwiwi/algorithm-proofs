@@ -1,4 +1,8 @@
-import RangeMode.AgSimStep
+module
+
+public import RangeMode.AgSimStep
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -83,7 +87,7 @@ theorem Visible.simulate (p : Visible e q s) (a : Limits e q h U w)
     have ha := a.pull hf
     have hp := ha.unpack (s:=fun i => play q (h (f i)) (U (f i)) (w (f i))
         (s (f i)) (j i)) hc (by
-      intro i; dsimp only
+      intro i
       induction j i with
       | zero => exact p.bound _
       | succ _ ih => exact extent_pc ih)

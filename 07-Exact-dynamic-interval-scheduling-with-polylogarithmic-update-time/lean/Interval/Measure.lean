@@ -139,7 +139,7 @@ theorem build_le (a : Nat) (xs : Pool) (rs : readyStack d h s) (len : s.length â
     | nil => simp only [buildTicks, build, Nat.mul_one]; omega
     | cons i is =>
       have := bisect_le (d := d) (leafTest i) (fun _ _ => 1) d 0
-        (limit d a) (.flat none) (by intros; simp only; omega)
+        (limit d a) (.flat none) (by intros; omega)
       simp only [buildTicks, build, singletonPage, singleTicks, Nat.mul_add, Nat.mul_one]
       omega
   | succ h ih =>

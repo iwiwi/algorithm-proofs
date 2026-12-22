@@ -1,4 +1,8 @@
-import RangeMode.AgStable
+module
+
+public import RangeMode.AgStable
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -15,7 +19,7 @@ theorem sample_get {n j : Nat} (hj : j<n) (k : Tape) :
 
 theorem sorted_perm (n : Nat) (k : Tape) (d : Nat) :
     (sortedIdx n k d).Perm (List.range n) := by
-  simpa only [sample_len] using (digits_order (samples n k) d).perm
+  simpa only [sample_len] using! (digits_order (samples n k) d).perm
 
 theorem sorted_bound {n j d : Nat} {k : Tape} (h : j∈sortedIdx n k d) : j<n :=
   List.mem_range.mp ((sorted_perm n k d).mem_iff.mp h)
@@ -50,6 +54,6 @@ theorem sorted_write (he : Room e) (hn : Know e n) (hd : Know e d)
     exact (hk.get hf hj hi).congr (fun i => (sample_get (hi i) _).symm)
   have hu := sort_digits ha he (hn.congr (fun _ => (sample_len ..).symm)) hd
     (z:=z) (by simpa only [sample_len] using hs)
-  simpa only [sample_len] using hu
+  simpa only [sample_len] using! hu
 
 end RangeMode.AG

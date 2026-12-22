@@ -24,10 +24,6 @@ variable {s s' : Stage K} {mode : Frame K}
 /-- Bounds on allocated array lengths, even for retired slots. -/
 def Band (lo hi : Nat) (B : Buffer K) := lo≤B.cells.size ∧ B.cells.size≤hi
 
-def Frame.other : Frame K → Buffer K
-  | .boot Q => Q.mem
-  | .front _ R | .serve R | .extend R _ => R.mem
-
 def Reserved (lo hi : Nat) : Stage K → Prop
   | .choose _ _ _ P Q => Band lo hi P.mem ∧ Band lo hi Q.mem
   | .load _ _ R Q => Band lo hi R.mem ∧ Band lo hi Q.mem

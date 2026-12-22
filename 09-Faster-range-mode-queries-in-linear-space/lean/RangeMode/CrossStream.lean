@@ -1,4 +1,8 @@
-import RangeMode.CrossRisk
+module
+
+public import RangeMode.CrossRisk
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

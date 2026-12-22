@@ -12,24 +12,7 @@ namespace Interval.OrderedKeys
 
 variable {τ : Domain}
 
-inductive Slots (τ : Domain) where
-  | nil
-  | item (v : Option (Job τ.T))
-  | fork (l r : Slots τ)
-
 namespace Slots
-
-def left : (Slots τ) → (Slots τ)
-  | .fork l _ => l
-  | _ => .nil
-
-def right : (Slots τ) → (Slots τ)
-  | .fork _ r => r
-  | _ => .nil
-
-def value : (Slots τ) → Option (Job τ.T)
-  | .item j => j
-  | _ => none
 
 def read (s : Slots τ) : Nat → Nat → Option (Job τ.T)
   | 0, _ => s.value
@@ -53,18 +36,18 @@ theorem read_set (s : Slots τ) (v : Option (Job τ.T)) {d k j : Nat}
   induction d generalizing k j s with
   | zero =>
     have h : j = k := by simp only [Nat.pow_zero] at *; omega
-    rw [if_pos h]; rfl
+    rw [ite_eq_left h]; rfl
   | succ d ih =>
     rw [Nat.pow_succ] at hk hj
     rw [read, read, set]
     by_cases a : k < 2^d <;> by_cases b : j < 2^d
-    · rw [if_pos a, if_pos b, if_pos b]
+    · rw [ite_eq_left a, ite_eq_left b, ite_eq_left b]
       exact ih _ a b
-    · rw [if_pos a, if_neg b, if_neg b, if_neg (show j ≠ k by omega)]
+    · rw [ite_eq_left a, ite_eq_right b, ite_eq_right b, ite_eq_right (show j ≠ k by omega)]
       rfl
-    · rw [if_neg a, if_pos b, if_pos b, if_neg (show j ≠ k by omega)]
+    · rw [ite_eq_right a, ite_eq_left b, ite_eq_left b, ite_eq_right (show j ≠ k by omega)]
       rfl
-    · rw [if_neg a, if_neg b, if_neg b]
+    · rw [ite_eq_right a, ite_eq_right b, ite_eq_right b]
       dsimp only [right]
       rw [ih _ (by omega) (by omega)]
       simp only [show j-2^d = k-2^d ↔ j=k by omega]

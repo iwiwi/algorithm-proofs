@@ -1,4 +1,8 @@
-import RangeMode.AgSelectList
+module
+
+public import RangeMode.AgSelectList
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.AgReferenceBuild
+module
+
+public import RangeMode.AgReferenceBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

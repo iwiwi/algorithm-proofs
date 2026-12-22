@@ -1,4 +1,8 @@
-import RangeMode.RiseSearch
+module
+
+public import RangeMode.RiseSearch
+
+@[expose] public section
 
 namespace RangeMode.Rise
 open Probe Packed Thin Digits Deep
@@ -40,7 +44,7 @@ theorem subrank_ok {z : Codec} {f : Vec} {i : Nat} {t a h : Mem}
   rw [hh 0 (by decide),hh 3 (by decide),hh 4 (by decide)]
   simp only [data, show (3:Nat) ≠ 0 by decide, show (4:Nat) ≠ 0 by decide,
     show (3:Nat) ≠ 1 by decide, show (4:Nat) ≠ 1 by decide, show (3:Nat) ≠ 2 by decide,
-    show (4:Nat) ≠ 2 by decide, show (4:Nat) ≠ 3 by decide,if_true,if_false,
+    show (4:Nat) ≠ 2 by decide, show (4:Nat) ≠ 3 by decide,ite_true,ite_false,
     Int.toNat_natCast,hs,hm,hl]
   apply measure_ok hf hi ht ha rfl _ hm'
   rw [many,z.small_eq]

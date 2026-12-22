@@ -1,4 +1,8 @@
-import RangeMode.AgOdometer
+module
+
+public import RangeMode.AgOdometer
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -29,7 +33,7 @@ theorem Region.increment (p : Region e d d h) (hw : ∀ i, w i=(e.a i).w)
     apply (he.load ha bound).congr
     intro b
     change paint _ _ _ _ _=_
-    rw [paint,if_neg (by omega),hb _ _ b.lt]
+    rw [paint,ite_eq_right (by omega),hb _ _ b.lt]
   have hc : Test g (fun b => carryIn (w b.i) (h b.i) (j b.i) b.j) (fun b => h b.i) := by
     refine (Test.every (t:=fun _ => 0) he hi ?_).mono (fun b => by
       rw [steps,Nat.mul_one]; exact Nat.le_of_lt b.lt)
@@ -45,7 +49,7 @@ theorem Region.increment (p : Region e d d h) (hw : ∀ i, w i=(e.a i).w)
       (hh.trans (paint_take (v:=v (f i).i) (hl i)))
   have hy : Eval g (fun b => v b.i b.j) (fun b => h b.i) := by
     have ho := hx.op (z:=fun b => Op.apply .add (w b.i)
-      (candidate (w b.i) (h b.i) (j b.i) b.j) 1) he.one .add (fun b _ _ => by dsimp only; rw [hw]; rfl)
+      (candidate (w b.i) (h b.i) (j b.i) b.j) 1) he.one .add (fun b _ _ => by rw [hw]; rfl)
     exact (hc.choose ho hx).congr (fun b => tick_digit _ _ _ _ b.lt)
   apply (Act.write he ha hy (fun b => Nat.le_trans (p.low b.i) (Nat.le_add_right ..)) bound).congr
   intro b

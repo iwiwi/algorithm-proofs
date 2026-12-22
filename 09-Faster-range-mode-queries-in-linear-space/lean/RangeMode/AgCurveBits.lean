@@ -1,4 +1,8 @@
-import RangeMode.AgContourBuild
+module
+
+public import RangeMode.AgContourBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

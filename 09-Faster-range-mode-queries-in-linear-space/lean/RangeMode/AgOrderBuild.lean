@@ -1,4 +1,8 @@
-import RangeMode.AgRankCount
+module
+
+public import RangeMode.AgRankCount
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -56,8 +60,8 @@ theorem Access.order (p : Access e n k u) (s : Scalars e a)
     Writes e m v t z := by
   refine ((Writes.nat (s:=fun _ => 0) hn p).mono hu).usingTable
     (b:=fun i => 4*n i+1+b i) ?_ ?_ ?_ hm ?_
-  · intro i; dsimp only; have := hz i; omega
-  · intro i; dsimp only; have := hz i; omega
+  · intro i; have := hz i; omega
+  · intro i; have := hz i; omega
   · intro i; exact Nat.le_trans (Nat.le_mul_of_pos_right _ (Nat.pow_pos (a i).zp)) (ht i)
   intro J g f hf hc
   have ha : Access g (fun i => n (f i)) (fun i => k (f i)) (fun _ => 0) :=

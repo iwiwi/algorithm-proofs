@@ -1,4 +1,8 @@
-import RangeMode.Menus
+module
+
+public import RangeMode.Menus
+
+@[expose] public section
 
 namespace RangeMode.Patch
 open Probe

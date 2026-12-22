@@ -1,4 +1,8 @@
-import RangeMode.TwinReserve
+module
+
+public import RangeMode.TwinReserve
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

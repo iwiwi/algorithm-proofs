@@ -1,4 +1,8 @@
-import RangeMode.AgShortRun
+module
+
+public import RangeMode.AgShortRun
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -47,6 +51,6 @@ theorem ShortIndex.answers (h : ShortIndex A p)
   obtain ⟨h₁,h₂,h₃⟩ := short_estimate hd (by omega) hk
   refine ⟨k,_,hf,within_mono hw (Nat.le_trans h₁ (Nat.le_add_left ..)),?_,he,h₂,h₃⟩
   intro j hj i hi
-  exact (hk' j hj i (h.length ▸ hi : i<32*A.length)).trans (if_pos hi)
+  exact (hk' j hj i (h.length ▸ hi : i<32*A.length)).trans (ite_eq_left hi)
 
 end RangeMode.AG

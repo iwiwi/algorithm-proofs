@@ -37,10 +37,10 @@ theorem Partition.region (t : Partition m a b p x k) :
     Region m a (exitWeight m b p) x k := by
   induction t with
   | stop low _ =>
-    rw [exitWeight, if_neg low]
+    rw [exitWeight, ite_eq_right low]
     exact .low ..
   | @branch m n a d b c x y k j l r lt rt ord lo ends bc h bl br lh rh =>
-    rw [exitWeight, if_pos h]
+    rw [exitWeight, ite_eq_left h]
     have size : (terminals (l++r) b).length ≤ m+n :=
       Nat.le_trans (terminal_bound ord lo h) (by
         rw [List.length_append]

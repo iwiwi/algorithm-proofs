@@ -1,5 +1,9 @@
-import RangeMode.TwinBook
-import RangeMode.WideChoose
+module
+
+public import RangeMode.TwinBook
+public import RangeMode.WideChoose
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

@@ -1,4 +1,8 @@
-import RangeMode.SiftScan
+module
+
+public import RangeMode.SiftScan
+
+@[expose] public section
 
 namespace RangeMode.Sift
 open Probe Packed Thin Digits Deep Fringe Ladder

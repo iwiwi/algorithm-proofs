@@ -1,4 +1,8 @@
-import RangeMode.AgLayout
+module
+
+public import RangeMode.AgLayout
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -22,7 +26,7 @@ theorem EqTo.weaken {k n x y} (h : EqTo k x y) (hn : n≤k) : EqTo n x y :=
 
 theorem EqTo.put {k x y} (h : EqTo k x y) {j : Nat} (hj : k≤j) (v : Nat) :
     EqTo k (RAM.put x j v) y := by
-  intro i hi; rw [RAM.put,if_neg (by omega),h i hi]
+  intro i hi; rw [RAM.put,ite_eq_right (by omega),h i hi]
 
 theorem EqTo.after {k j : Nat} (h : k≤j) (r : Tape) (v : Nat) :
     EqTo k (RAM.put r j v) r := (EqTo.refl _ _).put h _
@@ -73,7 +77,7 @@ theorem Trace.finish (h : Trace a p s u t) (halt : p[u.pc]? = some .halt) :
   intro j hj
   by_cases ht : j≤t
   · exact h.keep _ ht
-  rw [show j=t+1 by omega,run,hs,halt]
+  rw [show j=t+1 by omega,run,hs]; dsimp only; rw [halt]
   exact h.last
 
 end RangeMode.AG

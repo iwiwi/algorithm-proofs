@@ -1,4 +1,8 @@
-import RangeMode.AgWalk
+module
+
+public import RangeMode.AgWalk
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin

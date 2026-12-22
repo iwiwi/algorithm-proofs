@@ -1,4 +1,8 @@
-import RangeMode.AgSoonScan
+module
+
+public import RangeMode.AgSoonScan
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.AgPrefixSum
+module
+
+public import RangeMode.AgPrefixSum
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

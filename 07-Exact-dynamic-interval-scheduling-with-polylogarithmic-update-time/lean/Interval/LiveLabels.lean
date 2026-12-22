@@ -47,9 +47,9 @@ theorem Labels.blend (l : Labels p f A a c M) (r : Labels p f A c b N)
   · intro x ax xb eq
     simp only [Rope.blend]
     by_cases lo : x+1 < c
-    · rw [if_pos (show x < c by omega),if_pos lo]
+    · rw [ite_eq_left (show x < c by omega),ite_eq_left lo]
       exact l.flat _ ax lo eq
-    rw [if_neg lo]
+    rw [ite_eq_right lo]
     split
     · have h : x+1 = c := by omega
       subst c

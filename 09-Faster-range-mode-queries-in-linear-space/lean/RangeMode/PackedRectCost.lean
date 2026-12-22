@@ -1,4 +1,8 @@
-import RangeMode.PackedRect
+module
+
+public import RangeMode.PackedRect
+
+@[expose] public section
 
 namespace RangeMode.Packed.Rect.Shape
 

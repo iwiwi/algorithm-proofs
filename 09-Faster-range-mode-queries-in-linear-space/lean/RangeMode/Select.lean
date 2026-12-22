@@ -1,4 +1,8 @@
-import RangeMode.Unary
+module
+
+public import RangeMode.Unary
+
+@[expose] public section
 
 /-! The two searches over the same packed data. Both are implemented
 using shifts, arithmetic, comparisons and word reads. Rows have 2^g+1
@@ -87,7 +91,7 @@ theorem first_spec {g w j v : Nat} {mem : Mem} {f : Nat → Nat}
     simp [Nat.ne_of_gt hv] at ht
     exact ht
   have hu : (passed (2^g) w mem false v (0+2^(g+2))).val = true := by
-    rw [passed,if_pos (reach g)]
+    rw [passed,ite_eq_left (reach g)]
   let a := (Search.boundary (passed (2^g) w mem false v) (g+2) 0).val
   have ht : (passed (2^g) w mem false v a).val = false ∧
       (passed (2^g) w mem false v (a+1)).val = true :=

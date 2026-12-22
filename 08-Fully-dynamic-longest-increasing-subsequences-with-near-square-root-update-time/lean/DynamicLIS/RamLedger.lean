@@ -25,23 +25,6 @@ variable {v v' v'' : Device K}
 
 variable {code : Layout} {unit : Processor K} {P : List Code} {C : Nat}
 
-/-- Both arrays count in full, including the unused portions. The
-input and stack count at their current lengths. Six additional words
-cover the local processor control, and the controller has 48 words. -/
-def Engine.dataWords (s : Engine K) : Nat :=
-  48 + match s with
-  | .plan _ xs _ _ => xs.length
-  | .fill _ xs _ U V | .choose _ _ xs U V =>
-    xs.length+2*(U.mem.cells.size+V.mem.cells.size)
-  | .load _ xs R Q => xs.length+2*(R.mem.cells.size+Q.mem.cells.size)
-  | .beginEdit D _ | .done D _ =>
-    2*(D.live.mem.cells.size+D.shadow.mem.cells.size)
-  | .run mode cpu =>
-    2*(cpu.mem.cells.size+mode.other.cells.size)+5*cpu.stack.length+6
-  | .transfer R S _ _ _ _ => 2*(R.mem.cells.size+S.mem.cells.size)
-
-def Engine.words (k : Layout) (s : Engine K) := s.dataWords+4*k.rom.size
-
 def Device.budget : Device K → Nat
   | .plan _ xs _ _ => 48+xs.length
   | .fill _ xs _ U V => 48+xs.length+2*U.mem.cells.size+2*V.mem.cells.size
@@ -69,10 +52,6 @@ theorem Device.lower_words (v : Device K) (P : List Code) :
 theorem Device.lower_peak (v : Device K) : (v.lower program).words (link program)≤v.words := by
   rw [v.words_eq]
   exact v.lower_words program
-
-def Engine.control (k : Layout) (W : Nat) : Engine K → Prop
-  | .run _ cpu => cpu.valid W k.rom.size
-  | _ => True
 
 theorem Ready.lower_control (hr : Ready n b v) :
     (v.lower program).control (link program) (limit b) := by

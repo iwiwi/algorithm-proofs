@@ -37,8 +37,6 @@ structure Store (τ : Domain) where
   delta : Nat
   cached : Nat
 
-def capacity (w : Params) := 1+stackCap w
-
 def Store.live (s : Store τ) := s.seed+s.delta
 
 /-- Reservation for spatial nodes, raw slots, comparison-list work
@@ -80,8 +78,6 @@ def scheduler (τ : Domain) : Machine (Store τ) τ.T where
   step w s e := advance (effective w) s e
 
 def read (s : Store τ) : Nat := s.cached
-
-def K : Nat := 1000000000000000000
 
 theorem words_le {w : Params} (tight : Narrow w) {heap temp : Nat}
     (arena : heap ≤ 5*capacity w) (tmp : temp ≤ 9*w.n) :

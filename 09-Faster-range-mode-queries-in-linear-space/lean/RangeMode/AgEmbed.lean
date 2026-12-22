@@ -1,4 +1,8 @@
-import RangeMode.AgIncrement
+module
+
+public import RangeMode.AgIncrement
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -46,9 +50,9 @@ theorem transfer {j : Nat} (hp : At p k ((Block.embed q).code k))
       · subst i
         have ht : run q a.w s 1=s := he'
         rw [still ht] at hs; subst v
-        rw [hook,if_pos rfl] at hx
+        rw [hook,ite_eq_left rfl] at hx
         exact ⟨1,by omega,test_yes (Nat.le_refl _) hx⟩
-      rw [hook,if_neg hi] at hx
+      rw [hook,ite_eq_right hi] at hx
       have hh' (l : Nat) : run q a.w (exec a.w s i) l=run q a.w s (1+l) := by
         rw [run_add,he']
       have hv : Trace a p (advance k s) (advance k (exec a.w s i)) 1 := by

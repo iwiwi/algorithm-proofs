@@ -1,4 +1,8 @@
-import RangeMode.AgNiceGraph
+module
+
+public import RangeMode.AgNiceGraph
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

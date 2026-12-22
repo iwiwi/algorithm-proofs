@@ -1,4 +1,8 @@
-import RangeMode.AgSweepAxis
+module
+
+public import RangeMode.AgSweepAxis
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

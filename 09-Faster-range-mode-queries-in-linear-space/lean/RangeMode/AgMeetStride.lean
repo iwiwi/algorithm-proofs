@@ -1,4 +1,8 @@
-import RangeMode.AgMeetStats
+module
+
+public import RangeMode.AgMeetStats
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -75,7 +79,6 @@ theorem MeetStats.layers (h : MeetStats e p) :
       dsimp only [Meet.Shape.depth]; have := (p i).large; have := (p i).tall; omega)).congr
     intro i
     have hm := hu i; dsimp only [Meet.Shape.layers,Ladder.storage] at hm
-    dsimp only
     rw [Nat.min_eq_left (by unfold top; omega)]
   exact (h.depth.eval _).add ht hu
 

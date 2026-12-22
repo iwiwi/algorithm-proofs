@@ -1,4 +1,8 @@
-import RangeMode.AgSpill
+module
+
+public import RangeMode.AgSpill
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

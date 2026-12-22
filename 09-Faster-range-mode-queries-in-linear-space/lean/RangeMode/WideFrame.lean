@@ -1,4 +1,8 @@
-import RangeMode.WidePlan
+module
+
+public import RangeMode.WidePlan
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

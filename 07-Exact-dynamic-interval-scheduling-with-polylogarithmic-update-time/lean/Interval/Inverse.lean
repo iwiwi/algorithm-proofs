@@ -67,11 +67,11 @@ theorem seek_spec (st : t.shape d a b) (ab : a ≤ b) (size : b < a+2^d)
       have vl : ∀ y, a ≤ y → y ≤ mid a b → (t.left.look d a (mid a b) y).getD
           ⟨0,y⟩ = f y := by
         intro y ay ym
-        simpa only [Grid.look, if_pos ym] using values y ay (by omega)
+        simpa only [Grid.look, ite_eq_left ym] using values y ay (by omega)
       have vr : ∀ y, mid a b+1 ≤ y → y ≤ b → (t.right.look d (mid a b+1) b y).getD
           ⟨0,y⟩ = f y := by
         intro y my yb
-        simpa only [Grid.look, if_neg (show ¬y ≤ mid a b by omega)]
+        simpa only [Grid.look, ite_eq_right (show ¬y ≤ mid a b by omega)]
           using values y (by omega) yb
       dsimp only
       rw [Grid.edge_eq st.2.2.2.1 hm.1, vl _ hm.1 (Nat.le_refl _)]

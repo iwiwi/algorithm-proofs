@@ -13,8 +13,6 @@ namespace Phys
 
 abbrev Update (τ : Domain) := Op τ (Packet (Two τ))
 
-def blankPair (τ : Domain) : Two τ := ⟨.flat none,.flat none⟩
-def initial (base : Ptr τ) : Sources τ := ⟨blankPair τ,base⟩
 def idle (h : Heap τ) : Update τ := .same h ⟨blankPair τ,0⟩
 
 def compiling (h : Heap τ) (s : Sources τ) (b : Proc (Batch τ)) : Update τ :=

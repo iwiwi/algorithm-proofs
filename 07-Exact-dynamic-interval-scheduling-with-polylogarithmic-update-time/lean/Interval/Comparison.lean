@@ -56,11 +56,11 @@ theorem outer_step (h : Outer p xs s cash) (a : Legal p.n xs e) :
   simp only [editOuter]
   split
   next young =>
-    simp only
+    try simp only
     exact ⟨ok, by omega, cn + 2*income p*(s.age+1),
       ⟨young, count+1, cn, by simp only; omega, current, rfl⟩, by rw [Nat.mul_succ]; omega⟩
   next rollover =>
-    simp only
+    try simp only
     obtain ⟨ans, temp, cr, newer, bill⟩ := reset_ok current
     have size := current.live.2.1
     have cap := Nat.mul_le_mul_left (2*income p)

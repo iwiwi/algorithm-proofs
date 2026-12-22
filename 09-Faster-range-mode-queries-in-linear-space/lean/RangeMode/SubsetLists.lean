@@ -1,4 +1,8 @@
-import RangeMode.SubsetMemory
+module
+
+public import RangeMode.SubsetMemory
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep
@@ -70,6 +74,7 @@ theorem projection {g : Grid} {P : Prefixes} (h : g.Ready P) (i j : Nat)
   have ee : (g.design P i).key k = g.s.key (g.select P i) k := Shape.entry_key _ hk
   unfold Frame.quotient Gate.Menu.restrict
   rw [ee,Shape.key]
+  dsimp only
   split
   · rfl
   · rename_i he

@@ -1,4 +1,8 @@
-import RangeMode.SweepZone
+module
+
+public import RangeMode.SweepZone
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -74,7 +78,7 @@ theorem contains {z : Zone} {P : Prefixes} {l g h k : Nat}
   intro i hi hu
   have hv := ok_col hu
   have hg : g ≤ z.selectedRef P l g i := by
-    simpa [left,right,hn] using of_decide_eq_true (Bool.and_eq_true_iff.mp hv).1
+    simpa [left,right,hn] using! of_decide_eq_true (Bool.and_eq_true_iff.mp hv).1
   apply pass hk
   apply (z.iff_diff ..).mp
   apply strict hn hp hk ha hb hg he

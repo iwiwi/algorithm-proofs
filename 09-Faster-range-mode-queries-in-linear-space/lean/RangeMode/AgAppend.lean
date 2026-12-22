@@ -1,4 +1,8 @@
-import RangeMode.AgWriter
+module
+
+public import RangeMode.AgWriter
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -7,12 +11,12 @@ open Thin
 
 theorem coded_append_left (v w : Mem) {n j : Nat} (hj : j<2*n) :
     coded (Thin.append n v w) j=coded v j :=
-  coded_agree (a:=n) (fun _ h => if_pos h) hj
+  coded_agree (a:=n) (fun _ h => ite_eq_left h) hj
 
 theorem coded_append_right (v w : Mem) {n j : Nat} (hj : 2*n≤j) :
     coded (Thin.append n v w) j=coded w (j-2*n) := by
   unfold coded Thin.append
-  rw [if_neg (show ¬ j/2<n by omega),show (j-2*n)/2=j/2-n by omega,
+  rw [ite_eq_right (show ¬ j/2<n by omega),show (j-2*n)/2=j/2-n by omega,
     show (j-2*n)%2=j%2 by omega]
 
 theorem outcome_join (r : Tape) {h d : Nat} (_hd : h<d) (n m : Nat) (v w : Mem) :
@@ -22,13 +26,13 @@ theorem outcome_join (r : Tape) {h d : Nat} (_hd : h<d) (n m : Nat) (v w : Mem) 
   simp only [outcome,put,paint]
   by_cases he : j=h
   · simp [he]
-  simp only [if_neg he]
+  simp only [ite_eq_right he]
   by_cases h₁ : d≤j ∧ j<d+2*n
-  · rw [if_neg (by omega),if_pos h₁,if_pos (by omega),coded_append_left _ _ (by omega)]
-  rw [if_neg h₁]
+  · rw [ite_eq_right (by omega),ite_eq_left h₁,ite_eq_left (by omega),coded_append_left _ _ (by omega)]
+  rw [ite_eq_right h₁]
   split
-  · rw [if_pos (by omega),coded_append_right _ _ (by omega),Nat.sub_sub]
-  rw [if_neg (by omega)]
+  · rw [ite_eq_left (by omega),coded_append_right _ _ (by omega),Nat.sub_sub]
+  rw [ite_eq_right (by omega)]
 
 variable {I : Type} {e : Env I} {l h d n m s t u : I → Nat} {v w : I → Mem}
 
@@ -53,13 +57,13 @@ theorem Zone.extend (p : Zone e l h d (fun i => 2*(n i+m i)+s i))
     intro i j hj
     change outcome (e.m i) (h i) (d i) (n i) (v i) (d i+2*n i+j)=0
     have := p.before i
-    rw [outcome,put,if_neg (by omega),paint,if_neg (by omega),Nat.add_assoc]
+    rw [outcome,put,ite_eq_right (by omega),paint,ite_eq_right (by omega),Nat.add_assoc]
     exact p.blank i _ (by omega)
   have hb := b hf hz
   have he := g.keep hz.visible hg.mem (hz.protect m w)
   have hm := hz.length m w
   have ht := (hn.pull he).add hm (show Word _ _ from p.sized
-    (x:=fun i => n i+m i) (by intro i; dsimp only; omega))
+    (x:=fun i => n i+m i) (by intro i; omega))
   apply (hb.thenDo (Act.write (hg.replace _) (hz.header.pull he) (ht.eval t)
     hz.low hz.limit)).congr
   intro i

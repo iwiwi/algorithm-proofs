@@ -1,4 +1,8 @@
-import RangeMode.AgBounds
+module
+
+public import RangeMode.AgBounds
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Probe

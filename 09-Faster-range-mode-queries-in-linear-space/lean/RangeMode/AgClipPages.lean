@@ -1,4 +1,8 @@
-import RangeMode.AgClipMembers
+module
+
+public import RangeMode.AgClipMembers
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

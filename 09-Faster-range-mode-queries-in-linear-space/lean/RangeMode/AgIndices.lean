@@ -1,4 +1,8 @@
-import RangeMode.AgStripeRead
+module
+
+public import RangeMode.AgStripeRead
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Bulk Packet

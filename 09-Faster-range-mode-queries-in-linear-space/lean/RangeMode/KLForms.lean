@@ -1,4 +1,8 @@
-import RangeMode.Rows
+module
+
+public import RangeMode.Rows
+
+@[expose] public section
 
 /-! Converting the concrete Karingula--Lovett peels to the tile interface. -/
 namespace RangeMode.Bulk
@@ -39,11 +43,11 @@ theorem left {m a : Nat} (ha : a < 2^(m+1)) (b : Nat) :
     pair_lt hi (del_lt (by decide) (by omega) ha)
   unfold leftAtom signed extendU
   by_cases hj : Digits.get 4 i b < 2
-  · simp only [if_pos hj]
+  · simp only [ite_eq_left hj]
     split
     · exact atPos hr hj
     · exact neg (atPos hr hj)
-  · simp only [if_neg hj,Int.neg_zero,ite_self]
+  · simp only [ite_eq_right hj,Int.neg_zero,ite_self]
     exact zero _ _
 
 theorem right {m b : Nat} (hb : b < 4^(m+1)) (a : Nat) :
@@ -89,9 +93,9 @@ def left (m : Nat) : Tile where
   linear := by
     intro u hu
     by_cases h : u < privateCount m
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       exact Linear.ownLeft (high_ok ((Nat.div_lt_iff_lt_mul (col_pos m)).mpr h)) (low_ok _ _) _
-    · simp only [if_neg h]
+    · simp only [ite_eq_right h]
       have he : u - privateCount m < common m := by unfold count at hu; omega
       exact Linear.left ((Nat.div_lt_iff_lt_mul (Nat.pow_pos (by decide))).mpr he) _
 
@@ -110,10 +114,10 @@ def right (m : Nat) : Tile where
   linear := by
     intro u _
     by_cases h : u < privateCount m
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       exact Linear.ownRight (high_ok ((Nat.div_lt_iff_lt_mul (col_pos m)).mpr h))
         (Nat.mod_lt _ (col_pos m)) _
-    · simp only [if_neg h]
+    · simp only [ite_eq_right h]
       exact Linear.right (Nat.mod_lt _ (Nat.pow_pos (by decide))) _
 
 theorem window_two (X : Matrix) (R i z : Nat) : window X R 2 i z = tile X R i z := by
@@ -123,23 +127,23 @@ theorem window_two (X : Matrix) (R i z : Nat) : window X R 2 i z = tile X R i z 
 theorem left_private {m u : Nat} (hu : u < privateCount m) (X : Matrix) :
     (left m).step u X = PL m X u := by
   funext i z
-  simp only [Tile.step,left,hu,if_true,PL,ownL,window_two]
+  simp only [Tile.step,left,hu,ite_true,PL,ownL,window_two]
 
 theorem right_private {m u : Nat} (hu : u < privateCount m) (X : Matrix) :
     (right m).step u X = PR m X u := by
   funext i z
-  simp only [Tile.step,right,hu,if_true,PR,ownR,window_two]
+  simp only [Tile.step,right,hu,ite_true,PR,ownR,window_two]
 
 theorem left_shared (m u : Nat) (X : Matrix) :
     (left m).step (privateCount m + u) X = SL m X u := by
   funext i z
-  simp only [Tile.step,left,if_neg (Nat.not_lt_of_ge (Nat.le_add_right _ _)),
+  simp only [Tile.step,left,ite_eq_right (Nat.not_lt_of_ge (Nat.le_add_right _ _)),
     Nat.add_sub_cancel_left,SL,shareL,window_two]
 
 theorem right_shared (m u : Nat) (X : Matrix) :
     (right m).step (privateCount m + u) X = SR m X u := by
   funext i z
-  simp only [Tile.step,right,if_neg (Nat.not_lt_of_ge (Nat.le_add_right _ _)),
+  simp only [Tile.step,right,ite_eq_right (Nat.not_lt_of_ge (Nat.le_add_right _ _)),
     Nat.add_sub_cancel_left,SR,shareR,window_two]
 
 end RangeMode.Bulk

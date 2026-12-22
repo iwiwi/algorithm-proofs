@@ -1,4 +1,8 @@
-import RangeMode.AgSnap
+module
+
+public import RangeMode.AgSnap
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

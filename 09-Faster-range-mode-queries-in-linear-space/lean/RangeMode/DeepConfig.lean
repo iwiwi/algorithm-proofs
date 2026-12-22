@@ -1,4 +1,8 @@
-import RangeMode.DeepColumns
+module
+
+public import RangeMode.DeepColumns
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Fringe

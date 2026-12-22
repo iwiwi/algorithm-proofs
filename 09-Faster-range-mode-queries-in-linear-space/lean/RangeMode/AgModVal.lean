@@ -1,4 +1,8 @@
-import RangeMode.AgItemHash
+module
+
+public import RangeMode.AgItemHash
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.AgSlimWork
+module
+
+public import RangeMode.AgSlimWork
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -106,7 +110,7 @@ theorem Scalars.sample (h : Scalars e a) (ht : ∀ i, Suitable (a i) T)
   · apply ((RingKnow.zero _).eval _).congr
     intro i
     have hi : (a i.val).Q/T.R^j i.val≤r i.val := i.property
-    rw [AG.sample,if_pos hi]
+    rw [AG.sample,ite_eq_left hi]
   have hb := g.on_refines (Subtype.val (p:=fun i => r i<(a i).Q/T.R^j i))
   have hf' := hf.trans hb
   apply ((hD.pull hf').mono (fun i => sample_j _ (hl i.val))).ringLet
@@ -116,14 +120,14 @@ theorem Scalars.sample (h : Scalars e a) (ht : ∀ i, Suitable (a i) T)
   · apply ((RingKnow.zero _).eval _).congr
     intro i
     have hi : (a i.val.val).d/T.D^j i.val.val≤k i.val.val := i.property
-    rw [AG.sample,if_neg (Nat.not_le_of_lt i.val.property),if_pos hi]
+    rw [AG.sample,ite_eq_right (Nat.not_le_of_lt i.val.property),ite_eq_left hi]
   have he := g'.on_refines (Subtype.val (p:=fun i => k i.val<(a i.val).d/T.D^j i.val))
   have he' := ht'.trans he
   apply ((h.pull he').transform (fun _ => ht _) (hx.pull he') (hj.pull he') (fun _ => hl _)
     (hp.pull he') (hr.pull he') (hk.pull he') (hu.pull ((hb.trans hg).trans he)) (hv.pull he)
     (fun i => i.val.property) (fun i => i.property)).congr
   intro i
-  rw [AG.sample,if_neg (Nat.not_le_of_lt i.val.property),if_neg (Nat.not_le_of_lt i.property)]
+  rw [AG.sample,ite_eq_right (Nat.not_le_of_lt i.val.property),ite_eq_right (Nat.not_le_of_lt i.property)]
   rfl
 
 end RangeMode.AG

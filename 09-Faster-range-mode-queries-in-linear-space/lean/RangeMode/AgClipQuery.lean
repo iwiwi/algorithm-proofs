@@ -1,4 +1,8 @@
-import RangeMode.AgClipStream
+module
+
+public import RangeMode.AgClipStream
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

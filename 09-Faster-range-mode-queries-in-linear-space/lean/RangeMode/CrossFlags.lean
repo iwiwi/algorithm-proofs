@@ -1,5 +1,9 @@
-import RangeMode.CrossRestore
-import RangeMode.PackedExceptions
+module
+
+public import RangeMode.CrossRestore
+public import RangeMode.PackedExceptions
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

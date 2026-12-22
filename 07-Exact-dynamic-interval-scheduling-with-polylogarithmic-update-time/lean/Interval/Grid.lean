@@ -78,14 +78,14 @@ theorem look_splice (t s : Grid) (p q : Nat) (ax : a ≤ x) (xb : x ≤ b)
   | succ d ih =>
     rw [splice]
     split
-    next out => rw [if_neg (by omega)]
+    next out => rw [ite_eq_right (by omega)]
     split
-    next cover => rw [if_pos (by omega)]
+    next cover => rw [ite_eq_left (by omega)]
     obtain ⟨l, r⟩ := Page.half_size size
     by_cases h : x ≤ mid a b
-    · simp only [look, h, if_true, join, left]
+    · simp only [look, h, ite_true, join, left]
       exact ih t.left s.left ax h l
-    · simp only [look, h, if_false, join, right]
+    · simp only [look, h, ite_false, join, right]
       exact ih t.right s.right (by omega) xb r
 
 /-- The sample cache is valid for all nonempty nodes. At a singleton
@@ -127,7 +127,7 @@ theorem edge_eq (wt : t.shape d a b) (ab : a ≤ b) :
     · obtain ⟨e, rfl⟩ := wt.2.2.1 eq
       rw [look_flat]; rfl
     have mb := (Page.halves (show a < b by omega)).2
-    rw [look, if_neg (Nat.not_le_of_gt mb)]
+    rw [look, ite_eq_right (Nat.not_le_of_gt mb)]
     exact wt.2.1.trans (ih wt.2.2.2.2 mb)
 
 def readAt (t : Grid) (d B x : Nat) : Out :=

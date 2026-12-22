@@ -25,8 +25,8 @@ theorem rank_mono (X : Times τ) (lt : u < v) : rank X u ≤ rank X v := by
   | cons t xs ih =>
     simp only [rank, List.countP_cons, decide_eq_true_eq] at ih ⊢
     by_cases h : t < u
-    · rw [if_pos h, if_pos (show t < v from τ.chain h lt)]; omega
-    · rw [if_neg h]; omega
+    · rw [ite_eq_left h, ite_eq_left (show t < v from τ.chain h lt)]; omega
+    · rw [ite_eq_right h]; omega
 
 theorem rank_lt (xu : u ∈ X) (lt : u < v) : rank X u < rank X v := by
   induction X with
@@ -34,35 +34,15 @@ theorem rank_lt (xu : u ∈ X) (lt : u < v) : rank X u < rank X v := by
   | cons t xs ih =>
     have base := rank_mono xs lt
     rcases List.mem_cons.mp xu with rfl | m
-    · simp only [rank, List.countP_cons, decide_eq_true_eq, if_pos lt, if_neg (show ¬u < u from τ.irrefl _)] at *
+    · simp only [rank, List.countP_cons, decide_eq_true_eq, ite_eq_left lt, ite_eq_right (show ¬u < u from τ.irrefl _)] at *
       omega
     have strict := ih m
     simp only [rank, List.countP_cons, decide_eq_true_eq] at strict ⊢
     by_cases h : t < u
-    · rw [if_pos h, if_pos (show t < v from τ.chain h lt)]; omega
-    · rw [if_neg h]; omega
-
-inductive Point (τ : Domain) where
-  | bot
-  | atKey (u : τ.T) (side : Nat)
-deriving DecidableEq, Inhabited
+    · rw [ite_eq_left h, ite_eq_left (show t < v from τ.chain h lt)]; omega
+    · rw [ite_eq_right h]; omega
 
 namespace Point
-
-def center (u : τ.T) : Point τ := .atKey u 1
-
-def prev : Point τ → Point τ
-  | .bot => .bot
-  | .atKey t s => .atKey t (s-1)
-
-def next : Point τ → Point τ
-  | .bot => .bot
-  | .atKey t s => .atKey t (s+1)
-
-def lt : Point τ → Point τ → Bool
-  | _, .bot => false
-  | .bot, .atKey .. => true
-  | .atKey x s, .atKey y t => decide (x < y ∨ x = y ∧ s < t)
 
 def val (X : Times τ) : Point τ → Nat
   | .bot => 0
@@ -150,15 +130,6 @@ theorem eq_iff (hx : x.Ok X) (hy : y.Ok X) :
     · have := rank_lt hy.1 h; omega
 
 end Point
-
-structure Value (τ : Domain) where
-  count : Nat
-  last : Point τ
-deriving Inhabited
-
-abbrev Tag (τ : Domain) := Option (Value τ)
-
-def Value.add (o : Value τ) (k : Nat) : Value τ := ⟨k + o.count, o.last⟩
 
 def Value.val (X : Times τ) (o : Value τ) : Out := ⟨o.count,o.last.val X⟩
 

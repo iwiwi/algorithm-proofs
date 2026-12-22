@@ -1,4 +1,8 @@
-import RangeMode.AgGather
+module
+
+public import RangeMode.AgGather
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

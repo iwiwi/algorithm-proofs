@@ -1,4 +1,8 @@
-import RangeMode.AgGrid
+module
+
+public import RangeMode.AgGrid
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -24,11 +28,11 @@ theorem Axes.pad (h : Axes e L P t) (hj : Know e j)
   intro g hf hw
   apply RingEval.splitLE hw (hj.pull hf)
   · apply ((RingKnow.zero _).eval _).congr
-    intro i; rw [level_end]; exact (if_neg (Nat.not_lt.mpr i.property)).symm
+    intro i; rw [level_end]; exact (ite_eq_right (Nat.not_lt.mpr i.property)).symm
   let u := (Subtype.val (p:=fun i => j i<src (L i)))
   apply (hv.get (hf.trans (g.on_refines u)) ((hj.pull hf).cut _) (fun i => i.property)).congr
   intro i
-  rw [level_end,if_pos i.property]
+  rw [level_end,ite_eq_left i.property]
   rfl
 
 theorem Axes.previous (h : Axes e L P t) (hr : Know e r) (hV : Know e V)
@@ -41,7 +45,6 @@ theorem Axes.previous (h : Axes e L P t) (hr : Know e r) (hV : Know e V)
       (fun i => Nat.lt_of_lt_of_le (good_sizes (h.good i)).1 (hn i)))
   apply Buffer.int (hw.congr _)
   intro i
-  dsimp only
   rw [show (L i).length-(r i-1)=(L i).length-r i+1 by have := hp i; have := hl i; omega]
   rfl
 

@@ -31,7 +31,7 @@ theorem funds (inv : Invariant w s xs es c) (tight : Narrow w) :
   obtain ⟨_,_,_,_,act,e⟩ := inv.ledger
   have b := allowance act (Nat.le_of_lt inv.young) tight
   have cap : block w*_ ≤ 240000000000*w.n^4 := product (block_bound tight) b
-  have young : s.age ≤ 1*w.n^1 := by simpa using Nat.le_of_lt inv.young
+  have young : s.age ≤ 1*w.n^1 := by simpa using! Nat.le_of_lt inv.young
   have age : block w*s.age ≤ 120000*w.n^2 := product (block_bound tight) young
   have delta := inv.small
   have := powers w.pos

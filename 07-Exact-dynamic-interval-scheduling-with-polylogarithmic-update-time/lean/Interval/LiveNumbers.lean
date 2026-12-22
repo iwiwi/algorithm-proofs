@@ -11,9 +11,6 @@ variable {τ : Domain}
 
 namespace Width
 
-/- Numeric bounds depend only on capacity. The lifetime of the
-sequence and the order type of the endpoints play no role. -/
-def span (n : Nat) := K*n^4
 def width (n : Nat) := 80+4*(n.log2+1)
 
 theorem binary (n : Nat) : span n < 2^width n := by
@@ -27,7 +24,7 @@ variable {n i j a b u v : Nat} {w : Params}
 
 theorem powers (p : 0 < n) :
     1 ≤ n ∧ n ≤ n^2 ∧ n^2 ≤ n^3 ∧ n^3 ≤ n^4 := by
-  exact ⟨p,by simpa using Nat.pow_le_pow_right p (by decide : 1 ≤ 2),
+  exact ⟨p,by simpa using! Nat.pow_le_pow_right p (by decide : 1 ≤ 2),
     Nat.pow_le_pow_right p (by decide),Nat.pow_le_pow_right p (by decide)⟩
 
 theorem product (x : a ≤ u*n^i) (y : b ≤ v*n^j) : a*b ≤ u*v*n^(i+j) :=
@@ -92,7 +89,7 @@ theorem allowance {s : Core τ} {xs : Pool τ.T} {X : Times τ} {age cash : Nat}
   have cost : tilt w s.tree ≤ 1572864*w.n^3 := product rate mass
   have a : Direct.factor w.w ≤ 1024*w.n^1 := by
     rw [Nat.pow_one]; unfold Direct.factor line at *; omega
-  have b : age ≤ 1*w.n^1 := by simpa using young
+  have b : age ≤ 1*w.n^1 := by simpa using! young
   have charge : Direct.factor w.w*age ≤ 1024*w.n^2 := product a b
   obtain ⟨_,_,_,_,eq⟩ := active.ledger
   unfold account backing at eq

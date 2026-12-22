@@ -1,4 +1,8 @@
-import RangeMode.PackedTable
+module
+
+public import RangeMode.PackedTable
+
+@[expose] public section
 
 /-! Streaming maximum. The recursive equations model a loop with a
 single running index. Each update pays for two complete score reads,

@@ -1,6 +1,10 @@
-import RangeMode.Corners
-import RangeMode.Linear
-import RangeMode.Bucket
+module
+
+public import RangeMode.Corners
+public import RangeMode.Linear
+public import RangeMode.Bucket
+
+@[expose] public section
 
 /-! A new linear-space regime for all input arrays. The powers of two
 keep all divisions in the online algorithm exact or rounded by shifts. -/

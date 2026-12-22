@@ -1,4 +1,8 @@
-import RangeMode.BandStack
+module
+
+public import RangeMode.BandStack
+
+@[expose] public section
 
 namespace RangeMode.Band
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

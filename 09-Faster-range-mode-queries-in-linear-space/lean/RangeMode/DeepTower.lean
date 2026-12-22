@@ -1,4 +1,8 @@
-import RangeMode.DeepChain
+module
+
+public import RangeMode.DeepChain
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

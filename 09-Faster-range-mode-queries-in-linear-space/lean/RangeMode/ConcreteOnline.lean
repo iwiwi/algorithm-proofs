@@ -1,5 +1,9 @@
-import RangeMode.ConcreteSetup
-import RangeMode.ConcreteQuery
+module
+
+public import RangeMode.ConcreteSetup
+public import RangeMode.ConcreteQuery
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -46,7 +50,7 @@ theorem online {A : List Nat} {g b L} {pre : State}
       t^2*L ≤ 8*queryFactor^2*A.length ∧ Exact A l z (out.reg 0) ∧
       out.mem = retained pre (32*A.length) := by
   let m := retained pre (32*A.length)
-  have hk : Keep (32*A.length) pre.mem m := fun _ hi => if_pos hi
+  have hk : Keep (32*A.length) pre.mem m := fun _ hi => ite_eq_left hi
   have hb := cap_fits h.hn
   have hsmall : Small (width A.length) m := by
     intro j

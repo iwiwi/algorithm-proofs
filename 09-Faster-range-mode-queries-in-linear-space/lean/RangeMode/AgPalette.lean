@@ -1,4 +1,8 @@
-import RangeMode.AgOccurrence
+module
+
+public import RangeMode.AgOccurrence
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

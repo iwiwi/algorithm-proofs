@@ -1,4 +1,8 @@
-import RangeMode.AgPhaseNext
+module
+
+public import RangeMode.AgPhaseNext
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -83,7 +83,7 @@ theorem merge_ok (key : k.Low X) (left : Page X F a (k.val X) l)
 theorem merge_blend (key : k.Low X) (left : Page X F a (k.val X) l)
     (right : Page X G (k.val X) b r) :
     Combined X (blend (k.val X) F G) a b l r (merge k l r) :=
-  merge_ok key (left.congr fun _ _ le => by rw [blend,if_pos le])
-    (right.congr fun _ le _ => by rw [blend,if_neg (Nat.not_lt.mpr le)])
+  merge_ok key (left.congr fun _ _ le => by rw [blend,ite_eq_left le])
+    (right.congr fun _ le _ => by rw [blend,ite_eq_right (Nat.not_lt.mpr le)])
 
 end Interval.Live

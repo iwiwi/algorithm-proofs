@@ -1,4 +1,8 @@
-import RangeMode.AgSampleCache
+module
+
+public import RangeMode.AgSampleCache
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

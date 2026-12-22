@@ -97,8 +97,8 @@ theorem Stored.reply (h : Stored d v) (x : Point τ) : Response d x v :=
 /-- Counts and endpoint fields throughout an AVL page, including
 the cached sample and last edge. Heights are bounded by addresses. -/
 inductive Page : Nat → Rope τ → Prop where
-  | run {d v} : Mark d v → Page d (.run v)
-  | node {d h e s k l r} : Mark d e → Mark d s → Side k → Page d l → Page d r →
+  | run {d : Nat} {v : _} : Mark d v → Page d (.run v)
+  | node {d h : Nat} {e s : _} {k : _} {l r : _} : Mark d e → Mark d s → Side k → Page d l → Page d r →
       Page d (.node h e s k l r)
 
 variable {l r t : Rope τ} {k : Point τ}

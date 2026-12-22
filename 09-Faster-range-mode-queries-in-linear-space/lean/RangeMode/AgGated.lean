@@ -1,4 +1,8 @@
-import RangeMode.AgPatchPrepare
+module
+
+public import RangeMode.AgPatchPrepare
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

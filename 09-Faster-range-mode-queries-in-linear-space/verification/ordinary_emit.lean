@@ -1,4 +1,9 @@
-import RangeMode.AgRangeMode
+module
+
+public import RangeMode.AgRangeMode
+meta import RangeMode.AgRangeMode
+
+@[expose] public section
 
 /- Supplementary regression data. The shifted guard uses a tiny exponent
 and a marker in place of the large branch. The other cases exercise

@@ -1,4 +1,8 @@
-import RangeMode.AgScore
+module
+
+public import RangeMode.AgScore
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -57,7 +61,7 @@ theorem Goes.moveAll {a : Arena} {r m : Tape} {d s n : Nat} (h : d+n ≤ s) :
         rw [show j=n by omega,hs _ (by omega)]
       exact hv _ (by omega)
     intro j hj
-    rw [put,if_neg (by omega),hs _ hj]
+    rw [put,ite_eq_right (by omega),hs _ hj]
 
 theorem Segment.trans {r s u : Tape} {p q n : Nat} (h : Segment r p n (fun j => s (q+j)))
     (hs : Segment s q n u) : Segment r p n u :=

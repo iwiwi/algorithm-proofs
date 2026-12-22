@@ -1,4 +1,8 @@
-import RangeMode.AgTuple
+module
+
+public import RangeMode.AgTuple
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -85,6 +89,6 @@ theorem InLoop.next {j : Nat} {y w : Tape} (h : InLoop e n s v k ρ i r m j u y)
   refine ⟨d,hg,dr.trans h.saved,h.same,(du k (by omega)).trans h.limit,
     (du (k+1) (by omega)).trans h.one,by simp [d,put],?_,h.src.extend hp dr,hg.valid h.legal⟩
   intro q hq
-  rw [show d=put z (k+2) (j+1) by rfl,put,if_neg (by omega),zv q hq]
+  rw [show d=put z (k+2) (j+1) by rfl,put,ite_eq_right (by omega),zv q hq]
 
 end RangeMode.AG

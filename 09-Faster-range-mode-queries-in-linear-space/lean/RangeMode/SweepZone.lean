@@ -1,4 +1,8 @@
-import RangeMode.SweepQuantile
+module
+
+public import RangeMode.SweepQuantile
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -60,14 +64,14 @@ theorem strict {z : Zone} {P : Prefixes} {g h b k : Nat}
   have hd := Nat.lt_of_lt_of_le hk z.within
   obtain ⟨r,hr,ht⟩ := (z.a.edge_iff ..).mp he
   rw [Ref.Core.cut] at ht
-  simp only [v,y,pivot,left,right,hn,Bool.false_eq_true,if_false,hb,if_true]
+  simp only [v,y,pivot,left,right,hn,Bool.false_eq_true,ite_false,hb,ite_true]
   split
   · rename_i hx
     have hm : z.a.b.quotient P g k ≤ z.a.b.quotient P b k :=
       Nat.div_le_div_right (hp.mono k hd _ _ (Nat.mul_le_mul_right _ hg))
     have hc : z.a.b.coarse P g b k ≤ z.a.b.center P g b :=
       (Directory.champion_spec z.a.dp _).2 k hd
-    rw [Frame.coarse,if_pos (Bool.and_eq_true_iff.mpr ⟨ha,hx⟩)] at hc
+    rw [Frame.coarse,ite_eq_left (Bool.and_eq_true_iff.mpr ⟨ha,hx⟩)] at hc
     apply Int.lt_of_not_ge; intro hw
     apply Bool.eq_false_iff.mp hf
     apply (z.a.edge_iff ..).mpr
@@ -98,7 +102,7 @@ theorem patch_small (z : Zone) (P : Prefixes) (l g : Nat) :
     by_cases h : (z.row P l).picked g i < z.cap
     · have hh := (Bool.and_eq_true_iff.mp (ok_col h)).2
       let b := z.selectedRef P l g i
-      have hb : z.a.bad P z.limit (z.left g b) (z.right g b) = false := by simpa using hh
+      have hb : z.a.bad P z.limit (z.left g b) (z.right g b) = false := by simpa using! hh
       apply Nat.le_trans _ (Ref.Core.thin hb)
       apply count_le; intro k _ hk
       exact (Bool.and_eq_true_iff.mp hk).2

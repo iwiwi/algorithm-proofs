@@ -12,14 +12,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-/-- The only non-host pointer stored by the scheduler is stack. -/
-structure Control (τ : Domain) where
-  tree : Tree τ
-  stack : Ptr τ
-  slots : Slots τ
-
-def host (c : Control τ) := vertices c.tree + nodes c.slots
-
 structure Represents (n : Nat) (h : Heap τ) (q : Control τ) (s : Core τ) : Prop where
   tree : q.tree = s.tree
   slots : q.slots = s.slots
@@ -66,7 +58,7 @@ theorem completing_ok {xs : Pool τ.T} {r : StackOp τ} {m : Proc (Packet (Frame
     (v : Stacked B n t h r m) (keys : Keys n xs) (room : m.value.out.length ≤ B) :
     Runs B n h (completing w t slots xs r) (Eval.completing w t slots xs m) := by
   have a := carrying_ok (r:=0) w v.grow.clean lim le v.root v.bound keys
-    (by simpa using room) (ample v.root)
+    (by simpa using! room) (ample v.root)
   simp only [completing,Eval.completing]
   exact ⟨(v.grow.add a.grow).le (by dsimp only; omega),⟨rfl,rfl,a.root,a.bound⟩,
     by simp only [v.heap,a.heap],by simp only [v.code,a.code]⟩

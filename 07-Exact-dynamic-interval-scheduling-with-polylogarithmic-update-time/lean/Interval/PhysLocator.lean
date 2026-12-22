@@ -11,24 +11,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-inductive BranchD (τ : Domain) where
-  | blank
-  | job (limit finish : Point τ)
-  | node (limit fence : Point τ) (l r : Ptr τ)
-
-def peekD (h : Heap τ) : Ptr τ → BranchD τ
-  | .hit x y => .job x y
-  | .addr i =>
-    match h[i]? with
-    | some ⟨.locator x y,s⟩ => .node x y s.a s.b
-    | _ => .blank
-  | _ => .blank
-
-def limit (h : Heap τ) (p : Ptr τ) : Point τ :=
-  match peekD h p with
-  | .blank => .bot
-  | .job x _ | .node x .. => x
-
 variable {h : Heap τ} {p : Ptr τ} {s : Locator τ} {n : Nat}
 
 theorem limit_eq (a : NamesD h p s) : limit h p = s.limit := by

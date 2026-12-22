@@ -1,4 +1,8 @@
-import RangeMode.AgScreenChoice
+module
+
+public import RangeMode.AgScreenChoice
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

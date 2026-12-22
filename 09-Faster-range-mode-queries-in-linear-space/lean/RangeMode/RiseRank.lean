@@ -1,5 +1,9 @@
-import RangeMode.PackedFirst
-import RangeMode.DeepHash
+module
+
+public import RangeMode.PackedFirst
+public import RangeMode.DeepHash
+
+@[expose] public section
 
 namespace RangeMode.Rise
 open Probe Packed Deep
@@ -72,7 +76,7 @@ theorem order (h : Row f B F) (i j : Nat) : rank f i ≤ rank f j ↔ f i ≤ f 
       · exact rank_mono _ _ _ he
       have hi := h.mono j i (by omega)
       have hk := ih (by have := h.mono i (i+1) (by omega); omega)
-      rw [rank,if_neg (by omega),Nat.add_zero]
+      rw [rank,ite_eq_right (by omega),Nat.add_zero]
       exact hk
 
 theorem equal (h : Row f B F) {i j : Nat} (he : rank f i = rank f j) : f i = f j :=

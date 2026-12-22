@@ -14,30 +14,7 @@ namespace Interval.OrderedKeys
 
 variable {τ : Domain}
 
-structure Token (τ : Domain) where
-  time : τ.T
-  role : Nat
-  slot : Nat
-deriving DecidableEq
-
-def finish (j : Job τ.T) : Token τ := ⟨j.r,0,j.key⟩
 def start (j : Job τ.T) : Token τ := ⟨j.l,1,j.key⟩
-
-def Token.before (x y : Token τ) : Prop :=
-  x.time < y.time ∨ (x.time = y.time ∧ (x.role < y.role ∨
-    (x.role = y.role ∧ x.slot < y.slot)))
-
-instance : LT (Token τ) := ⟨Token.before⟩
-instance : LE (Token τ) := ⟨fun x y => ¬Token.before y x⟩
-
-instance (x y : Token τ) : Decidable (x < y) := by
-  change Decidable (Token.before x y)
-  unfold Token.before
-  infer_instance
-
-instance (x y : Token τ) : Decidable (x ≤ y) := by
-  change Decidable (¬y < x)
-  infer_instance
 
 variable {x y z : Token τ} {i j : Job τ.T}
 

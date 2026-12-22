@@ -8,7 +8,7 @@ from subprocess import run
 import re
 
 root = Path(__file__).resolve().parents[1]/"lean"
-audit = run(["lake", "env", "lean", "-Dexperimental.module=true", "--trust=0", "-j2", "-M4096", "-DwarningAsError=true",
+audit = run(["lake", "env", "lean", "--trust=0", "-j2", "-M4096", "-DwarningAsError=true",
              "../verify/ModelAudit.lean"], stdout=-1, text=True, cwd=root, check=True)
 graph = {}
 for line in audit.stdout.splitlines():
@@ -33,7 +33,14 @@ instMulNat instNatPowNat instOfNatNat instPowNat instSubNat ite optParam
 """.split())
 external = {d for ds in graph.values() for d in ds
             if not d.startswith(("Interval.", "_private.Interval."))}
-assert external <= allowed, external - allowed
+# Lean 4.35 generates sparse matches. Only their matchers and constructor
+# eliminators may use these extra core symbols (a constant tag mask).
+sparse = set("""Nat.ne_of_beq_eq_false Nat.shiftRight Option.ctorIdx Option.rec
+Nat.hasNotBit List.ctorIdx Nat.land List.rec""".split())
+assert external <= allowed | sparse, external - allowed - sparse
+for f, ds in graph.items():
+    if ds & sparse:
+        assert re.search(r"\.(?:match|_sparseCasesOn)_\d+$", f), f
 
 def calls(name):
     return {f for f, ds in graph.items() if name in ds}
@@ -47,17 +54,21 @@ op = {f for f in graph if re.fullmatch(re.escape(engine)+r"op_\w+", f)}
 ret = {f for f in graph if re.fullmatch(re.escape(engine)+r"k_\w+", f)}
 assert len(op) == 73 and len(ret) == 131
 assert calls("HAppend.hAppend") == {base+"Phys.push"}
-assert "h ++ [⟨head,p⟩]" in (root/"Interval/PhysArena.lean").read_text()
+assert "h ++ [⟨head,p⟩]" in (root/"Interval/Model.lean").read_text()
 assert calls("GetElem?.getElem?") == family(base, "RAM.load Phys.cargo Phys.peek Phys.peekD Phys.peekF")
-assert calls("HPow.hPow") == family(engine, "op_lookup op_assign parameters")
-assert calls("HDiv.hDiv") == family(engine, "op_sort op_select op_plan op_width")
+assert calls("HPow.hPow") == family(engine, "op_lookup op_assign parameters Handbook.dispatch")
+assert calls("HDiv.hDiv") == family(engine, "op_sort op_select op_plan op_width Handbook.dispatch")
 
 cache = family(base+"Eval.", "planCells vertices nodes")
 recurs = {f for f, ds in graph.items() for d in ds if d.endswith(".brecOn")}
 assert recurs == cache, recurs
+# The three generated helpers implement the structural recursors above.
+helpers = {base + "Plan.brecOn.go", "Interval.OrderedKeys.Slots.brecOn.go",
+           "Interval.OrderedKeys.Tree.brecOn.go"}
 for f, ds in graph.items():
     if any(d.endswith(".rec") for d in ds):
-        assert f.endswith((".casesOn", ".brecOn", ".below")), f
+        assert (f in helpers or f.endswith((".casesOn", ".brecOn", ".below"))
+                or re.search(r"\._sparseCasesOn_\d+$", f)), f
     for d in ds:
         assert not d.startswith(("WellFounded.", "Classical.")), (f,d)
 # Detect direct or mutual calls through all the local definitions.

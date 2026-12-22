@@ -1,4 +1,8 @@
-import RangeMode.SweepBatch
+module
+
+public import RangeMode.SweepBatch
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep
@@ -13,7 +17,7 @@ theorem opposite {z : Zone} {P : Prefixes} {g h b k : Nat}
   have hd := Nat.lt_of_lt_of_le hk z.within
   obtain ⟨r,hr,ht⟩ := (z.a.edge_iff ..).mp he
   rw [Ref.Core.cut] at ht
-  simp only [Zone.v,Zone.y,Zone.pivot,Zone.left,Zone.right,hn,if_true,ha,ha',Bool.true_and]
+  simp only [Zone.v,Zone.y,Zone.pivot,Zone.left,Zone.right,hn,ite_true,ha,ha',Bool.true_and]
   split
   · rename_i hx
     obtain ⟨hx,hy⟩ := Bool.and_eq_true_iff.mp hx
@@ -21,7 +25,7 @@ theorem opposite {z : Zone} {P : Prefixes} {g h b k : Nat}
       Nat.div_le_div_right (hp.mono k hd _ _ (Nat.mul_le_mul_right _ hg))
     have hc : z.a.b.coarse P b h k ≤ z.a.b.center P b h :=
       (Directory.champion_spec z.a.dp _).2 k hd
-    rw [Frame.coarse,if_pos (Bool.and_eq_true_iff.mpr ⟨hx,hb⟩)] at hc
+    rw [Frame.coarse,ite_eq_left (Bool.and_eq_true_iff.mpr ⟨hx,hb⟩)] at hc
     apply Int.lt_of_not_ge; intro hw
     rw [hy,Bool.true_and] at hf
     apply Bool.eq_false_iff.mp hf
@@ -45,7 +49,7 @@ theorem reverse_hit {z : Zone} {P : Prefixes} {l g h k : Nat}
   intro i hi hu
   have hv := Zone.ok_col hu
   have hg : z.selectedRef P l h i ≤ h := by
-    simpa [Zone.left,Zone.right,hn] using of_decide_eq_true (Bool.and_eq_true_iff.mp hv).1
+    simpa [Zone.left,Zone.right,hn] using! of_decide_eq_true (Bool.and_eq_true_iff.mp hv).1
   apply pass hk
   apply (z.iff_diff ..).mp
   apply opposite hn hp hk ha hf hb hg he

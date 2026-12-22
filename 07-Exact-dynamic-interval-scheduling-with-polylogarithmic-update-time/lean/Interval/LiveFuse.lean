@@ -91,7 +91,7 @@ theorem choose_ok (key : k.Low X)
   obtain ⟨ok,e,_⟩ := front_ok right.full.valid
   simp only [sameTag_ok safe ok,eq,e]
   by_cases same : explicitMap p (k.val X-1) = explicitMap p (k.val X)
-  · rw [if_pos same]
+  · rw [ite_eq_left same]
     obtain ⟨sl,el⟩ := m.valid.edge_ok
     obtain ⟨sr,er,_⟩ := front_ok n.valid
     cases hl : l.mask.edge with
@@ -114,7 +114,7 @@ theorem choose_ok (key : k.Low X)
       | none =>
         rw [hr] at sr er
         exact simple (fun _ => el.symm.trans er)
-  · rw [if_neg same]
+  · rw [ite_eq_right same]
     exact simple (fun e => False.elim (same e))
 
 theorem fuse_ok (key : k.Low X)

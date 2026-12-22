@@ -1,4 +1,8 @@
-import RangeMode.Digits
+module
+
+public import RangeMode.Digits
+
+@[expose] public section
 
 /-! The shared multiplication rule of Karingula and Lovett, Lemma 2.3
 (arXiv:2610.15663), with a fourth column digit reserved for padding.

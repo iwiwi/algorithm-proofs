@@ -1,5 +1,9 @@
-import RangeMode.PackedQuery
-import RangeMode.Asymptotic
+module
+
+public import RangeMode.PackedQuery
+public import RangeMode.Asymptotic
+
+@[expose] public section
 
 /-! Power-of-two scheduling with integral bounds. The construction
 requires only a fixed lower cutoff on the input bit length. -/

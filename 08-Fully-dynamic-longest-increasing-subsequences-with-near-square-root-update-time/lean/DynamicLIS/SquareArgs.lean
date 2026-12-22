@@ -22,10 +22,6 @@ theorem Rep.bool (R : Region K) (hc : Clean W R.heap) (hw : 0<W) (flag : Bool) :
     Rep W ⟨R.heap,.ofBool flag⟩ (.ofBool flag) :=
   ⟨⟨hc,(reg_bool _ _).sized (bool_fit hw flag)⟩,reg_bool _ _⟩
 
-def atom : Option K → Ref K
-  | some key => .key key
-  | none => .num 0
-
 theorem atom_ok (h : Heap K) (v : Option K) :
     At h (atom v) (opt v) ∧ Machine.Fits W (opt v) := by
   cases v with

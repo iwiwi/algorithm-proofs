@@ -1,4 +1,8 @@
-import RangeMode.SweepDebit
+module
+
+public import RangeMode.SweepDebit
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -38,7 +42,7 @@ theorem pending_row (p : Pool) (s g : Nat) (hd : 0 < p.d) :
   | false =>
     have hc : p.cost s g = weight p.G (p.E g) := by
       change x.debit s = _
-      rw [Test.debit,if_neg (by simp [he])]; rfl
+      rw [Test.debit,ite_eq_right (by simp [he])]; rfl
     have hv : weight p.G (p.pending s g) ≤ weight p.G (p.E g) :=
       count_le fun _ _ h => (Bool.and_eq_true_iff.mp h).1
     omega

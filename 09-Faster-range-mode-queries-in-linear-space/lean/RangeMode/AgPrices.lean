@@ -1,4 +1,8 @@
-import RangeMode.AgQuoteRate
+module
+
+public import RangeMode.AgQuoteRate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

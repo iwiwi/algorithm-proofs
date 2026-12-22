@@ -1,4 +1,8 @@
-import RangeMode.AgSearchClock
+module
+
+public import RangeMode.AgSearchClock
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -41,7 +45,7 @@ theorem fenceKnown :
 theorem holds (i : Task q c) (j k : Nat) (hk : i.fence≤k) : i.current j k=0 := by
   unfold current
   unfold fence at hk
-  rw [paint,if_neg (by omega)]
+  rw [paint,ite_eq_right (by omega)]
   exact beyond_list (xs:=i.A) (Nat.le_trans (Nat.le_add_right i.n _) hk)
 
 theorem blankZone : Zone (inside q c) (fun p => p.i.fence) (fun p => p.i.fence)
@@ -56,7 +60,7 @@ theorem tKnown : Know (exposed q c) (fun p => p.i.t) := by
   apply (Know.reg (exposed q c) 1 (by change 1<2; decide)).congr
   intro p
   change put (input [p.i.n]) 1 p.i.t 1=p.i.t
-  rw [put,if_pos rfl]
+  rw [put,ite_eq_left rfl]
 
 theorem okLimits : Limits (exposed q c) q (fun p => kept p.i.n) (fun p => p.i.u)
     (fun p => words 20 p.i.n) := by

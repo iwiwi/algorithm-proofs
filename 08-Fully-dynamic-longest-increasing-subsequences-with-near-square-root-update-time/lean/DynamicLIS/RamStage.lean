@@ -19,12 +19,6 @@ variable {R S T : Bank K} {D E : Storage K}
 
 variable [LT K] [DecidableLT K] {cpu : CPU K}
 
-inductive Frame (K : Type) where
-  | boot (other : Blank K)
-  | front (ed : Edit K) (live : Bank K)
-  | serve (shadow : Bank K)
-  | extend (live : Bank K) (last : Bool)
-
 inductive Stage (K : Type) where
   | choose (n b : Nat) (todo : List K) (P Q : Blank K)
   | load (b : Nat) (todo : List K) (data : Bank K) (Q : Blank K)
@@ -51,9 +45,6 @@ def start (n cap : Nat) (ws : List K) : Stage K :=
   .choose n 1 ws (.allocate cap) (.allocate cap)
 
 def answer (D : Storage K) := Stage.done D D.report
-
-def switch (R S : Bank K) (last : Bool) : Storage K :=
-  if last then ⟨S,R.discard⟩ else ⟨R,S⟩
 
 def Frame.finish (mode : Frame K) (R : Bank K) : Stage K :=
   match mode with

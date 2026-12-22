@@ -1,5 +1,9 @@
-import RangeMode.PatchCost
-import RangeMode.Footprint
+module
+
+public import RangeMode.PatchCost
+public import RangeMode.Footprint
+
+@[expose] public section
 
 namespace RangeMode.Duo
 open Probe Patch

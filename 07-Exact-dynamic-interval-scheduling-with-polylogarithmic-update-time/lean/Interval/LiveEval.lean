@@ -11,19 +11,6 @@ variable {τ : Domain}
 
 namespace Eval
 
-/- A comparison-RAM evaluation tree. One visit is one bounded local
-case (including constant arithmetic, tests, record reads, and writes).
-Sequence reuses local space. A hold is a region of the scratch stack
-reserved for the duration of its body. It need not be initialized.
-The call site pays for the cursor changes. No trace is stored at run
-time. We interpret it by the two folds below. -/
-inductive Trace where
-  | done
-  | visit
-  | seq (first second : Trace)
-  | hold (blocks : Nat) (body : Trace)
-deriving Inhabited
-
 scoped infixr:64 " ⋄ " => Trace.seq
 
 def Trace.time : Trace → Nat

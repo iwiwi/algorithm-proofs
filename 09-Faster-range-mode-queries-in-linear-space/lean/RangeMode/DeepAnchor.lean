@@ -1,4 +1,8 @@
-import RangeMode.DeepClass
+module
+
+public import RangeMode.DeepClass
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -72,7 +76,7 @@ theorem coarse_good {b : Frame} {P : Prefixes} {i j k : Nat}
   have hu : b.anchor i ≤ b.anchor j := Nat.div_le_div_right hij
   have he : b.quotient P (b.anchor i) k ≤ b.quotient P (b.anchor j) k :=
     Nat.div_le_div_right (h.mono k hk _ _ (Nat.mul_le_mul_right _ hu))
-  rw [coarsePair,coarse,if_pos (show (b.active P (b.anchor i) k &&
+  rw [coarsePair,coarse,ite_eq_left (show (b.active P (b.anchor i) k &&
     b.active P (b.anchor j) k) = true from hv)]
   omega
 
@@ -99,7 +103,7 @@ theorem far_loses {b : Frame} {P : Prefixes} {i j k : Nat}
     unfold coarsePair coarse at hf
     by_cases h' : (b.active P (b.anchor i) z && b.active P (b.anchor j) z) = true
     · exact h'
-    · rw [if_neg h'] at hf; omega
+    · rw [ite_eq_right h'] at hf; omega
   have he := value_good h hk hij hv (coarse_good h hk hij hv)
   have he' := value_good h hz hij hg (coarse_good h hz hij hg)
   have hu := Nat.mul_le_mul_left b.M hf

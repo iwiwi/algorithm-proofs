@@ -1,4 +1,8 @@
-import RangeMode.ConcreteImage
+module
+
+public import RangeMode.ConcreteImage
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -67,7 +71,7 @@ theorem Order.next {A d xs} (h : Order A d xs) : Order A (d+1) (distribute A d x
   unfold bitsKey
   rw [low_split,low_split,ei,ej]
   have ht := Nat.mod_lt (Positions.key A i) (Nat.pow_pos (by decide : 0 < 2) (n := d))
-  simp only [Bool.false_eq_true,if_false,if_true]
+  simp only [Bool.false_eq_true,ite_false,ite_true]
   omega
 
 theorem Order.full {A d xs} (h : Order A d xs) (keys : ∀ x ∈ A, x < 2^d) :

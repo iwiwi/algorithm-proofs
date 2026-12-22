@@ -1,4 +1,8 @@
-import RangeMode.Cube
+module
+
+public import RangeMode.Cube
+
+@[expose] public section
 
 namespace RangeMode.Patch
 open Probe

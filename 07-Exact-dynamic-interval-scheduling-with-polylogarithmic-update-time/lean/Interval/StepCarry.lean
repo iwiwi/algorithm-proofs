@@ -50,7 +50,7 @@ theorem carry_ok (w : Params) (t : Tree τ) (h : Heap τ) (r : Nat) (xs : Jobs �
       split
       next same =>
         enter_step
-        simp only [dispatch,op_carry,e,same,if_true]
+        simp only [dispatch,op_carry,e,same,ite_true]
         refine invoke (enumerate_ok ..).2 ?_ (by arith_step) (by arith_step)
         rw [resume,k_carryJobs]
         refine invoke (append_ok ..) ?_ (by arith_step) (by arith_step)
@@ -59,7 +59,7 @@ theorem carry_ok (w : Params) (t : Tree τ) (h : Heap τ) (r : Nat) (xs : Jobs �
       next diff =>
         have pos := (Fires.starts (push_ok w t h r xs p)).1
         enter_step
-        simp only [dispatch,op_carry,e,if_neg diff]
+        simp only [dispatch,op_carry,e,ite_eq_right diff]
         exact jump (push_ok ..) (by arith_step) (by arith_step)
 
 end Engine

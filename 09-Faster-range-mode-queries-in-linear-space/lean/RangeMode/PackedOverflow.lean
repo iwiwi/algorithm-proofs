@@ -1,4 +1,8 @@
-import RangeMode.PackedNoise
+module
+
+public import RangeMode.PackedNoise
+
+@[expose] public section
 
 /-! One pointer and one base value per block. Exceptional blocks have
 all entries in a dense overflow array. A second, caller-supplied
@@ -86,7 +90,7 @@ theorem read_eq {v : Rows} {m : Mem} {rows reserve cap w i j : Nat}
     have hr := right_part hm
     have he : view m rows i = ((Bucket.rank xs i + 1 : Nat) : Int) := by
       have ht := left_part hr i hi
-      simp only [hl,if_true] at ht
+      simp only [hl,ite_true] at ht
       exact ht
     obtain ⟨hu,hj'⟩ := Bucket.rank_spec hx
     have hp : pair w (Bucket.rank xs i) j < reserve :=

@@ -1,4 +1,8 @@
-import RangeMode.Exceptions
+module
+
+public import RangeMode.Exceptions
+
+@[expose] public section
 
 /-! Complete functional query for the high-space tradeoff. A single
 contiguous array is the only input-dependent state. log parameters

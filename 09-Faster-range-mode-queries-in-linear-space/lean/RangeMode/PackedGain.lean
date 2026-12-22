@@ -1,4 +1,8 @@
-import RangeMode.PackedResult
+module
+
+public import RangeMode.PackedResult
+
+@[expose] public section
 
 namespace RangeMode.Packed
 

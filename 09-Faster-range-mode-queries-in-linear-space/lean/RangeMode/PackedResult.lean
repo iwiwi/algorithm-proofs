@@ -1,5 +1,9 @@
-import RangeMode.PackedCost
-import RangeMode.Baseline
+module
+
+public import RangeMode.PackedCost
+public import RangeMode.Baseline
+
+@[expose] public section
 
 /-! End-to-end bound on arbitrary input lengths, using the
 linear-space benchmark for the finite initial range. -/

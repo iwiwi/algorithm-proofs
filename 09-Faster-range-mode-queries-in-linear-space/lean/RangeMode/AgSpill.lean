@@ -1,4 +1,8 @@
-import RangeMode.AgProbes
+module
+
+public import RangeMode.AgProbes
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -27,7 +31,7 @@ theorem spill_cons (m : Tape) (d x : Nat) (xs : List Nat) :
   by_cases hi : d<i
   · obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hi
     have he : d+1+j-d=j+1 := by omega
-    simp only [spill,paint,List.length_cons,put,he,if_neg h]
+    simp only [spill,paint,List.length_cons,put,he,ite_eq_right h]
     simp [nth,show d+1+j-(d+1)=j by omega,show d≤d+1+j by omega,
       show d+1+j<d+(xs.length+1) ↔ d+1+j<d+1+xs.length by omega]
   simp [spill,paint,put,h,show ¬d≤i by omega,show ¬d+1≤i by omega]
@@ -49,7 +53,7 @@ theorem put_spill (m : Tape) (d i x : Nat) (xs : List Nat) (hi : i<d) :
   by_cases hj : j=i
   · subst j
     simp [put,spill,paint,show ¬i≥d by omega]
-  simp only [put,spill,paint,if_neg hj]
+  simp only [put,spill,paint,ite_eq_right hj]
 
 theorem put_put (m : Tape) (d x y : Nat) : put (put m d x) d y=put m d y := by
   funext j

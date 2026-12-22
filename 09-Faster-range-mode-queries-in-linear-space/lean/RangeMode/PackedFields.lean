@@ -1,5 +1,9 @@
-import RangeMode.PackedScale
-import RangeMode.LinearFields
+module
+
+public import RangeMode.PackedScale
+public import RangeMode.LinearFields
+
+@[expose] public section
 
 /-! Explicit finite-width image. An interval identifier can be as large
 as Q squared. We budget for those identifiers as well as original keys. -/
@@ -139,9 +143,9 @@ theorem imageWith_spec {z : Plan} {shelf : Shelf z} {A : List Nat} {M : Nat} (h 
     split
     · have ht := hh i (by assumption); omega
     · exact Nat.zero_lt_of_lt h.N
-  · intro i hi; exact if_neg (Nat.not_lt.mpr hi)
+  · intro i hi; exact ite_eq_right (Nat.not_lt.mpr hi)
   · intro i hi
-    simp only [Linear.access,imageWith,if_pos hi,Int.toNat_of_nonneg (hh i hi).1]
+    simp only [Linear.access,imageWith,ite_eq_left hi,Int.toNat_of_nonneg (hh i hi).1]
 
 def image (z : Plan) := z.imageWith z.basic
 

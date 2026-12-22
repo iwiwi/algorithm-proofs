@@ -1,4 +1,8 @@
-import RangeMode.AgFormatSplit
+module
+
+public import RangeMode.AgFormatSplit
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

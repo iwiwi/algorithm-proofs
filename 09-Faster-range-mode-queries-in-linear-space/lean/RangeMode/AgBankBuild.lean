@@ -1,5 +1,9 @@
-import RangeMode.AgAtlasWrite
-import RangeMode.AgDeskBuild
+module
+
+public import RangeMode.AgAtlasWrite
+public import RangeMode.AgDeskBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

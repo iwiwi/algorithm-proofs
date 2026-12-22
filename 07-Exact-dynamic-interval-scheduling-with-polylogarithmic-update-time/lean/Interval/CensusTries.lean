@@ -29,7 +29,7 @@ theorem fresh_slot {before after : List (Row τ)} {v : Row τ}
     (l : ∀ k, Sound (a++k) → Sound (b++k))
     (init : (pool a).Perm (before++after)) (done : (pool b).Perm (v::after)) :
     Move ⟨[],a⟩ ⟨[],b⟩ n :=
-  ⟨l,[],by simp,List.Subset.refl _,by simpa using size,
+  ⟨l,[],by simp,List.Subset.refl _,by simpa using! size,
     after,before,[v],init,done,by simp⟩
 
 theorem Sound.deactivate (ok : Sound (.cursor s::r)) : Sound r := by

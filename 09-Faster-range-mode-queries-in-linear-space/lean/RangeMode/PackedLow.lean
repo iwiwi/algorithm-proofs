@@ -1,4 +1,8 @@
-import RangeMode.PackedFirst
+module
+
+public import RangeMode.PackedFirst
+
+@[expose] public section
 
 namespace RangeMode.Packed.Plan
 open Thin Digits
@@ -70,7 +74,7 @@ theorem step_ok {z : Plan} {A : List Nat} {m : Mem}
     have he : Interior.raw A z.a z.b i j < f := Nat.lt_of_le_of_lt
       (Nat.min_le_left _ _) (by omega)
     simp [step,h0,h1,he]
-  simp only [step,if_neg h0,if_neg h1,shelf.ok hm hi (by omega : 0 < f)
+  simp only [step,ite_eq_right h0,ite_eq_right h1,shelf.ok hm hi (by omega : 0 < f)
     (by omega : f ≤ z.F)]
   have ht := first_spec (A := A) (i := i) hj f
   have hv : j < z.first A i f ↔ Interior.raw A z.a z.b i j < f := by omega

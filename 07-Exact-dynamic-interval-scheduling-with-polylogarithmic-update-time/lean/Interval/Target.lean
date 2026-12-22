@@ -12,12 +12,6 @@ The coordinate bit parameter is independent of the capacity.
 -/
 namespace Interval
 
-structure Params where
-  n : Nat
-  w : Nat
-  pos : 0 < n
-  fits : n ≤ 2^w
-
 def Bounded (p : Params) (s : Pool) : Prop := ∀ j ∈ s, j.r < 2^p.w
 
 def Allowed (p : Params) (s : Pool) (e : Edit) : Prop :=
@@ -38,12 +32,6 @@ theorem bounded_edit {p : Params} {s : Pool} {e : Edit} (h : Bounded p s)
     · exact a.2
     · exact h j m
   | del k => exact h j (List.mem_filter.mp hj).1
-
-structure Result (S : Type) where
-  state : S
-  answer : Nat
-  work : Nat
-  peak : Nat
 
 structure Machine (S : Type) (α : Type := Nat) [LT α] where
   init : Params → Pool α → Result S

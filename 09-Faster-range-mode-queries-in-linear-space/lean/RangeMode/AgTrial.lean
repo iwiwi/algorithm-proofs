@@ -1,4 +1,8 @@
-import RangeMode.AgTwinEval
+module
+
+public import RangeMode.AgTwinEval
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

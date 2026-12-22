@@ -1,4 +1,8 @@
-import RangeMode.MachinePath
+module
+
+public import RangeMode.MachinePath
+
+@[expose] public section
 
 namespace RangeMode.Machine
 open RAM
@@ -31,7 +35,7 @@ theorem Same.init (xs : List Nat) (m : Tape) (h : xs.length ≤ 4) :
 
 theorem Same.aux {r m s} (h : Same r m s) (pc k x : Nat) :
     Same r m ⟨pc,put s.reg (temp k) x,s.mem⟩ := by
-  exact ⟨fun i => by simp only [put,if_neg (split_reg i k), h.1],h.2⟩
+  exact ⟨fun i => by simp only [put,ite_eq_right (split_reg i k), h.1],h.2⟩
 
 theorem Same.dest {r m s} (h : Same r m s) (pc i x : Nat) :
     Same (put r i x) m ⟨pc,put s.reg (user i) x,s.mem⟩ := by

@@ -1,4 +1,8 @@
-import RangeMode.AgPathRate
+module
+
+public import RangeMode.AgPathRate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

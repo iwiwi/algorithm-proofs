@@ -1,4 +1,8 @@
-import RangeMode.DeepIntern
+module
+
+public import RangeMode.DeepIntern
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -32,7 +36,7 @@ theorem whereAt_ok {S : Mask} {i t : Nat} (hi : i < t) (hs : S i) :
   have he : S j ∧ weight j S = weight i S := by
     by_cases hj : S j ∧ weight j S = r
     · exact hj
-    · simp only [f,bit,Bool.and_eq_true,decide_eq_true_eq,if_neg hj,hs,show weight i S = r from rfl] at hu
+    · simp only [f,bit,Bool.and_eq_true,decide_eq_true_eq,ite_eq_right hj,hs,show weight i S = r from rfl] at hu
       simp at hu
   change j = i
   by_cases hi' : i < j
@@ -79,7 +83,7 @@ theorem variant_complete {t w : Nat} {x y : Vec} (_hw : 0 < w) (hy : Bounded t w
     exact huv
   | true =>
     have hr := Nat.lt_of_lt_of_le (weight_strict hi hi') hd
-    simp only [if_true,b,read_lane hb hr,f,whereAt_ok hi hi']
+    simp only [ite_true,b,read_lane hb hr,f,whereAt_ok hi hi']
 
 def bookCodes (G t w : Nat) (Y : Book) (x : Vec) : Vec :=
   fun z => name G t Y (variant t w x z)

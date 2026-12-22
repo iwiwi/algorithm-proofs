@@ -1,4 +1,8 @@
-import RangeMode.AgWriteList
+module
+
+public import RangeMode.AgWriteList
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -29,7 +33,7 @@ theorem Produces.one (hb : Flag e b) (hn : Know e n) :
     intro i
     have ht := hi i; unfold xs chooseOne at *
     split at ht
-    · rename_i he; rw [if_pos he]
+    · rename_i he; rw [ite_eq_left he]
       rw [show j i=0 by simp at ht; omega]; rfl
     simp at ht
   apply hr.produce.atTime 2

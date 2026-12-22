@@ -1,4 +1,8 @@
-import RangeMode.SubsetChunk
+module
+
+public import RangeMode.SubsetChunk
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep
@@ -33,7 +37,7 @@ theorem at_lane {p : Shape} {x : Nat} (S : Mask) (r : Nat) (hx : x < p.t) :
   rw [laneID,pair_fst hx,pair_snd hx,token,desc,pair_fst (p.pattern_lt S _ _),pair_snd (p.pattern_lt S _ _)]
   split
   · rename_i hh; rw [unpack_at _ _ _ hh]
-  · rename_i hh; rw [unpack,if_neg hh]
+  · rename_i hh; rw [unpack,ite_eq_right hh]
 
 def rank (p : Shape) (S : Mask) (x : Nat) := weight (x%p.n) (p.part S (x/p.n))
 def place (p : Shape) (S : Mask) (x : Nat) :=
@@ -60,9 +64,9 @@ theorem place_spec {p : Shape} {S : Mask} {x : Nat} (h : p.Fits S)
   have ht := Nat.lt_of_lt_of_le hn p.slots
   refine ⟨pair_lt hr ht,?_⟩
   change p.laneID S (pair p.t r (j%p.a)) = _
-  rw [at_lane S r ht,if_pos hn,he,hu,item,Rule.pair_eta]
+  rw [at_lane S r ht,ite_eq_left hn,he,hu,item,Rule.pair_eta]
   change p.join g (nth p.n (p.part S g) (weight a (p.part S g))) = _
-  rw [nth_at ha hv,join,if_pos ⟨hg,ha⟩]
+  rw [nth_at ha hv,join,ite_eq_left ⟨hg,ha⟩]
   exact Rule.pair_eta _ _
 
 end Shape

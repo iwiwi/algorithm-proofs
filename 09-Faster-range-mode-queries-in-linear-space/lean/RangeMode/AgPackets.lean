@@ -1,4 +1,8 @@
-import RangeMode.AgLabels
+module
+
+public import RangeMode.AgLabels
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Tensor Thin Packet
@@ -111,7 +115,7 @@ theorem Mask.input (h : Mask e b u k s j) (hx : Values e (fun i => b.raw^k i) x 
   | true =>
     apply Eval.congr ((hm.get hu hz').residue.eval _)
     intro i
-    dsimp only [choice]; rw [hF.same,hd i,if_pos rfl]
+    dsimp only [choice]; rw [hF.same,hd i,ite_eq_left rfl]
   | false =>
     have hw (i) : z (F i)<b.raw^k (f (F i)) := by
       have hh := hl (F i)
@@ -120,7 +124,7 @@ theorem Mask.input (h : Mask e b u k s j) (hx : Values e (fun i => b.raw^k i) x 
     apply Eval.congr ((hx.get hu hz' hw).mono (s:=fun i => k (f (F i))+a (f (F i)))
       (fun _ => Nat.le_add_left ..))
     intro i
-    dsimp only [choice]; rw [hF.same,hd i,if_neg (by decide : ¬ false=true)]
+    dsimp only [choice]; rw [hF.same,hd i,ite_eq_right (by decide : ¬ false=true)]
 
 def nearby (b : Base) (k s j : Nat) (m : Mem) := Thin.view m (j*b.stride k s)
 

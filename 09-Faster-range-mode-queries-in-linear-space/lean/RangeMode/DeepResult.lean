@@ -1,4 +1,8 @@
-import RangeMode.DeepProductBounds
+module
+
+public import RangeMode.DeepProductBounds
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

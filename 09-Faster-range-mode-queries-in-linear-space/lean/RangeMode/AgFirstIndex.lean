@@ -1,5 +1,9 @@
-import RangeMode.AgEmbed
-import RangeMode.AgSlide
+module
+
+public import RangeMode.AgEmbed
+public import RangeMode.AgSlide
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

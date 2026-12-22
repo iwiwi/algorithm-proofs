@@ -1,6 +1,10 @@
-import RangeMode.DeepLow
-import RangeMode.SubsetResult
-import RangeMode.TinyDirections
+module
+
+public import RangeMode.DeepLow
+public import RangeMode.SubsetResult
+public import RangeMode.TinyDirections
+
+@[expose] public section
 
 namespace RangeMode.Ladder
 open Probe Packed Thin Digits Deep Fringe
@@ -38,7 +42,9 @@ theorem path_ok (z : Path) (A : List Nat) (x : Nat) : Contour.Row z.q (path z A 
     apply count_le
     intro b _ hb
     have hu := Contour.peak_left A (Nat.mul_le_mul_right (z.B) hij) (b*z.B)
-    simp only [decide_eq_true_eq,raw] at *
+    replace hb := of_decide_eq_true hb
+    apply decide_eq_true
+    simp only [raw] at *
     omega
   · exact fun _ => threshold_le _ _ _
 def lc (z : Path) := Contour.selWords z.t + z.F*Contour.rowWords (z.q/z.t)
@@ -72,7 +78,7 @@ theorem step_ok {z : Path} {A : List Nat} {m : Mem}
     have he : z.raw A i j < f := Nat.lt_of_le_of_lt
       (Nat.min_le_left _ _) (by omega)
     simp [step,h0,h1,he]
-  simp only [step,if_neg h0,if_neg h1,low_ok hm hi (by omega : 0 < f)
+  simp only [step,ite_eq_right h0,ite_eq_right h1,low_ok hm hi (by omega : 0 < f)
     (by omega : f ≤ z.F)]
   have ht := first_spec (A := A) (i := i) hj f
   have hv : j < z.first A i f ↔ z.raw A i j < f := by omega

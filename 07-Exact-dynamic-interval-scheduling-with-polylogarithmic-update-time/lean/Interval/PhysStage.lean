@@ -48,7 +48,7 @@ theorem adding_ok (ok : Clean (boundFor w.n) h) (small : Narrow w)
     omega
   have r := reframing_ok w ok (lim _) size.2 size.1 (path_changes (finish i) s.tree)
     rep.root rep.boards (ample rep.root)
-  have keys : Keys w.n [i] := by simpa [Keys] using key
+  have keys : Keys w.n [i] := by simpa [Keys] using! key
   have z := completing_ok w (s.slots.set (some i) w.w i.key) (lim _) size.2 r keys
     (by rw [reframing_length]; exact live_length act small)
   unfold t at z

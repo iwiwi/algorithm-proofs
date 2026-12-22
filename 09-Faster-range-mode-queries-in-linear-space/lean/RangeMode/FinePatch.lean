@@ -1,4 +1,8 @@
-import RangeMode.FineSplice
+module
+
+public import RangeMode.FineSplice
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -19,7 +23,7 @@ theorem safe (h : Linked c A.length a) (hl : l<z) (hz : z≤A.length)
     rcases Nat.eq_or_lt_of_le h₂ with hx|hx
     · have hm : inner A a.B l z=0 := empty_peak A (Nat.le_of_eq hx.symm)
       have hp := a.bp
-      rw [he,answer,if_neg]
+      rw [he,answer,ite_eq_right]
       · exact hv.1 _
       rw [hs.1,hs.1,hr.h6,hr.freq,hm]; omega
     have hk := (ho.exact hx (Nat.le_trans h₃ hz)).2.2.1

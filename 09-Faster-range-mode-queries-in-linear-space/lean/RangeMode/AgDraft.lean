@@ -1,4 +1,8 @@
-import RangeMode.AgRawTerm
+module
+
+public import RangeMode.AgRawTerm
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

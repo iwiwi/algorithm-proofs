@@ -1,4 +1,8 @@
-import RangeMode.AgUniformSearch
+module
+
+public import RangeMode.AgUniformSearch
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -56,13 +60,13 @@ theorem reset (hc : 0<C) : Act (env C) clear (fun i => i.last+1) := by
     have := i.lo hc
     unfold block clear put paint
     split
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
     split
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
     split
     · rfl
     exact i.after k (by change i.last<k; omega)
-  intro i; dsimp only; omega
+  intro i; omega
 
 end Tail
 
@@ -85,7 +89,7 @@ theorem cleanup {C : Nat} (hc : 0<C) : ∃ b D, Tidies C D b := by
     · rfl
     rename_i h
     have ht : i.last<j := Nat.le_of_not_gt h
-    rw [i.after j ht,Tail.clear,if_neg (by have := i.lo hc; omega)]
+    rw [i.after j ht,Tail.clear,ite_eq_right (by have := i.lo hc; omega)]
   rw [hs] at hu
   exact ⟨u,hu,(he 0 Nat.zero_lt_one).trans hr⟩
 
@@ -108,14 +112,14 @@ theorem past_tail {U : Nat} (hw : Within U q w s t) {j : Nat} (hj : j≤t)
   | zero => rfl
   | succ j ih =>
     specialize ih (by omega)
-    rw [run]; split
+    rw [run]; dsimp only; split
     · exact ih
     rename_i ins hf
     have hv := hw j hj ins hf
     cases ins with
     | store r k =>
       change (run q w s j).reg r<U at hv
-      rw [exec]; dsimp only; rw [put,if_neg (by omega)]; exact ih
+      rw [exec]; dsimp only; rw [put,ite_eq_right (by omega)]; exact ih
     | _ => exact ih
 
 theorem readyTail {A : List Nat} {p : State}

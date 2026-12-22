@@ -1,4 +1,8 @@
-import RangeMode.AgPassMerge
+module
+
+public import RangeMode.AgPassMerge
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -62,7 +66,7 @@ theorem Codec.fill (n : Nat) (hn : n≤2) (h : Codec e a p) (hx : RandomList e x
         have hu := hl i; rw [Nat.succ_mul] at hu; omega
       have hu := ih (by omega) (h.pull hf) (hd.pull hf) (fun _ => hk _)
       apply (hu.cons (h.room.pull hf) (ht.pull hf) _).congr
-      · intro i; rw [Acc.fill,if_neg (Nat.not_lt_of_le i.property)]
+      · intro i; rw [Acc.fill,ite_eq_right (Nat.not_lt_of_le i.property)]
       apply (h.pull hf).broad
       intro i
       have := (fill_mag (p i.val) n _ (hk i.val)).2.1
@@ -71,6 +75,6 @@ theorem Codec.fill (n : Nat) (hn : n≤2) (h : Codec e a p) (hx : RandomList e x
     have hf := e.on_refines (Subtype.val (p:=fun i => (xs i).length<(p i).a))
     apply (Filled.empty ((h.pull hf).encoding (hx.pull hf)
       (fun i => Nat.le_of_lt i.property))).congr
-    intro i; rw [Acc.fill,if_pos i.property]
+    intro i; rw [Acc.fill,ite_eq_left i.property]
 
 end RangeMode.AG

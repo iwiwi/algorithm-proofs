@@ -1,4 +1,8 @@
-import RangeMode.CrossLines
+module
+
+public import RangeMode.CrossLines
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

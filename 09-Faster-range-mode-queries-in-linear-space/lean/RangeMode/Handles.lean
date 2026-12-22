@@ -1,5 +1,9 @@
-import RangeMode.Witness
-import RangeMode.Expand
+module
+
+public import RangeMode.Witness
+public import RangeMode.Expand
+
+@[expose] public section
 
 /-! Constant-size occurrence handles. They allow arbitrary candidate
 keys, even keys absent from the input. -/

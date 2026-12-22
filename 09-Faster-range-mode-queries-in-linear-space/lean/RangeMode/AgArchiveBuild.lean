@@ -1,4 +1,8 @@
-import RangeMode.AgArchive
+module
+
+public import RangeMode.AgArchive
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -35,15 +39,15 @@ theorem Schedule.save (h : Schedule e a p)
     Writes e n v t z := by
   refine (h.table.mono ht).usingTable (b:=fun i => 28*(a i).W+b i)
     (fun i => by have := phaseTable_W (a i); have := hz i; omega)
-    (fun i => by dsimp; have := phaseTable_W (a i); have := hz i; have := Wp (a i); omega)
+    (fun i => by have := phaseTable_W (a i); have := hz i; have := Wp (a i); omega)
     (fun i => Nat.le_trans (phaseTable_time _ _) (ht i)) hn ?_
   intro J g f hf hc
   have r := h.pull hf
   have u := hc.rows r.room r.phaseLength r.pairCount
   refine ((r.recordTable u).mono (fun _ => ht _)).usingTable (b:=fun i => b (f i))
     ?_ ?_ (fun _ => Nat.le_trans (recordTable_time _ _) (ht _)) (fun _ => hn _) ?_
-  · intro i; dsimp; have := recordTable_W (a (f i)); omega
-  · intro i; dsimp; have := recordTable_W (a (f i)); have := Wp (a (f i)); omega
+  · intro i; have := recordTable_W (a (f i)); omega
+  · intro i; have := recordTable_W (a (f i)); have := Wp (a (f i)); omega
   intro K l w hw hp
   have q := r.pull hw
   exact run (hf.trans hw)

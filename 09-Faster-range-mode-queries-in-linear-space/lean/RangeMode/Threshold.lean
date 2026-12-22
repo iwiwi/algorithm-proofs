@@ -1,4 +1,8 @@
-import RangeMode.Search
+module
+
+public import RangeMode.Search
+
+@[expose] public section
 
 /-! Threshold tables and the end-to-end query given a high-key test index.
 The simplest table is dense. At fixed left endpoint and positive target f,
@@ -77,6 +81,7 @@ theorem earliest_spec {f r : Nat} {xs : List Nat} (pos : 0 < f) (hr : r ≤ xs.l
         · subst y; exact Or.inl (hx.mpr hy)
         · exact Or.inr (hs.2 y (by simpa [List.count_cons_of_ne he] using hy))
       rw [earliest]
+      dsimp only
       split
       · refine ⟨hx.mp, ?_⟩
         intro y hy

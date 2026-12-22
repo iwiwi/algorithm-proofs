@@ -100,10 +100,10 @@ theorem PatchTree.projection (h : PatchTree m a b s x w) (v : View) :
     obtain ⟨o,u,z⟩ := facts v
     simp only [mergePools, weightJoin, risk, outputs]
     by_cases hh : high (l v ++ r v)
-    · rw [if_pos hh]
+    · rw [ite_eq_left hh]
       exact ⟨⟨_,.branch tl tr o u z le hh bl br⟩,fun no => False.elim (no hh)⟩
     · obtain ⟨ll,rr⟩ := low_children o hh
-      rw [if_neg hh,cl ll,cr rr,Nat.mul_zero,show mass 0 = 0 from rfl]
+      rw [ite_eq_right hh,cl ll,cr rr,Nat.mul_zero,show mass 0 = 0 from rfl]
       exact ⟨⟨0,.stop hh (by rw [List.length_append]; exact Nat.add_le_add tl.size tr.size)⟩,
         fun _ => rfl⟩
 

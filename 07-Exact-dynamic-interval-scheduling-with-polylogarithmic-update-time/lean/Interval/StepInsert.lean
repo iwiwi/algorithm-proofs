@@ -37,14 +37,14 @@ theorem insert_ok (x : Token τ) {t : Tree τ} (bal : t.balanced) :
       next bad =>
         refine ⟨by arith_step,?_⟩
         enter_step
-        simp only [dispatch,op_insert,left,bad,if_true]
+        simp only [dispatch,op_insert,left,bad,ite_true]
         refine invoke rep ?_ (by arith_step) (by arith_step)
         rw [resume,k_inserted]
         stop_step
       next good =>
         refine ⟨by arith_step,?_⟩
         enter_step
-        simp only [dispatch,op_insert,left,if_true,if_neg good]
+        simp only [dispatch,op_insert,left,ite_true,ite_eq_right good]
         refine invoke li ?_ (by arith_step) (by arith_step)
         rw [resume,k_insertL]
         stop_step
@@ -53,14 +53,14 @@ theorem insert_ok (x : Token τ) {t : Tree τ} (bal : t.balanced) :
       next bad =>
         refine ⟨by arith_step,?_⟩
         enter_step
-        simp only [dispatch,op_insert,if_neg right,bad,if_true]
+        simp only [dispatch,op_insert,ite_eq_right right,bad,ite_true]
         refine invoke rep ?_ (by arith_step) (by arith_step)
         rw [resume,k_inserted]
         stop_step
       next good =>
         refine ⟨by arith_step,?_⟩
         enter_step
-        simp only [dispatch,op_insert,if_neg right,if_neg good]
+        simp only [dispatch,op_insert,ite_eq_right right,ite_eq_right good]
         refine invoke ri ?_ (by arith_step) (by arith_step)
         rw [resume,k_insertR]
         stop_step

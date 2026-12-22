@@ -1,5 +1,9 @@
-import RangeMode.Rounding
-import RangeMode.Totals
+module
+
+public import RangeMode.Rounding
+public import RangeMode.Totals
+
+@[expose] public section
 
 /-! Elementary divisor bound over the Lean standard library. We exhibit
 a covering list instead of depending on a factorization library. -/

@@ -1,4 +1,8 @@
-import RangeMode.DeepRescue
+module
+
+public import RangeMode.DeepRescue
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits
@@ -48,7 +52,7 @@ theorem repr_prune {G j : Nat} (hj : j < G) (t s : Nat) (x : Vec) (Y : Book) :
   | false => rfl
   | true =>
     change fill s 0 (Y (name G t (restr s Y) (fill s 0 (Y j)))) i = fill s 0 (Y j) i at he
-    rw [fill,fill,if_pos h,if_pos h] at he
+    rw [fill,fill,ite_eq_left h,ite_eq_left h] at he
     rw [he]
 
 theorem rescue_prune (t s : Nat) (x y : Vec) :

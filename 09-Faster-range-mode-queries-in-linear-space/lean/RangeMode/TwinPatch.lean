@@ -1,4 +1,8 @@
-import RangeMode.TwinDesk
+module
+
+public import RangeMode.TwinDesk
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

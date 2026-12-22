@@ -1,5 +1,9 @@
-import RangeMode.PackedWord
-import RangeMode.Cube
+module
+
+public import RangeMode.PackedWord
+public import RangeMode.Cube
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits

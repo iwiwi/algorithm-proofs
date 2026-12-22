@@ -1,4 +1,8 @@
-import RangeMode.RunSelect
+module
+
+public import RangeMode.RunSelect
+
+@[expose] public section
 
 namespace RangeMode.Run
 

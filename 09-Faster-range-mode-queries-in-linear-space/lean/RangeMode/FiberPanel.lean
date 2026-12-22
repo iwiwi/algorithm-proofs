@@ -1,4 +1,8 @@
-import RangeMode.FiberSplit
+module
+
+public import RangeMode.FiberSplit
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits
@@ -30,9 +34,9 @@ theorem update (m : Data) (c : VectorI) {a n : Nat} (ha : a < n) (z : Nat) :
     · subst n
       rw [sumI_congr (x := fun j => c j * (put m a z j : Int)) (y := fun j => c j * (m j : Int))
         (fun j hj => by simp [put,Nat.ne_of_lt hj])]
-      simp only [put,if_true,Int.mul_sub]
+      simp only [put,ite_true,Int.mul_sub]
       omega
-    · rw [ih (by omega)]; simp only [put,h,if_false]; omega
+    · rw [ih (by omega)]; simp only [put,h,ite_false]; omega
 
 theorem reach_digit {w u : Nat} (hu : u < w) (x y c : Int) (hc : c = 1 ∨ c = -1) :
     ∃ z : Nat, z < w ∧ ((x+c*((z : Int)-y)) % w).toNat = u := by

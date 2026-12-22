@@ -1,5 +1,9 @@
-import RangeMode.AgAssembler
-import RangeMode.AgEndToEnd
+module
+
+public import RangeMode.AgAssembler
+public import RangeMode.AgEndToEnd
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -10,7 +14,6 @@ def ordinaryTime (n : Nat) := n^2/parameter n
 theorem parameter_le_n {n : Nat} (hn : 0<n) : parameter n≤n := by
   apply Nat.le_trans _ (Nat.log2_self_le (Nat.ne_of_gt hn))
   apply Nat.pow_le_pow_right (by decide : 0<2)
-  dsimp only
   omega
 
 theorem ordinary_floor (n : Nat) (hn : 0<n) : n≤ordinaryTime n := by

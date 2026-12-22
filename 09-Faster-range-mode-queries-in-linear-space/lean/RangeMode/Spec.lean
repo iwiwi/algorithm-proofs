@@ -1,4 +1,8 @@
-import Std
+module
+
+public import Std
+
+@[expose] public section
 
 /-! Exact range mode. Positions are 0-based and intervals are half open.
     [l,r) in this file denotes [l+1,r] in the problem. -/

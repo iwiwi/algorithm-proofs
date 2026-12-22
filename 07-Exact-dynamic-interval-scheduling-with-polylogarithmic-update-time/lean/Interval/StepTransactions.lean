@@ -12,14 +12,6 @@ variable {τ : Domain}
 
 namespace Engine
 
-def parameters (w : Params) (d : Nat) : Params :=
-  if fit : w.n ≤ 2^d then ⟨w.n,d,w.pos,fit⟩ else w
-
-def finishWith (u : Built τ (Packet (Ctl τ))) (age seed delta dropped : Nat)
-    (mid : Ctl τ) (retired : Bool) : Instr τ .finished :=
-  .push (.read u.mem u.value.out.stack)
-    (.finish u.mem u.value.out age seed delta dropped mid retired)
-
 def op_stage (w : Params) (h : Heap τ) (s : Ctl τ) (e : Edit τ.T) :
     Instr τ .operation :=
   match e with

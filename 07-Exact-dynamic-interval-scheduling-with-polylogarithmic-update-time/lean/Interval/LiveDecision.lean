@@ -9,16 +9,6 @@ open Direct
 open Retention
 variable {τ : Domain}
 
-inductive Action (τ : Domain) where
-  | clear
-  | paint (v : Value τ)
-  | keep
-deriving Inhabited
-
-inductive Choice (τ : Domain) where
-  | use (action : Action τ)
-  | cut (k : Point τ)
-
 abbrev DecideAt (τ : Domain) := Point τ → Point τ → Choice τ
 
 def Permit (X : Times τ) (p : Pool) (f : Fresh) (A : List Nat)

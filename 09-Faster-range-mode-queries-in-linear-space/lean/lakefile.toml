@@ -1,6 +1,13 @@
 name = "RangeMode"
 version = "0.1.0"
-defaultTargets = ["RangeMode"]
+defaultTargets = ["RangeMode", "Solution"]
+moreLeanArgs = ["-M", "3800"]
 
 [[lean_lib]]
 name = "RangeMode"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Challenge"

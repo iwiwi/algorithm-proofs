@@ -25,10 +25,10 @@ def bits (n : Nat) := if n = 0 then 0 else n.log2+1
 
 theorem bits_step {n : Nat} (p : n ≠ 0) : bits n = bits (n/2) + 1 := by
   unfold bits
-  rw [if_neg p,Nat.log2_def]
+  rw [ite_eq_right p,Nat.log2_def]
   by_cases z : 2 ≤ n
-  · rw [if_pos z,if_neg (by omega : n/2 ≠ 0)]
-  · rw [if_neg z,if_pos (by omega : n/2 = 0)]
+  · rw [ite_eq_left z,ite_eq_right (by omega : n/2 ≠ 0)]
+  · rw [ite_eq_right z,ite_eq_left (by omega : n/2 = 0)]
 
 theorem width_ok (n d : Nat) :
     Exact (width n d) (min d (bits n)) (min d (bits n)+1) (min d (bits n)+1) := by
@@ -40,7 +40,7 @@ theorem width_ok (n d : Nat) :
     rw [width]
     split
     next z =>
-      have e : bits n = 0 := if_pos z
+      have e : bits n = 0 := ite_eq_left z
       rw [e,Nat.min_zero]
       exact ⟨rfl,rfl,Nat.le_refl _⟩
     next p =>
@@ -54,19 +54,15 @@ def param (w : Params) : Proc Params :=
   let z := width w.n w.w
   ⟨⟨w.n,z.value,w.pos,by
     have e := (width_ok w.n w.w).eq
-    rw [bits,if_neg (Nat.ne_of_gt w.pos)] at e
+    rw [bits,ite_eq_right (Nat.ne_of_gt w.pos)] at e
     rw [show z.value = _ from e]
     exact (effective w).fits⟩,z.code⟩
 
 theorem param_ok (w : Params) : Exact (param w) (effective w)
     (line (effective w)) (line (effective w)) := by
   obtain ⟨e,t,h⟩ := width_ok w.n w.w
-  simp only [bits,if_neg (Nat.ne_of_gt w.pos)] at e t h
+  simp only [bits,ite_eq_right (Nat.ne_of_gt w.pos)] at e t h
   exact ⟨by simp only [param,e,effective],t,h⟩
-
-/-- The comparison interface takes capacity alone. -/
-def byCapacity (n : Nat) (p : 0 < n) : Params :=
-  ⟨n,n.log2+1,p,Nat.le_of_lt Nat.lt_log2_self⟩
 
 theorem automatic (n : Nat) (p : 0 < n) :
     effective (byCapacity n p) = byCapacity n p ∧

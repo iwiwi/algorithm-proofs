@@ -1,4 +1,8 @@
-import RangeMode.AgPacketWalk
+module
+
+public import RangeMode.AgPacketWalk
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Bulk Digits

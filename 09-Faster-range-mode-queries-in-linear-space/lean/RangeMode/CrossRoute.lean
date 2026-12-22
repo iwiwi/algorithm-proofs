@@ -1,4 +1,8 @@
-import RangeMode.CrossMap
+module
+
+public import RangeMode.CrossMap
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep
@@ -44,7 +48,7 @@ theorem live_pos {s : Spec} {x y : Strip} {k : Nat} (h : s.live (s.pos x y k)) :
     · rename_i hv
       have := ih hv
       split <;> dsimp only <;> omega
-    · rename_i hf; rw [if_neg hf] at h; contradiction
+    · rename_i hf; rw [ite_eq_right hf] at h; contradiction
 
 theorem top_id {s : Spec} {x : Strip} (hx : Ordered s.m x)
     {p i : Nat} (hp : p < s.B) (hi : i < s.w) :
@@ -79,7 +83,7 @@ theorem crosses {s : Spec} {x y : Strip} (hx : Ordered s.m x) (hy : Ordered s.m 
       obtain ⟨hl,hr⟩ := ih (by omega)
       have hv : s.live a := decide_eq_true ⟨Nat.lt_of_le_of_lt hl hp,Nat.lt_of_le_of_lt hr hq⟩
       have hu : a.1+a.2 = k := live_pos hv
-      rw [pos,advance,if_pos hv]
+      rw [pos,advance,ite_eq_left hv]
       change a.1 ≤ p at hl
       change a.2 ≤ q at hr
       change (if s.edge x a.1 ≤ s.edge y a.2 then (a.1+1,a.2) else (a.1,a.2+1)).1 ≤ p ∧

@@ -1,4 +1,8 @@
-import RangeMode.ClipStream
+module
+
+public import RangeMode.ClipStream
+
+@[expose] public section
 
 namespace RangeMode.Clip
 open Probe Packed Thin Digits Deep Fringe Ladder Meet
@@ -51,7 +55,7 @@ theorem sorted (a : Tile) (l : Items) (s i j : Nat) (h : i ≤ j) :
   apply Nat.le_trans _ ((Directory.champion_spec a.mp (a.value l s j)).2 _ hh)
   dsimp only [goal,value]
   split <;> rename_i hv
-  · rw [if_pos (Nat.le_trans hv h)]; exact Nat.le_refl _
+  · rw [ite_eq_left (Nat.le_trans hv h)]; exact Nat.le_refl _
   exact Nat.zero_le _
 
 theorem projection {a : Tile} {k : Nat} (l : Items) (s : Nat) (hk : k < a.m) :
@@ -76,7 +80,7 @@ theorem projection {a : Tile} {k : Nat} (l : Items) (s : Nat) (hk : k < a.m) :
     exact Nat.zero_le _
   have hh := hb k hk
   change (if a.pos s l.token k ≤ a.pos s l.token k then _ else 0) ≤ a.goal _ _ _ at hh
-  rwa [if_pos (Nat.le_refl _)] at hh
+  rwa [ite_eq_left (Nat.le_refl _)] at hh
 
 def map (a : Tile) (l : Items) (s : Nat) : a.box.Map where
   value := a.goal l s

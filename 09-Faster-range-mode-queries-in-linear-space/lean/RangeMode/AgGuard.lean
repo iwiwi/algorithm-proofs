@@ -1,4 +1,8 @@
-import RangeMode.AgNumeric
+module
+
+public import RangeMode.AgNumeric
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -46,8 +50,8 @@ theorem Know.casesLE (hx : Know e x) (hy : Know e y)
 theorem Know.leIf (hx : Know e x) (hy : Know e y) (hz : Know e z) (hu : Know e u) :
     Know e (fun i => if x i ≤ y i then z i else u i) := by
   apply casesLE hx hy
-  · exact (hz.cut _).congr (fun j => (if_pos j.property).symm)
-  exact (hu.cut _).congr (fun j => (if_neg (Nat.not_le.mpr j.property)).symm)
+  · exact (hz.cut _).congr (fun j => (ite_eq_left j.property).symm)
+  exact (hu.cut _).congr (fun j => (ite_eq_right (Nat.not_le.mpr j.property)).symm)
 
 theorem Know.ltIf (hx : Know e x) (hy : Know e y) (hz : Know e z) (hu : Know e u) :
     Know e (fun i => if x i < y i then z i else u i) :=

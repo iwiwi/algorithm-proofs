@@ -1,4 +1,8 @@
-import RangeMode.AgBallot
+module
+
+public import RangeMode.AgBallot
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

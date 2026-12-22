@@ -23,9 +23,6 @@ variable {s s' : Stage K} {mode : Frame K}
 
 variable {v v' v'' : Device K}
 
-def nearLinear (C n : Nat) := C*(logFactor n)^2*(n+1)
-def squareRoot (C n b : Nat) := C*(logFactor n)^2*b
-
 theorem log_upper (n : Nat) : logFactor n≤n+1 := by
   have : (n+1).log2<n+1 := (Nat.log2_lt (by omega)).mpr Nat.lt_two_pow_self
   unfold logFactor;omega

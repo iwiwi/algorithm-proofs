@@ -18,13 +18,6 @@ namespace Layout
 
 open Storage (entry after Banks)
 
-/-- Eight disjoint address ranges. The two array banks can exchange
-roles without any move. The others are for the host, scratch, input,
-the handle stack, the output and local registers. A reserved address
-does not have to be initialized before its first use. -/
-def blocks (n : Nat) := 32*K*n
-def words (n : Nat) := 8*Device.limit*n
-
 theorem block_count (n : Nat) : 4096 * blocks n = Device.limit*n := by
   unfold blocks Device.limit Engine.limit K
   omega
@@ -33,14 +26,6 @@ theorem volume (n : Nat) : 4096*(8*blocks n) = words n := by
   have := block_count n
   simp only [words,Nat.mul_assoc]
   omega
-
-structure Location (n : Nat) where
-  range : Fin 8
-  index : Fin (blocks n)
-  offset : Fin 4096
-
-def address {n : Nat} (p : Location n) :=
-  4096*(p.range.val*blocks n + p.index.val) + p.offset.val
 
 variable {n : Nat}
 
@@ -69,7 +54,7 @@ theorem separate {p q : Location n} (e : address p = address q) : p = q := by
   have i : p.index = q.index := Fin.ext (by omega)
   have g : p.range = q.range := Fin.ext outer
   cases p; cases q
-  simp only at i g o
+  try simp only at i g o
   cases i; cases o; cases g; rfl
 
 theorem fit (n : Nat) (pos : 0 < n) :

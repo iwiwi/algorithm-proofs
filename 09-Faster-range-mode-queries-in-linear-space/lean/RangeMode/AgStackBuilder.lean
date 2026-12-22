@@ -1,4 +1,8 @@
-import RangeMode.AgScoring
+module
+
+public import RangeMode.AgScoring
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -10,8 +14,8 @@ theorem append_assoc (i j : Nat) (u v w : Mem) :
   funext b
   unfold Thin.append
   by_cases h : b<i
-  · rw [if_pos (show b<i+j by omega),if_pos h,if_pos h]
-  rw [if_neg h,if_neg h,Nat.sub_sub]
+  · rw [ite_eq_left (show b<i+j by omega),ite_eq_left h,ite_eq_left h]
+  rw [ite_eq_right h,ite_eq_right h,Nat.sub_sub]
   split <;> split <;> first | rfl | omega
 
 def layerSize (a : Band.Params) (A : List Nat) (j : Nat) :=

@@ -18,16 +18,6 @@ namespace Layout
 
 open Storage (entry after Banks)
 
-/-- All addresses can be reserved once. Initializing unused addresses
-is unnecessary. The separate observation of occupied space uses the
-actual peak across all instructions and all operation boundaries. -/
-structure Fixed (n : Nat) : Prop where
-  size : words n = 8*Device.limit*n
-  capacity : words n < 2^Registers.bits n
-  valid : ∀ p : Location n, address p < words n
-  injective : ∀ p q : Location n, address p = address q → p = q
-  handles : n ≤ blocks n
-
 theorem fixed (n : Nat) (pos : 0 < n) : Fixed n :=
   ⟨rfl,fit n pos,address_bound,fun _ _ eq => separate eq,by unfold blocks K; omega⟩
 

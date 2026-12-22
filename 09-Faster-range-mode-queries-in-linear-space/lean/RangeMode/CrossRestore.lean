@@ -1,4 +1,8 @@
-import RangeMode.CrossFind
+module
+
+public import RangeMode.CrossFind
+
+@[expose] public section
 
 namespace RangeMode.Cross
 open Probe Packed Thin Digits Deep

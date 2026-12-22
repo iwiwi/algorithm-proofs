@@ -1,4 +1,8 @@
-import RangeMode.AgStripe
+module
+
+public import RangeMode.AgStripe
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Rule Bulk

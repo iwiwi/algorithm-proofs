@@ -1,4 +1,8 @@
-import RangeMode.AgRowHistory
+module
+
+public import RangeMode.AgRowHistory
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -36,7 +40,7 @@ theorem Writes.rowsHistory (he : Room e) (hn : Know e n) (hm : Know e m)
   · intro J g f j hf hj hi hc
     have past := (hc.rows (he.pull hf) (hn.pull hf) (hm.pull hf)).past hj
       (fun i => Nat.le_of_lt (hi i))
-    refine (run hf hj hi past).usingTable (b:=fun _ => 0) (fun i => by dsimp; omega)
+    refine (run hf hj hi past).usingTable (b:=fun _ => 0) (fun i => by omega)
       (fun i => by dsimp; omega) (fun i => Nat.le_trans (Nat.le_mul_of_pos_left _ (hp _)) (ht _))
       (fun i => ht _) ?_
     intro K l u hu hrow
@@ -51,6 +55,6 @@ theorem Writes.rowsHistory (he : Room e) (hn : Know e n) (hm : Know e m)
     apply ((Integer.eqIf (hk.div hcol) (hj.pull hx) c a).signed (he.pull ha) _).congr
     intro i; simp only [Thin.pack,rowsTo_put]
   intro i k hk
-  simp only [Thin.pack,rowsTo,if_pos ((Nat.div_lt_iff_lt_mul (hq i)).mpr hk)]
+  simp only [Thin.pack,rowsTo,ite_eq_left ((Nat.div_lt_iff_lt_mul (hq i)).mpr hk)]
 
 end RangeMode.AG

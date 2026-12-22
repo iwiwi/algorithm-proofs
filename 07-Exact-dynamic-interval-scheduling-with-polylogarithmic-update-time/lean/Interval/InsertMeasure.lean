@@ -59,26 +59,26 @@ theorem insert_le (b : t.balanced) (short : t.height ≤ d)
     simp only [insertTicks, insert, height] at res ⊢
     split at res
     next lt =>
-      rw [if_pos lt, if_pos lt]
+      rw [ite_eq_left lt, ite_eq_left lt]
       split at res
       next big =>
-        rw [if_pos big, if_pos big]
+        rw [ite_eq_left big, ite_eq_left big]
         have := rebuild_le b short res
         omega
       next ok =>
-        rw [if_neg ok, if_neg ok]
+        rw [ite_eq_right ok, ite_eq_right ok]
         simp only [fork, height] at res ⊢
         have := il b.2.2.2.1 (by omega) (by omega)
         omega
     next ge =>
-      rw [if_neg ge, if_neg ge]
+      rw [ite_eq_right ge, ite_eq_right ge]
       split at res
       next big =>
-        rw [if_pos big, if_pos big]
+        rw [ite_eq_left big, ite_eq_left big]
         have := rebuild_le b short res
         omega
       next ok =>
-        rw [if_neg ok, if_neg ok]
+        rw [ite_eq_right ok, ite_eq_right ok]
         simp only [fork, height] at res ⊢
         have := ir b.2.2.2.2 (by omega) (by omega)
         omega

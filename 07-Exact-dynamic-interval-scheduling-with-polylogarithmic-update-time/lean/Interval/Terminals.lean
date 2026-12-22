@@ -84,7 +84,7 @@ theorem terminal_bound (ord : Sorted p) (lo : Starts b p) (h : high p) :
       unfold high at h
       omega
     · exact yes
-  simpa only [List.length_map] using distinct_le (deduplicated _) sub
+  simpa only [List.length_map] using! distinct_le (deduplicated _) sub
 
 theorem terminals_left (l r : Pool) (b : Nat) :
     (terminals (l++r) b).length ≤ (terminals l b).length := by
@@ -93,7 +93,7 @@ theorem terminals_left (l r : Pool) (b : Nat) :
     obtain ⟨x, xb, rfl⟩ := terminal_iff.mp hy
     exact List.mem_map.mpr ⟨(scan l x).last, terminal_iff.mpr ⟨x,xb,rfl⟩,
       by rw [scan_append]; rfl⟩
-  simpa only [List.length_map] using distinct_le (deduplicated _) sub
+  simpa only [List.length_map] using! distinct_le (deduplicated _) sub
 
 theorem terminals_right (le : Ends c l) (bc : b ≤ c) :
     (terminals (l++r) b).length ≤ (terminals r c).length := by

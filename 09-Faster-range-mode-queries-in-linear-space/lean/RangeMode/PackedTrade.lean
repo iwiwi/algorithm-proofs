@@ -1,4 +1,8 @@
-import RangeMode.PackedRectCost
+module
+
+public import RangeMode.PackedRectCost
+
+@[expose] public section
 
 namespace RangeMode.Packed.Rect
 

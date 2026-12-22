@@ -104,7 +104,7 @@ theorem causes_le {left new : Transition} {ks : List Nat} (hl : Regular left B)
   have h₂ := Score.union (Jump new) (Cut new ks) (Nat.zero_le B)
   have := hl.jump_le
   have := hn.jump_le
-  simp only at h₁
+  try simp only at h₁
   unfold Causes
   omega
 
@@ -122,7 +122,7 @@ theorem issues_le {old left new : Transition} {ks ts : List Nat} {z : Nat}
   have := hn.jump_le
   have := ho.jump_le
   have := ho.across_le z
-  simp only at h₁ h₂ h₃
+  try simp only at h₁ h₂ h₃
   unfold Issues
   omega
 

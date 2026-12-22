@@ -1,5 +1,9 @@
-import RangeMode.DeepRapid
-import RangeMode.ContourShelf
+module
+
+public import RangeMode.DeepRapid
+public import RangeMode.ContourShelf
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits Fringe
@@ -64,14 +68,14 @@ theorem readCount_spec {b : Frame} {P : Prefixes} {B : Nat} {m : Mem}
   funext k i
   dsimp only [readCount]
   by_cases hk : b.p.D ≤ k
-  · rw [if_pos hk,h.pad k i hk]
+  · rw [ite_eq_left hk,h.pad k i hk]
   have hk' : k < b.p.D := by omega
-  rw [if_neg hk,left_part hm k hk',Int.toNat_natCast]
+  rw [ite_eq_right hk,left_part hm k hk',Int.toNat_natCast]
   by_cases hi : b.Q ≤ i
-  · rw [if_pos hi,h.tail k i hi]
+  · rw [ite_eq_left hi,h.tail k i hi]
   have hb := right_part hm
   have hc := right_part hb
-  rw [if_neg hi]
+  rw [ite_eq_right hi]
   split
   · rename_i hl
     have he : b.tooHigh P k := decide_eq_true hl

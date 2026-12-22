@@ -1,4 +1,8 @@
-import RangeMode.AgVoting
+module
+
+public import RangeMode.AgVoting
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine Cross.Wide

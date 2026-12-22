@@ -1,4 +1,8 @@
-import RangeMode.AgSifter
+module
+
+public import RangeMode.AgSifter
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -63,7 +63,7 @@ theorem lift_ok {u : Update} {i : Job} {bag : Bag} {A : List Nat} {cl cb cn : Na
     have pay : 1 + (revise d 0 (height d) i b.patch (current u.frames)).work + cd ≤
         factor d + cl := by unfold factor; omega
     unfold Space at mem ⊢
-    simp only
+    try simp only
     omega
   · simp only [List.length_cons, Nat.mul_succ, liftDelete]
     unfold factor at *

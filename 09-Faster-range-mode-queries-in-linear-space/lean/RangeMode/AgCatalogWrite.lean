@@ -1,4 +1,8 @@
-import RangeMode.AgSmallCards
+module
+
+public import RangeMode.AgSmallCards
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -40,7 +44,7 @@ theorem FamilyPlan.withSalts (h : FamilyPlan e a j u) (r : Routes e a u)
     Writes e (fun i => (h.catalog i).words) (fun i => (h.catalog i).write (u i))
       (fun i => surveyWork (a i)) (fun i => 24*(a i).W) := by
   refine (h.saltGame r p).save (s:=fun i => 8*(a i).W) h.extent
-    (fun _ => by dsimp; omega) ?_
+    (fun _ => by omega) ?_
   intro J g f hf hl
   have v := h.pull hf
   exact v.write (r.pull hf) (ht.pull hf) (p.pull hf) (v.saltTable hl)
@@ -50,7 +54,7 @@ theorem FamilyPlan.scheduled (h : FamilyPlan e a j u) (r : Routes e a u)
     Writes e (fun i => (h.catalog i).words) (fun i => (h.catalog i).write (u i))
       (fun i => surveyWork (a i)) (fun i => 40*(a i).W) := by
   refine (h.modGame r).save (s:=fun i => 24*(a i).W) h.extent
-    (fun _ => by dsimp; omega) ?_
+    (fun _ => by omega) ?_
   intro J g f hf hl
   have v := h.pull hf
   apply Writes.pin ((v.lastChoice (r.pull hf) hl).mono (fun _ => issue_le _ (by decide)))

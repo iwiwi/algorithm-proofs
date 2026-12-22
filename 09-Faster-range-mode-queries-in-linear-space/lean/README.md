@@ -4,7 +4,7 @@
 
 ## Verify
 
-From this directory in a fresh copy, with Lean 4.24.0 on the path, run the following commands. There are no package dependencies beyond the pinned distribution. Use Bash, diff, GNU coreutils and Python 3.10 or later with assertions enabled.
+From this directory in a fresh copy, with Lean 4.37.0 on the path, run the following commands. There are no package dependencies beyond the pinned distribution. Use Bash, diff, GNU coreutils and Python 3.10 or later with assertions enabled.
 
 ```sh
 lean --version
@@ -12,7 +12,7 @@ LEAN_NUM_THREADS=2 bash verify.sh --full
 bash ../verification/test.sh
 ```
 
-The script runs `lake build` and checks the files below with automatic implicit arguments disabled and warnings treated as errors. Omit `--full` to skip just the final scan of all named theorems. For a shorter inspection after building, run these commands here.
+The paper records the original Lean 4.24.0 environment. This revision uses the Lean module system. The script runs `lake build` for the proof and checks the audit files below with automatic implicit arguments disabled and warnings treated as errors. Omit `--full` to skip just the final scan of all named theorems. For a shorter inspection after building, run these commands here.
 
 ```sh
 lake env lean -DautoImplicit=false \
@@ -21,7 +21,19 @@ lake env lean -DautoImplicit=false \
   -DwarningAsError=true Dependencies.lean
 ```
 
-The main theorem is [`RangeMode.AG.range_mode`](RangeMode/AgRangeMode.lean). [`RangeMode.static_mode`](Solution.lean) supplies the scale, its positivity and this theorem to the statement `RangeMode.StaticMode`. [Challenge.lean](Challenge.lean) imports only `Std` and states that proposition independently. Run the challenge and solution in separate environments. The script compares their [printed definitions](../verification/Print.inc) with full names and universes. This is a local text comparison. It makes no registry or external checker claim.
+The main theorem is [`RangeMode.AG.range_mode`](RangeMode/AgRangeMode.lean). [`RangeMode.static_mode`](Solution.lean) supplies the scale, its positivity and this theorem to the statement `RangeMode.StaticMode`. [Challenge.lean](Challenge.lean) imports only `Std` and states that proposition independently. It has a single intentional theorem hole. The proof never imports it. The script omits this stub for a strict text comparison of the [printed definitions](../verification/Print.inc) with full names and universes.
+
+## Independent checks
+
+In the same fresh checkout on Linux, with bubblewrap available, run the following additional check on trusted sources.
+
+```sh
+bash recheck.sh
+```
+
+[The script](recheck.sh) builds the two modules separately. A warning about the statement hole is expected only in `Challenge`. It replays `Solution` with `leanchecker --fresh`, exports both declaration closures, runs the bundled Lake Comparator with [comparator.json](comparator.json) and replays the solution export with `con-ron --verified`. The export targets include the primitives from the pinned Lake version. The statement and proof share the name `RangeMode.static_mode`. There are no unspecified definitions.
+
+The build, export and standalone checks run locally outside a sandbox. Comparator normally sandboxes its kernel process. On a host unable to create Linux namespaces, `bash recheck.sh --inadvisably-no-sandbox` also disables this isolation for Comparator. Use that option only with trusted local sources and tools. These checks do not run the hosted workflow or establish registration. See [formalization.yaml](formalization.yaml) for scope and provenance.
 
 ## How to read the theorem
 
@@ -50,7 +62,7 @@ The instruction proof uses the [query implementation](RangeMode/AgAsk.lean), the
 
 ## Checks and scope
 
-A fresh build reports 983 jobs. [The source audit](../verification/source.py) checks the 980 imported project modules and scans for trust markers. [The dependency check](Dependencies.lean) traverses the proof of `range_mode`. It checks selected dependencies through the direct constructor, query code and instruction semantics. It also checks the absence of dependencies on the search constructor, the earlier query fallback and the benchmark theorem. The traversal reaches 10,632 constants with the `RangeMode` prefix.
+The default build reports 1,969 jobs. [The source audit](../verification/source.py) checks the 980 imported project modules and scans for trust markers. [The dependency check](Dependencies.lean) loads private proof bodies and follows `static_mode` through `AG.range_mode`. It checks selected dependencies through the direct constructor, query code and instruction semantics. It also checks the absence of dependencies on the search constructor, the earlier query fallback and the benchmark theorem. The traversal reaches 8,106 constants with the `RangeMode` prefix. The same audit also checks the axiom dependencies of 22,364 safe, total project declarations, including generated declarations.
 
 Both advertised proofs print exactly `propext`, `Classical.choice` and `Quot.sound` under `#print axioms`. The [full scan](../verification/audit.py) checks the printed dependencies of 5,829 named theorems in the imported sources against this allowlist. The trust base is the pinned Lean kernel and standard distribution with those axioms. The scripts supplement the proof. No test output is imported as a proof or certificate.
 

@@ -1,4 +1,8 @@
-import RangeMode.FineCache
+module
+
+public import RangeMode.FineCache
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Rule Bulk

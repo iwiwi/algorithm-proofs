@@ -1,4 +1,8 @@
-import RangeMode.AgDeltaKeys
+module
+
+public import RangeMode.AgDeltaKeys
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -37,7 +41,7 @@ theorem Survey.orderRow (p : Survey e a A) (hu : Know e u) (hi : ∀ i, u i<(a i
     (fun _ => dN _) (fun _ _ => p.diffNarrow _ _ _ _)
     (fun i => Nat.mul_le_mul_left _ ((a i).power (by decide)))
     (fun _ => Nat.le_mul_of_pos_right _ (Nat.pow_pos (Band.Params.zp _)))
-    (b:=fun _ => 0) (fun i => by have := (a i).dp; dsimp only; omega)
+    (b:=fun _ => 0) (fun i => by have := (a i).dp; omega)
   intro J g f hf hs
   apply Writes.mono (Writes.nat (t:=fun i => (a (f i)).Z^2) (p.d.pull hf) _)
     (fun _ => scale_by _ (Nat.le_refl _) (Nat.le_refl _))

@@ -1,5 +1,9 @@
-import RangeMode.DeepNormalize
-import RangeMode.RunCorrect
+module
+
+public import RangeMode.DeepNormalize
+public import RangeMode.RunCorrect
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Probe Packed Thin Digits

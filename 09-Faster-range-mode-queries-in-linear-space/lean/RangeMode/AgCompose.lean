@@ -1,4 +1,8 @@
-import RangeMode.AgIterate
+module
+
+public import RangeMode.AgIterate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -55,7 +59,7 @@ theorem Eval.choose (hx : Eval e x t) (hy : Eval e y t)
   apply hx.thenEval
   apply (hy.next x).thenEval
   apply Eval.casesLE (Know.bound (e.next x) y) ((Know.bound e x).next y)
-  · exact ((hu.next₂ x y).cut _).congr (fun p => (if_neg (Nat.not_lt.mpr p.property)).symm)
-  exact ((hz.next₂ x y).cut _).congr (fun p => (if_pos p.property).symm)
+  · exact ((hu.next₂ x y).cut _).congr (fun p => (ite_eq_right (Nat.not_lt.mpr p.property)).symm)
+  exact ((hz.next₂ x y).cut _).congr (fun p => (ite_eq_left p.property).symm)
 
 end RangeMode.AG

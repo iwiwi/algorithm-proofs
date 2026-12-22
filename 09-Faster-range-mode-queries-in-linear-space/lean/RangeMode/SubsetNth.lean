@@ -1,5 +1,9 @@
-import RangeMode.GateResult
-import RangeMode.ContourSelect
+module
+
+public import RangeMode.GateResult
+public import RangeMode.ContourSelect
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep
@@ -25,11 +29,11 @@ theorem ranked {n : Nat} {f : Mask} {j : Nat} (h : j < weight n f) :
 theorem nth_correct {n : Nat} {f : Mask} {j : Nat} (hj : j < weight n f) :
     nth n f j < n ∧ f (nth n f j) ∧ weight (nth n f j) f = j := by
   obtain ⟨i,hi,hf,he⟩ := ranked hj
-  rw [nth,if_pos hj,← he,whereAt_ok hi hf]
+  rw [nth,ite_eq_left hj,← he,whereAt_ok hi hf]
   exact ⟨hi,hf,rfl⟩
 
 theorem nth_at {n i : Nat} {f : Mask} (hi : i < n) (h : f i) :
-    nth n f (weight i f) = i := by rw [nth,if_pos (weight_strict hi h),whereAt_ok hi h]
+    nth n f (weight i f) = i := by rw [nth,ite_eq_left (weight_strict hi h),whereAt_ok hi h]
 
 theorem nth_le (n : Nat) (f : Mask) (j : Nat) : nth n f j ≤ n := by
   by_cases hj : j < weight n f
@@ -50,9 +54,9 @@ theorem nth_mono (n : Nat) (f : Mask) {i j : Nat} (hij : i ≤ j) :
     have := weight_strict h (nth_correct hj).2.1
     rw [(nth_correct hj).2.2,(nth_correct hi).2.2] at this; omega
   · have h := nth_le n f i
-    simpa only [nth,if_neg hj] using h
+    simpa only [nth,ite_eq_right hj] using h
 
 theorem weight_bound (n : Nat) (f : Mask) : weight n f ≤ n := by
-  simpa only [Nat.mul_one] using total_bound (n := n) (fun i _ => bit_le (f i))
+  simpa only [Nat.mul_one] using! total_bound (n := n) (fun i _ => bit_le (f i))
 
 end RangeMode.Subset

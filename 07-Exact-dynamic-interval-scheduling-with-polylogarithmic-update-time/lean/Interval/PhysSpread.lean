@@ -11,10 +11,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-structure Two (τ : Domain) where
-  mask : Ptr τ
-  full : Ptr τ
-
 structure TwoRep (h : Heap τ) (p : Two τ) (l : Table τ) : Prop where
   mask : NamesR h p.mask l.mask
   full : NamesR h p.full l.full

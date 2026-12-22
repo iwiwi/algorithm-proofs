@@ -1,4 +1,8 @@
-import RangeMode.AgStack
+module
+
+public import RangeMode.AgStack
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

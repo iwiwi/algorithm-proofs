@@ -43,13 +43,13 @@ theorem assign_ok (s : Slots τ) (v : Option (J τ)) (d k : Nat) :
     split
     next left =>
       enter_step
-      simp only [dispatch,op_assign,left,if_true]
+      simp only [dispatch,op_assign,left,ite_true]
       refine invoke (ih _ _) ?_ (by arith_step) (by arith_step)
       rw [resume,k_assignL]
       stop_step
     next right =>
       enter_step
-      simp only [dispatch,op_assign,if_neg right]
+      simp only [dispatch,op_assign,ite_eq_right right]
       refine invoke (ih _ _) ?_ (by arith_step) (by arith_step)
       rw [resume,k_assignR]
       stop_step

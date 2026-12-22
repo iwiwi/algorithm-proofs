@@ -1,4 +1,8 @@
-import RangeMode.PackedPrefix
+module
+
+public import RangeMode.PackedPrefix
+
+@[expose] public section
 
 /-! Five words of shared metadata per (pivot, group of rows, group
 of keys). Along with one word of increments they supply six of the
@@ -64,19 +68,19 @@ theorem inputs_lt (z : Plan) (P : Prefixes) (u i b v : Nat) :
 
 theorem inc_side {z : Plan} (P : Prefixes) (u i b : Nat) {l : Nat} (hl : l < z.t) :
     z.unpack (z.inputs P u i b 5) l = z.inc P i (pair z.t b l) := by
-  rw [inputs,if_pos rfl,increments,unpack_word (fun _ _ => z.increments_fit _ _ _) hl]
+  rw [inputs,ite_eq_left rfl,increments,unpack_word (fun _ _ => z.increments_fit _ _ _) hl]
 
 theorem res_side {z : Plan} (P : Prefixes) (u i b : Nat) {l : Nat} (hl : l < z.t) :
     z.unpack (z.inputs P u i b 4) l =
       z.res P (z.sample P u) (pair z.t b l) (z.macroOf i) := by
-  rw [inputs,if_neg (by decide : 4 ≠ 5),metadata,unpack_word (fun _ _ => z.datum_lt _ _ _ _ _) hl,
-    datum,if_pos rfl]
+  rw [inputs,ite_eq_right (by decide : 4 ≠ 5),metadata,unpack_word (fun _ _ => z.datum_lt _ _ _ _ _) hl,
+    datum,ite_eq_left rfl]
 
 theorem tag_side {z : Plan} (P : Prefixes) (u i b : Nat) {l v : Nat} (hl : l < z.t) (hv : v < 4) :
     z.unpack (z.inputs P u i b v) l =
       z.tag P (z.sample P u) (pair z.t b l) (z.macroOf i) v := by
-  rw [inputs,if_neg (by omega : v ≠ 5),metadata,unpack_word (fun _ _ => z.datum_lt _ _ _ _ _) hl,
-    datum,if_neg (by omega : v ≠ 4)]
+  rw [inputs,ite_eq_right (by omega : v ≠ 5),metadata,unpack_word (fun _ _ => z.datum_lt _ _ _ _ _) hl,
+    datum,ite_eq_right (by omega : v ≠ 4)]
 
 def bundle (a b : Nat → Nat) (c d : Nat) (i : Nat) :=
   if i < 6 then a i else if i < 12 then b (i-6) else if i = 12 then c else d

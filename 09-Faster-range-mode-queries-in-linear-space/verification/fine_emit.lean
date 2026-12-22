@@ -1,4 +1,9 @@
-import RangeMode.FineUniform
+module
+
+public import RangeMode.FineUniform
+meta import RangeMode.FineUniform
+
+@[expose] public section
 
 /-! Print the actual finite fine-grid programs in a simple textual format.
 The listing and the external interpreter are only for supplementary tests. -/

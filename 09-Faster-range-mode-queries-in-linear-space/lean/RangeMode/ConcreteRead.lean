@@ -1,5 +1,9 @@
-import RangeMode.ConcreteFilled
-import RangeMode.ConcreteSample
+module
+
+public import RangeMode.ConcreteFilled
+public import RangeMode.ConcreteSample
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

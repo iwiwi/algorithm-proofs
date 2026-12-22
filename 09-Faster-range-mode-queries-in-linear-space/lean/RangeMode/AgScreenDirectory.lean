@@ -1,4 +1,8 @@
-import RangeMode.AgSalt
+module
+
+public import RangeMode.AgSalt
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

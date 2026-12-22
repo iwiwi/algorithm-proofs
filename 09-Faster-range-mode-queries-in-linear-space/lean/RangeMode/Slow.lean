@@ -1,4 +1,8 @@
-import RangeMode.Scores
+module
+
+public import RangeMode.Scores
+
+@[expose] public section
 
 namespace RangeMode.Patch
 

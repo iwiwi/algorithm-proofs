@@ -1,5 +1,9 @@
-import RangeMode.KLForms
-import RangeMode.Bounds
+module
+
+public import RangeMode.KLForms
+public import RangeMode.Bounds
+
+@[expose] public section
 
 /-! Only product leaves consume space in the tree. The other leaves
 call an oracle on a base-M path. This oracle is instantiated by two

@@ -1,4 +1,8 @@
-import RangeMode.ConcreteSort
+module
+
+public import RangeMode.ConcreteSort
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -30,7 +34,7 @@ theorem cell_lt {A : List Nat} {i j}
     unfold Positions.cell
     omega
   · have ht := Positions.count_diff A (Positions.key A i) (show i+1 ≤ j by omega)
-    rw [Positions.step hi,if_pos rfl] at ht
+    rw [Positions.step hi,ite_eq_left rfl] at ht
     unfold Positions.cell Positions.ord
     rw [← h]
     omega
@@ -42,7 +46,7 @@ theorem Sorted.cell {A xs m} (s : Sorted A xs m) {k} (hk : k < xs.length) :
     intro i hi
     have hb := s.bound (List.getElem_mem hi)
     dsimp only [f]
-    rw [dif_pos hi]
+    rw [dite_eq_left hi]
     split
     · rename_i hj
       exact cell_lt hb (List.pairwise_iff_getElem.mp s.lt i _ hi hj (Nat.lt_succ_self _))

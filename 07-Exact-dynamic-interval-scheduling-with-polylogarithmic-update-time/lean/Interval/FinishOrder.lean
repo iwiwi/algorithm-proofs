@@ -12,7 +12,6 @@ open OrderedKeys (Token finish)
 
 variable {τ : Domain}
 
-def leftOf (x : Token τ) (i : Job τ.T) : Bool := decide (finish i < x)
 def lower (x : Token τ) (p : Pool τ.T) := p.filter (leftOf x)
 def upper (x : Token τ) (p : Pool τ.T) := p.filter fun i => !leftOf x i
 
@@ -48,7 +47,7 @@ theorem arrange_order (d : Distinct p) : InOrder (arrange p) := by
   unfold Distinct at keys
   rw [List.nodup_iff_pairwise_ne, List.pairwise_map] at keys
   have ord : (arrange p).Pairwise (fun i j => finish i ≤ finish j) := by
-    have h := List.sorted_mergeSort (le := fun i j => decide (finish i ≤ finish j))
+    have h := List.pairwise_mergeSort (le := fun i j => decide (finish i ≤ finish j))
       (by intro i j k; simp; exact Token.trans) (by intro i j; simp; exact Token.total _ _) p
     simpa [arrange] using h
   refine (pairwise_both ord keys).imp ?_

@@ -1,4 +1,8 @@
-import RangeMode.PackedRanks
+module
+
+public import RangeMode.PackedRanks
+
+@[expose] public section
 
 namespace RangeMode.Packed.Plan
 open Probe Bucket Digits

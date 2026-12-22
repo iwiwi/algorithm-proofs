@@ -1,4 +1,8 @@
-import RangeMode.Layout
+module
+
+public import RangeMode.Layout
+
+@[expose] public section
 
 /-! Monotone bounded rows. We store a mark at j + f j for each column j.
 Each word is accompanied by the total number of preceding marks. No select
@@ -18,7 +22,7 @@ def rank (s : Nat) (f : Nat → Nat) : Nat → Nat
 
 theorem rank_step (s : Nat) (f : Nat → Nat) (p : Nat) :
     rank s f p ≤ rank s f (p+1) ∧ rank s f (p+1) ≤ rank s f p + 1 := by
-  rw [rank]
+  rw [rank]; dsimp only
   split <;> omega
 
 theorem rank_bounds (s : Nat) (f : Nat → Nat) (p : Nat) :
@@ -26,7 +30,7 @@ theorem rank_bounds (s : Nat) (f : Nat → Nat) (p : Nat) :
   induction p with
   | zero => simp [rank]
   | succ p ih =>
-    rw [rank]
+    rw [rank]; dsimp only
     split <;> omega
 
 theorem rank_iff {s : Nat} {f : Nat → Nat} (hf : Row s f) {j : Nat} (hj : j ≤ s) (p : Nat) :
@@ -41,7 +45,7 @@ theorem rank_iff {s : Nat} {f : Nat → Nat} (hf : Row s f) {j : Nat} (hj : j �
       by_cases h : j < rank s f p
       · omega
       have he : rank s f p = j := by omega
-      rw [rank,he] at ht
+      rw [rank,he] at ht; dsimp only at ht
       split at ht <;> omega
     · intro ht
       by_cases h : j + f j < p

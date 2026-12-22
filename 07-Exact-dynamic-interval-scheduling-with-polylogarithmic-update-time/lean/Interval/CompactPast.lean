@@ -66,7 +66,7 @@ theorem step_past (h : Past w s p axis) (legal : Legal w.n p e) :
   simp only [Direct.advance]
   split
   next test =>
-    simp only [extend,Nat.succ_ne_zero,if_false]
+    simp only [extend,Nat.succ_ne_zero,ite_false]
     refine ⟨test.1,by simp only [List.length_append]; omega,?_⟩
     intro X sub world
     obtain ⟨_,act⟩ := h.all X (fun _ m => sub (List.mem_append_right _ m)) world
@@ -75,7 +75,7 @@ theorem step_past (h : Past w s p axis) (legal : Legal w.n p e) :
     obtain ⟨_,money,good,_⟩ := Direct.stage_ok world act age legal seen
     exact ⟨money,good⟩
   next test =>
-    simp only [extend,if_true]
+    simp only [extend,ite_true]
     obtain ⟨q,_,ch,pm,_⟩ := after.ledger
     have see : Seen (editTimes [e] ++ axis) (applyEdit p e) :=
       fun _ m => ch.zone.seen _ (pm.symm.subset m)

@@ -1,4 +1,8 @@
-import RangeMode.BandProduct
+module
+
+public import RangeMode.BandProduct
+
+@[expose] public section
 
 namespace RangeMode.Band
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep
@@ -53,7 +57,7 @@ theorem last_eq (a : Params) : a.level a.u = a.last.layer := by simp [level]
 theorem level_freq (a : Params) {i : Nat} (hi : i ≤ a.u) : (a.level i).F = a.freq i := by
   rcases Nat.eq_or_lt_of_le hi with hh|hh
   · subst i; rw [a.last_eq]; rfl
-  rw [level,dif_pos hh]; rfl
+  rw [level,dite_eq_left hh]; rfl
 
 theorem level_time (a : Params) {i : Nat} (hi : i ≤ a.u) :
     (a.level i).time ≤ layerT a.c*a.B := by
@@ -68,7 +72,7 @@ theorem level_time (a : Params) {i : Nat} (hi : i ≤ a.u) :
     change 296+(a.span a.u hi).seekTime+3*(8*(1024+
       (6464+Dense.time a.core+487000000*a.B+32)+5120*a.B)) ≤ _
     omega
-  rw [level,dif_pos hh]
+  rw [level,dite_eq_left hh]
   change 296+(a.span i hi).seekTime+3*(8*(1024+
     (6464+Dense.time a.core+682000000000*a.B+32)+5120*a.B)) ≤ _
   omega

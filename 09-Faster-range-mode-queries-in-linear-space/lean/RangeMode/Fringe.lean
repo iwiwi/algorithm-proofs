@@ -1,4 +1,8 @@
-import RangeMode.Positions
+module
+
+public import RangeMode.Positions
+
+@[expose] public section
 
 /-! Amortized analysis internal to ONE worst-case query. Each successful
 test increases the running lower bound. The proof also permits starting

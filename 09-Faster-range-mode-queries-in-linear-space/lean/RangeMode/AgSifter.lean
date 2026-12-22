@@ -1,4 +1,8 @@
-import RangeMode.AgPassRate
+module
+
+public import RangeMode.AgPassRate
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -75,8 +79,8 @@ theorem Emit.recur {n : I → Nat} {v : I → Rows} {s : I → Tape}
   intro J g f j b hf hj hi hp
   apply Emit.casesLE hj (Know.zero _)
   · apply (hz.pull (hf.trans (g.on_refines _))).same
-    · intro i; dsimp; rw [show j i.val=0 by have := i.property; omega]
-    intro i; dsimp; rw [show j i.val=0 by have := i.property; omega]
+    · intro i; rw [show j i.val=0 by have := i.property; omega]
+    intro i; rw [show j i.val=0 by have := i.property; omega]
   let G := g.cut (fun i => 0<j i)
   have hg := g.on_refines (Subtype.val : Subtype (fun i => 0<j i) → J)
   have he := hf.trans hg
@@ -86,8 +90,8 @@ theorem Emit.recur {n : I → Nat} {v : I → Rows} {s : I → Tape}
   have hs := next he hk (fun i => by
     change j i.val-1<n (f i.val); have := hi i.val; have := i.property; omega) hd
   apply hs.same
-  · intro i; dsimp; rw [show j i.val-1+1=j i.val by have := i.property; omega]
-  intro i; dsimp; rw [show j i.val-1+1=j i.val by have := i.property; omega]
+  · intro i; rw [show j i.val-1+1=j i.val by have := i.property; omega]
+  intro i; rw [show j i.val-1+1=j i.val by have := i.property; omega]
 
 theorem Sifter.record (h : Sifter e p m)
     (hr : ∀ i, Supply (p i) (m i) (w i))

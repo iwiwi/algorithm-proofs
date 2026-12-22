@@ -14,8 +14,6 @@ namespace Engine
 
 set_option Elab.async false
 
-def limit := 4096*K
-
 /-- Full public guarantee at one prefix, together with its operational
 witness and the relation to the combinatorial invariant. -/
 structure Current (w : Params) (xs : Jobs τ) (a : Action τ) (budget : Nat)

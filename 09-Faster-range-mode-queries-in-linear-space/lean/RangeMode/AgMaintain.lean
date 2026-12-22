@@ -1,4 +1,8 @@
-import RangeMode.AgUnload
+module
+
+public import RangeMode.AgUnload
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -28,7 +32,7 @@ theorem Zone.second (p : Zone e l h d z) (hf : ∀ i, 2*n i+1+s i≤z i) (v : I 
   intro i j hj
   change outcome (e.m i) (h i) (d i) (n i) (v i) (d i+2*n i+1+j)=0
   have := p.before i
-  rw [outcome,put,if_neg (by omega),paint,if_neg (by omega),Nat.add_assoc (d i),Nat.add_assoc]
+  rw [outcome,put,ite_eq_right (by omega),paint,ite_eq_right (by omega),Nat.add_assoc (d i),Nat.add_assoc]
   exact p.blank i _ (by have := hf i; omega)
 
 theorem Zone.compact (p : Zone e l h d z) (hs : ∀ i, 2*n i+1+2*m i≤z i) (v w : I → Mem) :
@@ -42,8 +46,8 @@ theorem Zone.compact (p : Zone e l h d z) (hs : ∀ i, 2*n i+1+2*m i≤z i) (v w
     apply (hg.load (p.header.pull hh) p.limit).congr
     intro i
     have := p.before i
-    simp only [r,Env.replace,packed,carried,outcome,put,paint,id_eq,if_true]
-    rw [if_neg (by omega),if_neg (by omega)]
+    simp only [r,Env.replace,packed,carried,outcome,put,paint,id_eq,ite_true]
+    rw [ite_eq_right (by omega),ite_eq_right (by omega)]
   apply (hn.eval T).act
   let f := (e.replace r).next n
   have he := hg.pull ((e.replace r).next_refines n)

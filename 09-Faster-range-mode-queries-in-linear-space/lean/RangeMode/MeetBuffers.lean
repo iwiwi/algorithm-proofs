@@ -1,4 +1,8 @@
-import RangeMode.MeetCollide
+module
+
+public import RangeMode.MeetCollide
+
+@[expose] public section
 
 namespace RangeMode.Meet
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -42,7 +46,7 @@ theorem joint_ok {p : Shape} {l r : Items} {s i : Nat} {a b : Mem} (hi : i < p.d
   change view (p.replyAt b i) (j%d*p.codes i)
     (view (p.requestAt a i) (j/d*d) (j%d)).toNat =
     ((p.stage i).reply ((l.input r p s).Y i) (j/d) (j%d) : Int)
-  rw [h₁,replyAt,requestAt,h₂,p.reply_eq _ _ _ _ _ _ hc]
+  rw [h₁,replyAt,requestAt,h₂]; dsimp only; rw [p.reply_eq _ _ _ _ _ _ hc]
   rfl
 
 theorem ready {p : Shape} {l r : Items} {s i : Nat} {a b : Mem} (hi : i < p.depth)

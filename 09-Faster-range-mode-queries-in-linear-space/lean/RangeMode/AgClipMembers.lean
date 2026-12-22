@@ -1,4 +1,8 @@
-import RangeMode.AgLargeCards
+module
+
+public import RangeMode.AgLargeCards
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

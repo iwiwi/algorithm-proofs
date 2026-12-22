@@ -16,15 +16,6 @@ set_option Elab.async false
 
 namespace Scratch
 
-/- An immutable input has one additional lease over setup, and a
-second over sorting. The observer even allows a full copy in both
-places. Discharge these leases by the tabulation walk. The program
-itself just transfers a reference. -/
-def extra : {a : Port} → Req τ a → Nat
-  | _,.setup _ xs => xs.length
-  | _,.build _ xs => xs.length
-  | _,_ => 0
-
 def due : {a : Port} → Req τ a → Nat
   | _,.tabulate _ xs => 3*xs.length
   | _,.setup _ xs => 2*xs.length
@@ -53,20 +44,6 @@ def stackDue : {a : Port} → Stack τ .finished a → Nat
 def debt : Config τ .finished → Nat
   | .live i s => owed i + stackDue s
   | .halt _ => 0
-
-def leases : Config τ .finished → Nat
-  | .live (.go q) _ => extra q
-  | _ => 0
-
-/-- Explicit pool rule. Reserve four fresh scratch records at entry
-to a transition, for the new head, a possible continuation and up
-to two new list or plan nodes. Even aliases can receive a separate
-buffer. Transfer the surviving records and release all others,
-including unused reserves. -/
-def reserve (x : Config τ .finished) := 4+leases x
-
-def free (x : Config τ .finished) :=
-  scratch x + reserve x - scratch (next (program τ) x)
 
 /-- Local checks include the instant before any surplus is released. -/
 structure Change (input held copied output pending : Nat) : Prop where

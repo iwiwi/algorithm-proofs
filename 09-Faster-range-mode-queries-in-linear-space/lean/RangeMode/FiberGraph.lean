@@ -1,4 +1,8 @@
-import RangeMode.FiberShatter
+module
+
+public import RangeMode.FiberShatter
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits

@@ -1,4 +1,8 @@
-import RangeMode.AgExtremes
+module
+
+public import RangeMode.AgExtremes
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -28,7 +32,7 @@ theorem Asks.guarded (h : Asks Bulk.standard b C)
       (Nat.le_trans (thirdBudget _) hd))) _
   refine ⟨k,_,hf,within_mono hw hm,?_,he,?_,rate_le ht hd hs.pace⟩
   · intro j hj i hi
-    exact (hk' j hj i (hp.length ▸ hi : i<kept A.length)).trans (if_pos hi)
+    exact (hk' j hj i (hp.length ▸ hi : i<kept A.length)).trans (ite_eq_left hi)
   rw [←scale hs]
   exact Nat.le_trans ht (Nat.mul_le_mul_right _ (Nat.le_trans (firstBudget _) hd))
 

@@ -1,4 +1,8 @@
-import RangeMode.ProductTree
+module
+
+public import RangeMode.ProductTree
+
+@[expose] public section
 
 /-! Combining the tree and both factor images. Space here is the
 variable data body, excluding the input and a parameter header. -/
@@ -99,7 +103,6 @@ theorem read_spec {P : Product} {X Y U V : Matrix} {mem : Mem}
   rw [Nat.one_mul,Nat.zero_add]
   apply sumI_congr
   intro l hl
-  dsimp only [read,entry,dot]
   rw [ea l hl,eb l hl]
 
 theorem query_eq {P : Product} {X Y U V : Matrix} {mem : Mem} {i j : Nat}

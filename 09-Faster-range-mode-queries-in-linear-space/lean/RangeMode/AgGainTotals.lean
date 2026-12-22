@@ -1,4 +1,8 @@
-import RangeMode.AgGainScan
+module
+
+public import RangeMode.AgGainScan
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -60,7 +64,7 @@ theorem GainRow.totals (h : GainRow e a p) :
   apply Writes.iterate (r:=fun i => gainList (p i))
     (τ:=fun i _ => (p i).G*(a i).Z^7) (b:=fun i => 6*(p i).G+2)
     h.dsize (Writes.constant h.columns hz)
-    (fun i => by dsimp only; have := h.gp i; omega)
+    (fun i => by have := h.gp i; omega)
   intro J g f k hf hk hi hc
   exact (h.pull hf).next hk hi hc
 

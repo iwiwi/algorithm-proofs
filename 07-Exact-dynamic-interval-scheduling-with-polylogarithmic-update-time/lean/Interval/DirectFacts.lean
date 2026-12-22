@@ -101,7 +101,7 @@ theorem single_ok {b : Point τ} {i : Job τ.T} (ob : b.Ok X)
       Shows X F 0 c (.run (some ⟨1,.center i.r⟩)) := by
     refine .run nz ⟨Nat.zero_lt_one,hi.real⟩ ?_
     intro t _ tc
-    rw [show F t = _ from if_pos (show t ≤ (num X i).l by omega), hi.coords.2]
+    rw [show F t = _ from ite_eq_left (show t ≤ (num X i).l by omega), hi.coords.2]
     rfl
   have showPage : Shows X F 0 (b.val X + 1) (single b i).full := by
     change Shows X F _ _ (if b.lt y then _ else _)

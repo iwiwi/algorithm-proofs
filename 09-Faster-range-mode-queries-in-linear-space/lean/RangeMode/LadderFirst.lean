@@ -1,4 +1,8 @@
-import RangeMode.LadderCut
+module
+
+public import RangeMode.LadderCut
+
+@[expose] public section
 
 namespace RangeMode.Ladder
 open Probe Packed Thin Digits Deep Fringe
@@ -42,11 +46,11 @@ theorem seek_ok {p : Span} {A : List Nat} {i j : Nat} {m : Mem}
     have hy : 256+(p.z.capped m a b).time ≤ p.seekTime := by unfold seekTime; omega
     unfold seek
     dsimp only
-    rw [if_pos hh,hx]
+    rw [ite_eq_left hh,hx]
     by_cases hv : p.z.raw A a b = 0
-    · rw [if_pos hv]
+    · rw [ite_eq_left hv]
       exact ⟨hv.symm.trans he,⟨Nat.le_refl _,Nat.le_refl _,hij⟩,by intro h; contradiction,hy⟩
-    rw [if_neg hv]
+    rw [ite_eq_right hv]
     have hp : 0 < p.z.raw A a b := by omega
     obtain ⟨hk,hu,hl⟩ := Path.first_read_spec hm ha hb hp (Nat.le_refl _)
     obtain ⟨hg,hf⟩ := reaches (p := p) hp hu hl
@@ -55,7 +59,7 @@ theorem seek_ok {p : Span} {A : List Nat} {i j : Nat} {m : Mem}
   · have hv : p.inner A i j = 0 := blank A p.B (Nat.mul_le_mul_right p.u (show b ≤ a by omega))
     unfold seek
     dsimp only
-    rw [if_neg hh]
+    rw [ite_eq_right hh]
     exact ⟨by simp [hv],⟨Nat.le_refl _,Nat.le_refl _,hij⟩,by intro h; contradiction,
       by dsimp only [seekTime]; omega⟩
 

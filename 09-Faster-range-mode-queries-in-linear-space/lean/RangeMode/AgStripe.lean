@@ -1,4 +1,8 @@
-import RangeMode.AgPeel
+module
+
+public import RangeMode.AgPeel
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Digits Rule Bulk Tensor

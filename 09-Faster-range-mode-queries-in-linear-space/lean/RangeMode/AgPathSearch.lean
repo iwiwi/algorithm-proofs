@@ -1,4 +1,8 @@
-import RangeMode.AgBoundary
+module
+
+public import RangeMode.AgBoundary
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

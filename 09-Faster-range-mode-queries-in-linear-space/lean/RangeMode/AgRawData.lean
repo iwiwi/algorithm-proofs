@@ -1,4 +1,8 @@
-import RangeMode.AgRouteTable
+module
+
+public import RangeMode.AgRouteTable
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

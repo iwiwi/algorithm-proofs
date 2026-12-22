@@ -23,10 +23,6 @@ variable {s s' : Stage K} {mode : Frame K}
 
 variable {v v' v'' : Device K}
 
-/-- Every directly addressed pair is both live and in the actual array. -/
-def InBounds (B : Buffer K) (r : Ref K) :=
-  ∀ i,r=.ptr i → i<B.used ∧ i<B.cells.size
-
 theorem in_bounds (h : Sized W B.used r) : InBounds B r := by
   intro i he
   subst r
@@ -52,14 +48,6 @@ theorem CPU.return_safe (h : Machine.Valid W program cpu.view) :
   cases c with
   | run => exact ⟨h.heap,Sized.nat (Nat.zero_le _)⟩
   | ret => exact ⟨h.heap,h.ctrl⟩
-
-/-- On a serving return read the output pair, the packet and the
-capacity/tape pair. A promotion reads the chosen live header. -/
-def Frame.readable (R : Bank K) : Frame K → Prop
-  | .boot _ | .front .. => InBounds R.mem R.root
-  | .serve _ => InBounds R.mem R.root ∧ InBounds R.snd.mem R.snd.root ∧
-      InBounds R.snd.snd.mem R.snd.snd.root
-  | .extend S _ => InBounds R.mem R.root ∧ InBounds S.mem S.root
 
 theorem Frame.may_read (h : R.view.safe W) (hm : mode.view.safe W) : mode.readable R := by
   cases mode with

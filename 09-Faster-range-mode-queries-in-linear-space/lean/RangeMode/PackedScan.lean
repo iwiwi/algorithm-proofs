@@ -1,4 +1,8 @@
-import RangeMode.PackedContest
+module
+
+public import RangeMode.PackedContest
+
+@[expose] public section
 
 namespace RangeMode.Packed.Plan
 open Thin Digits Probe

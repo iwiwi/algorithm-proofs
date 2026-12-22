@@ -1,4 +1,8 @@
-import RangeMode.AgAtlasStats
+module
+
+public import RangeMode.AgAtlasStats
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

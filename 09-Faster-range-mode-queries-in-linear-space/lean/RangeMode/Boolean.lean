@@ -1,4 +1,8 @@
-import RangeMode.HardInput
+module
+
+public import RangeMode.HardInput
+
+@[expose] public section
 
 /-!
 Reduction from a rectangular Boolean product to one static array.

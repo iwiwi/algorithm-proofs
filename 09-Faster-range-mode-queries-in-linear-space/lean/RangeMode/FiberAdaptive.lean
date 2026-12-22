@@ -1,4 +1,8 @@
-import RangeMode.FiberHeader
+module
+
+public import RangeMode.FiberHeader
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits
@@ -52,7 +56,7 @@ theorem witness (z : Adaptive p) (m : Data) (hm : p.valid m)
   obtain ⟨h,h₁,h₂⟩ := hh e hg
   have h' : z.left e ∈ v := List.mem_filter.mpr ⟨h₁,decide_eq_true (z.fl _ h)⟩
   refine ⟨h,h',?_⟩
-  rw [seen,if_pos h']
+  rw [seen,ite_eq_left h']
   exact List.mem_filter.mpr ⟨h₂,decide_eq_true ((z.run m hm).fv _ h)⟩
 
 theorem readout (z : Adaptive p) {k : Nat} {vs es : Bag} {m : Data} (hm : p.valid m)
@@ -60,7 +64,7 @@ theorem readout (z : Adaptive p) {k : Nat} {vs es : Bag} {m : Data} (hm : p.vali
     z.answer e (z.seen m vs (z.left e))
       (z.seen m vs (z.right e (z.seen m vs (z.left e)))) = p.get m e := by
   obtain ⟨hh,h₁,h₂⟩ := h.ends _ he
-  rw [seen,if_pos h₁] at h₂
+  rw [seen,ite_eq_left h₁] at h₂
   simpa [seen,h₁,h₂] using z.ok m hm e hh
 
 end Adaptive

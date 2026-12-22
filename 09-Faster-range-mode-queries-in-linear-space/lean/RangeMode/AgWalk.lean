@@ -1,4 +1,8 @@
-import RangeMode.AgTransitions
+module
+
+public import RangeMode.AgTransitions
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Bulk Probe

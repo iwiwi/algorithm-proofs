@@ -91,13 +91,13 @@ theorem ordered.rank (o : t.ordered) (short : t.height ≤ d) (m : x ∈ t.eleme
       rw [code, code]
       by_cases lo : y < z
       · have xz := Token.left xy (Token.weak lo)
-        rw [if_pos lo, if_pos xz]
+        rw [ite_eq_left lo, ite_eq_left xz]
         exact il left hl (o.lower m xz) (o.lower v lo) a
       by_cases hi : z < x
       · have zy := Token.right (Token.weak hi) xy
-        rw [if_neg (show ¬x < z from Token.weak hi), if_pos hi, if_neg lo, if_pos zy]
+        rw [ite_eq_right (show ¬x < z from Token.weak hi), ite_eq_left hi, ite_eq_right lo, ite_eq_left zy]
         exact ir right hr (o.upper m hi) (o.upper v zy) (a+2^d)
-      rw [if_neg lo, if_neg hi]
+      rw [ite_eq_right lo, ite_eq_right hi]
       split
       next xz =>
         have small := left.bounds hl (o.lower m xz) a
@@ -108,7 +108,7 @@ theorem ordered.rank (o : t.ordered) (short : t.height ≤ d) (m : x ∈ t.eleme
         · exact small.2
       next xz =>
         have zy := Token.right (show z ≤ x from xz) xy
-        rw [if_pos zy]
+        rw [ite_eq_left zy]
         exact (right.bounds hr (o.upper v zy) (a+2^d)).1
 
 end Interval.OrderedKeys.Tree

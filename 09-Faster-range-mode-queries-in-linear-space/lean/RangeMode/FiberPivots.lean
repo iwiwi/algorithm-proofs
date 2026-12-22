@@ -1,4 +1,8 @@
-import RangeMode.FiberErase
+module
+
+public import RangeMode.FiberErase
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits

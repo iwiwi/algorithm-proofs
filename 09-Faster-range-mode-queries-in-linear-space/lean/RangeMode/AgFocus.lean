@@ -1,4 +1,8 @@
-import RangeMode.AgLabelsTree
+module
+
+public import RangeMode.AgLabelsTree
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Thin Bulk Rule

@@ -1,4 +1,8 @@
-import RangeMode.AgMeetSeeds
+module
+
+public import RangeMode.AgMeetSeeds
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

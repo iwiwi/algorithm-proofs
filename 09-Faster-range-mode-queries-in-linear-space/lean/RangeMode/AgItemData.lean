@@ -1,4 +1,8 @@
-import RangeMode.AgBinInput
+module
+
+public import RangeMode.AgBinInput
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

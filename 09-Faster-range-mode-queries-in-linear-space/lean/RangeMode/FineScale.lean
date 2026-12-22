@@ -1,5 +1,9 @@
-import RangeMode.FineRun
-import RangeMode.BandResult
+module
+
+public import RangeMode.FineRun
+public import RangeMode.BandResult
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete

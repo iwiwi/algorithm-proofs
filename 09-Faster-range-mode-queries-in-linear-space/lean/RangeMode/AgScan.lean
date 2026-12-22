@@ -1,4 +1,8 @@
-import RangeMode.AgJoin
+module
+
+public import RangeMode.AgJoin
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

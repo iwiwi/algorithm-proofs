@@ -95,7 +95,7 @@ def init (w : Params) (xs : Pool τ.T) :
   let mid := starting w xs
   have a := mid.grew.size
   have b := start_paid w xs
-  have paid : mid.dst.length ≤ 5*(beginEpoch w xs).heap := by simpa using a
+  have paid : mid.dst.length ≤ 5*(beginEpoch w xs).heap := by simpa using! a
   exact ⟨mid,ordered_nil,⟨_,mid.result,mid.grew.order ordered_nil,
     by simp only [openStore,finishResult,Store.live]; omega⟩,
     0,Or.inl ⟨rfl,rfl⟩,by simp only [reserveFor]; omega,

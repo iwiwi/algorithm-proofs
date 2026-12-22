@@ -14,12 +14,6 @@ open OrderedKeys (Token Tree finish)
 
 variable {τ : Domain}
 
-abbrev Fence (τ : Domain) := Option (Token τ)
-
-def bound : Fence τ → Point τ
-  | none => .bot
-  | some x => .center x.time
-
 def Above (z : Fence τ) (y : Token τ) := ∀ x, z = some x → x ≤ y
 
 def Occupies (z : Fence τ) (t : Tree τ) (j : Job τ.T) :=

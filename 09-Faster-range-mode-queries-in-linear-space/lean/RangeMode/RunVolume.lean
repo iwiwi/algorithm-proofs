@@ -1,4 +1,8 @@
-import RangeMode.RunRect
+module
+
+public import RangeMode.RunRect
+
+@[expose] public section
 
 namespace RangeMode.Run
 open Probe

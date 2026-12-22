@@ -1,4 +1,8 @@
-import RangeMode.SubsetPattern
+module
+
+public import RangeMode.SubsetPattern
+
+@[expose] public section
 
 namespace RangeMode.Subset
 open Probe Packed Thin Digits Deep

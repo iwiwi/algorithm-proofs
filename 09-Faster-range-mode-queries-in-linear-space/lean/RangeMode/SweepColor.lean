@@ -1,4 +1,8 @@
-import RangeMode.SweepScreen
+module
+
+public import RangeMode.SweepScreen
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -49,7 +53,7 @@ theorem hit {s : Screen} {P : Prefixes} {g h c k : Nat}
     (hc : s.a.b.quotient P g k + c = s.a.b.quotient P h k) (i : Nat) :
     s.X P g h c i k = s.Y P g h c i k := by
   dsimp only [X,Y,left,right,color,label]
-  rw [if_pos hf,Nat.add_zero,Nat.mod_mod,← Nat.add_mod,hc]
+  rw [ite_eq_left hf,Nat.add_zero,Nat.mod_mod,← Nat.add_mod,hc]
 
 def collisions (s : Screen) (P : Prefixes) (g h c i : Nat) :=
   let m := s.modulus P g h c

@@ -1,4 +1,8 @@
-import RangeMode.AgSearchLoop
+module
+
+public import RangeMode.AgSearchLoop
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -24,7 +28,7 @@ theorem installed (i : Task q c) (p : State) (hr : p.reg 0=kept i.n)
     · rename_i hk
       have hc : k<i.capacity :=
         Nat.lt_trans (Nat.lt_of_lt_of_le hk (Nat.le_add_left ..)) i.offEnd
-      rw [delivered,overlay,if_pos hc,lastMem,paint,if_pos (by omega),Nat.sub_zero]
+      rw [delivered,overlay,ite_eq_left hc,lastMem,paint,ite_eq_left (by omega),Nat.sub_zero]
     rename_i hk
     exact (candidate_pad _ _ _ _ (Nat.le_of_not_gt hk)).symm
   rw [hh,hr]; exact i.valid

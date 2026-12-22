@@ -1,4 +1,8 @@
-import RangeMode.Axis
+module
+
+public import RangeMode.Axis
+
+@[expose] public section
 
 /-! Composing a precomputed tensor with a restriction to a Cartesian
 product of addresses and a decoder, without materializing dense

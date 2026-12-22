@@ -1,4 +1,8 @@
-import RangeMode.AgStableRanks
+module
+
+public import RangeMode.AgStableRanks
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

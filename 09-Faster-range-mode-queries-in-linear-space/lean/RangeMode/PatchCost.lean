@@ -1,4 +1,8 @@
-import RangeMode.Layers
+module
+
+public import RangeMode.Layers
+
+@[expose] public section
 
 namespace RangeMode.Patch
 open Probe
@@ -21,8 +25,8 @@ theorem hard_small (E : List Nat) (q pad z : Nat) (hz : z ∈ hard E q pad) :
   have hl : Growing (lhs E) := by intro _ _ h; exact lhs_mono E h
   have hr : Growing (rhs E) := by intro _ _ h; exact rhs_mono E h
   simp only [hard,List.count_append,List.count_reverse,List.count_replicate,leftLayers,
-    rightLayers,centerLayer,layers_count hl,layers_count hr,emit_count,if_neg he,
-    beq_iff_eq,if_neg (Ne.symm h0)] at hp
+    rightLayers,centerLayer,layers_count hl,layers_count hr,emit_count,ite_eq_right he,
+    beq_iff_eq,ite_eq_right (Ne.symm h0)] at hp
   omega
 
 theorem length_bound {E : List Nat} (hs : Slow 0 E) {q : Nat} (hn : period E ≤ q) :

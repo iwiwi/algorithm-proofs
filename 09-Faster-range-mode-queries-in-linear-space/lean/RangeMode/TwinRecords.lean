@@ -1,4 +1,8 @@
-import RangeMode.TwinGrid
+module
+
+public import RangeMode.TwinGrid
+
+@[expose] public section
 
 namespace RangeMode.Twin
 open Probe Packed Thin Digits Deep Fringe Ladder Sweep

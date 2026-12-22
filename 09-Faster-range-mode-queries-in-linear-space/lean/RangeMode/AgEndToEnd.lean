@@ -1,4 +1,8 @@
-import RangeMode.AgCleanup
+module
+
+public import RangeMode.AgCleanup
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

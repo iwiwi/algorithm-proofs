@@ -1,4 +1,8 @@
-import RangeMode.AgCycle
+module
+
+public import RangeMode.AgCycle
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -10,21 +14,21 @@ def paint (m : Tape) (d n : Nat) (v : Tape) : Tape :=
 
 theorem paint_take {m v : Tape} {d n i : Nat} (hi : i<n) :
     paint m d n v (d+i) = v i := by
-  rw [paint,if_pos (by omega),Nat.add_sub_cancel_left]
+  rw [paint,ite_eq_left (by omega),Nat.add_sub_cancel_left]
 
 theorem paint_prefix {m v : Tape} {l d n : Nat} (hl : l≤d) :
     EqTo l (paint m d n v) m := by
-  intro i hi; rw [paint,if_neg (by omega)]
+  intro i hi; rw [paint,ite_eq_right (by omega)]
 
 theorem paint_zero (m v : Tape) (d : Nat) : paint m d 0 v = m := by
-  funext i; rw [paint,if_neg (by omega)]
+  funext i; rw [paint,ite_eq_right (by omega)]
 
 theorem paint_succ (m v : Tape) (d n : Nat) :
     put (paint m d n v) (d+n) (v n) = paint m d (n+1) v := by
   funext i; unfold paint put
   by_cases h : i=d+n
   · subst i; simp
-  simp only [if_neg h]
+  simp only [ite_eq_right h]
   split <;> split <;> first | rfl | omega
 
 theorem paint_return {m v w : Tape} {d n : Nat} (h : ∀ j<n, m (d+j)=w j) :

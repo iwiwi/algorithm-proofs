@@ -1,4 +1,8 @@
-import RangeMode.TintResidue
+module
+
+public import RangeMode.TintResidue
+
+@[expose] public section
 
 namespace RangeMode.Tint
 open Probe Packed Thin Digits Deep Fringe Ladder Meet Clip Sweep
@@ -77,7 +81,7 @@ theorem errors {p : Kit} {R L l i : Nat} {jobs : Nat → Raw} (h : Range p R L)
     weight p.span ((jobs i).error p (schedule p R jobs)) ≤ 6*p.B := by
   have ht : (draft p R jobs).Fits := fun _ _ _ _ _ _ =>
     Nat.le_trans (Subset.weight_bound ..) (Nat.le_trans (wide_section p)
-      (by simpa using ((p.index 0).bigger (by decide : 1 ≤ 4))))
+      (by simpa using! ((p.index 0).bigger (by decide : 1 ≤ 4))))
   have hv : total p.groups (fun j => (jobs i).term p j ((draft p R jobs).game.seed j)) <
       L*(4*(p.Z^4+1))+4*(p.B+p.groups) :=
     Balance.Table.simultaneous ht h.room hi (Raw.avg hj hg)

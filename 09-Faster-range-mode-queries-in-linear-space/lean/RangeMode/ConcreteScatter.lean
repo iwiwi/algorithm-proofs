@@ -1,4 +1,8 @@
-import RangeMode.ConcreteSlots
+module
+
+public import RangeMode.ConcreteSlots
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -49,10 +53,10 @@ theorem stage_size {A xs m k} (s : Stage A xs m k) (hk : k < xs.length)
   dsimp only
   by_cases he : x = Positions.key A xs[k]
   · subst x
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     omega
   have ht := disjoint_lists (A := A) he
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   exact s.size _ hx (by omega)
 
 end RangeMode.Concrete

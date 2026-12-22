@@ -176,10 +176,10 @@ def trial (w : Params) (d : List (Online.Span D)) (es : List (Online.Request D))
   IO.println s!"n={w.n} m={d.length} edits={es.length} steps={m.steps} acquired={m.acquired} released={m.released} final={u.disposal} peak={u.peak}"
 
 def run : IO Unit := do
-  let a : Online.Span D := ⟨(-2 : Int),(0 : Int),by decide⟩
-  let b : Online.Span D := ⟨(0 : Int),(2 : Int),by decide⟩
-  let c : Online.Span D := ⟨(1 : Int),(3 : Int),by decide⟩
-  let y : Online.Span D := ⟨(-3 : Int),(4 : Int),by decide⟩
+  let a : Online.Span D := ⟨(-2 : Int),(0 : Int),by change (-2 : Int) < 0; decide⟩
+  let b : Online.Span D := ⟨(0 : Int),(2 : Int),by change (0 : Int) < 2; decide⟩
+  let c : Online.Span D := ⟨(1 : Int),(3 : Int),by change (1 : Int) < 3; decide⟩
+  let y : Online.Span D := ⟨(-3 : Int),(4 : Int),by change (-3 : Int) < 4; decide⟩
   trial (Eval.byCapacity 1 (by decide)) [] []
   trial (Eval.byCapacity 1 (by decide)) []
     [.insert a,.erase 0,.insert b,.erase 0]

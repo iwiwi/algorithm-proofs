@@ -1,4 +1,8 @@
-import RangeMode.AgWriteFilter
+module
+
+public import RangeMode.AgWriteFilter
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -63,7 +67,7 @@ theorem sort_digits (hk : RandomKeys e A) (hr : Room e)
   let r := fun i j => listCells (digitsOrder (A i) j)
   have hb : Writes e (fun i => (A i).length) (fun i => r i 0)
       (fun i => (A i).length) z := by
-    simpa only [Produces,List.length_range] using
+    simpa only [Produces,List.length_range] using!
       ((RandomList.naturals hn).produce (s:=z))
   have hp := Writes.iterate (r:=r) (τ:=fun i _ => 2*(A i).length)
     (b:=fun _ => 0) hd hb hs

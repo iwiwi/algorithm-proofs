@@ -58,8 +58,8 @@ theorem clipped (p : Pool) (f : Fresh) (lo hi : Nat) (ord : Sorted p) :
             have := le j m
             simp [show ¬ j.r ≤ hi by omega]
           simp [batchOf,Locator.first,Locator.key,finishTest,y,a,b,miss,Nat.lt_of_not_ge b]
-      · simpa [batchOf,Locator.first,Locator.key,finishTest,y,a] using ih
-    · simpa [batchOf,Locator.first,Locator.key,finishTest,y] using ih
+      · simpa [batchOf,Locator.first,Locator.key,finishTest,y,a] using! ih
+    · simpa [batchOf,Locator.first,Locator.key,finishTest,y] using! ih
 
 def Face.oneProbe (u : Face τ) (z w : Point τ) : Option (Point τ) :=
   (u.ends.find z).1.filter (fun k => !(w.lt k))

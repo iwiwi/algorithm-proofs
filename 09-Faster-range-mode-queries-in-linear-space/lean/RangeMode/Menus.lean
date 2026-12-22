@@ -1,4 +1,8 @@
-import RangeMode.Pullback
+module
+
+public import RangeMode.Pullback
+
+@[expose] public section
 
 namespace RangeMode.Patch
 open Probe
@@ -9,7 +13,9 @@ theorem fixed_row {q f p : Nat} (hq : q = f*2^p) (i z : Nat) :
   · intro j hj
     rw [Nat.div_lt_iff_lt_mul (Nat.pow_pos (by decide)),← hq]; exact hj
   · intro j _ b _ h₁ h₂ he
-    simp [value] at h₁ h₂
+    have h₁ := of_decide_eq_true h₁
+    have h₂ := of_decide_eq_true h₂
+    unfold value at h₁ h₂
     exact rev_distinct he (by omega)
 
 theorem fixed_col {q f p : Nat} (hq : q = f*2^p) (j z : Nat) :
@@ -18,7 +24,9 @@ theorem fixed_col {q f p : Nat} (hq : q = f*2^p) (j z : Nat) :
   · intro i hi
     rw [Nat.div_lt_iff_lt_mul (Nat.pow_pos (by decide)),← hq]; exact hi
   · intro i _ a _ h₁ h₂ he
-    simp [value] at h₁ h₂
+    have h₁ := of_decide_eq_true h₁
+    have h₂ := of_decide_eq_true h₂
+    unfold value at h₁ h₂
     have hm : i%2^p = a%2^p := by omega
     have hi := Nat.div_add_mod i (2^p)
     rw [he,hm,Nat.div_add_mod] at hi

@@ -1,4 +1,8 @@
-import RangeMode.AgOrdinaryService
+module
+
+public import RangeMode.AgOrdinaryService
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

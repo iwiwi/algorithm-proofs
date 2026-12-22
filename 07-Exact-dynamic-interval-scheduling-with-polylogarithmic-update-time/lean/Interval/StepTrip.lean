@@ -50,9 +50,6 @@ theorem Trip.steps (r : Trip P x v n h) (s : Stack τ b a) :
       max (max (1+q.buffers+k.charge+s.space) (h+(k.charge+s.space))) (g+s.space) by omega]
     exact z
 
-def execute (P : Code τ) (fuel : Nat) (q : Req τ a) : Reading τ a :=
-  drive P fuel (.live (.go q) .empty) 0 0
-
 theorem Trip.execute {q : Req τ a} (r : Trip P (.go q) v n h) (enough : n ≤ t) :
     Engine.execute P t q = ⟨.halt v,n,h⟩ := by
   have y := (r.steps (Stack.empty (r:=a))).drive (t-n) 0 0

@@ -22,7 +22,7 @@ def indexL {s : IndexTree τ} (p : I h s) : I h s.left := by
     refine ⟨(load h p.ptr).a,?_⟩
     cases p with
     | mk _ ok => cases ok with
-      | index get L _ _ => simpa only [load,get] using L
+      | index get L _ _ => simpa only [load,get] using! L
 
 def indexR {s : IndexTree τ} (p : I h s) : I h s.right := by
   cases s with
@@ -31,7 +31,7 @@ def indexR {s : IndexTree τ} (p : I h s) : I h s.right := by
     refine ⟨(load h p.ptr).b,?_⟩
     cases p with
     | mk _ ok => cases ok with
-      | index get _ R _ => simpa only [load,get] using R
+      | index get _ R _ => simpa only [load,get] using! R
 
 def locatorL {s : Locator τ} (p : D h s) : D h s.left := by
   cases s with
@@ -41,7 +41,7 @@ def locatorL {s : Locator τ} (p : D h s) : D h s.left := by
     refine ⟨(load h p.ptr).a,?_⟩
     cases p with
     | mk _ ok => cases ok with
-      | locator get L _ => simpa only [load,get] using L
+      | locator get L _ => simpa only [load,get] using! L
 
 def locatorR {s : Locator τ} (p : D h s) : D h s.right := by
   cases s with
@@ -51,7 +51,7 @@ def locatorR {s : Locator τ} (p : D h s) : D h s.right := by
     refine ⟨(load h p.ptr).b,?_⟩
     cases p with
     | mk _ ok => cases ok with
-      | locator get _ R => simpa only [load,get] using R
+      | locator get _ R => simpa only [load,get] using! R
 
 def ownerL {s : Owner τ} (p : O h s) : O h s.left := by
   cases s with
@@ -61,7 +61,7 @@ def ownerL {s : Owner τ} (p : O h s) : O h s.left := by
     refine ⟨(load h p.ptr).a,?_⟩
     cases p with
     | mk _ ok => cases ok with
-      | owner get L _ => simpa only [load,get] using L
+      | owner get L _ => simpa only [load,get] using! L
 
 def ownerR {s : Owner τ} (p : O h s) : O h s.right := by
   cases s with
@@ -71,7 +71,7 @@ def ownerR {s : Owner τ} (p : O h s) : O h s.right := by
     refine ⟨(load h p.ptr).b,?_⟩
     cases p with
     | mk _ ok => cases ok with
-      | owner get _ R => simpa only [load,get] using R
+      | owner get _ R => simpa only [load,get] using! R
 
 def indexPage (p : I h t) : R h t.top := by
   cases t with
@@ -80,7 +80,7 @@ def indexPage (p : I h t) : R h t.top := by
     refine ⟨(load h p.ptr).c,?_⟩
     cases p with
     | mk _ ok => cases ok with
-      | index get _ _ q => simpa only [load,get] using q
+      | index get _ _ q => simpa only [load,get] using! q
 
 def P.empty (h : Heap τ) : P h .empty := ⟨⟨.nil,.nilI⟩,⟨.nil,.nilL⟩⟩
 def P.left (p : P h s) : P h s.left := ⟨indexL p.tree,locatorL p.starts⟩

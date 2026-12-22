@@ -1,4 +1,8 @@
-import RangeMode.LadderSpan
+module
+
+public import RangeMode.LadderSpan
+
+@[expose] public section
 
 namespace RangeMode.Ladder
 open Probe Packed Thin Digits Deep Fringe

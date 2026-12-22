@@ -1,4 +1,8 @@
-import RangeMode.SweepSampler
+module
+
+public import RangeMode.SweepSampler
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -18,7 +22,7 @@ theorem pay (p : Pool) (a g : Nat) :
   rw [ha,hb]
   cases hf : u.fine a with
   | false =>
-    have hm : u.debit a = u.e := by rw [Test.debit,if_neg (by simp [hf])]
+    have hm : u.debit a = u.e := by rw [Test.debit,ite_eq_right (by simp [hf])]
     rw [hm]
     apply Nat.le_trans _ (Nat.le_add_right _ _)
     rw [Test.debit]
@@ -29,12 +33,12 @@ theorem pay (p : Pool) (a g : Nat) :
     cases hh : p.skip x g with
     | false =>
       have hn : u.nice ((p.graph x).ref (p.choose x g)) = true := by
-        rw [choose,if_neg (by simp [hh])]
+        rw [choose,ite_eq_right (by simp [hh])]
         exact (Ref.Graph.assignment hh).2
       have he : p.test (p.update x) g =
           { u with live := u.afterKey ((p.graph x).ref (p.choose x g)) } := by
         simp [test,update,hh,u]
-      rw [he,Test.debit,if_pos (Test.next hf hn)]
+      rw [he,Test.debit,ite_eq_left (Test.next hf hn)]
       exact Nat.zero_le _
     | true =>
       have he : p.test (p.update x) g = u := by simp [test,update,hh,u]
@@ -73,7 +77,7 @@ theorem sum_cost (p : Pool) (s : Nat) :
   induction s with
   | zero =>
     have he (g : Nat) (_ : g < p.G) : p.cost 0 g = 0 := by
-      rw [cost,Test.debit,if_pos]
+      rw [cost,Test.debit,ite_eq_left]
       apply decide_eq_true
       exact Nat.mul_le_mul_left _ (Test.max_m _)
     simp [total_congr he,total_const]

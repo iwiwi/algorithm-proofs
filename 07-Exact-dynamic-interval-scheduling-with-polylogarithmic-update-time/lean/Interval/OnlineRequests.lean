@@ -16,39 +16,6 @@ set_option Elab.async false
 
 namespace Online
 
-inductive Request (τ : Domain) where
-  | insert (x : Span τ)
-  | erase (key : Nat)
-
-/-- External requirements use the currently live jobs. A handle may
-be reused after deletion. -/
-def Allowed (n : Nat) (xs : Jobs τ) : Request τ → Prop
-  | .insert _ => xs.length < n
-  | .erase i => i ∈ xs.map Job.key
-
-structure Ticket (τ : Domain) where
-  edit : Edit τ.T
-  handle : Option Nat
-  pool : PoolState
-
-def ticket (p : PoolState) : Request τ → Ticket τ
-  | .insert x =>
-    let z := issue p
-    ⟨.put (x.job z.1),some z.1,z.2⟩
-  | .erase i => ⟨.del i,none,release p i⟩
-
-def Response (n : Nat) (xs : Jobs τ) : Request τ → Option Nat → Prop
-  | .insert _,some i => i < n ∧ i ∉ xs.map Job.key
-  | .erase i,none => i ∈ xs.map Job.key
-  | _,_ => False
-
-/-- Independent update of the reference multiset from the public
-request and returned handle. Response excludes malformed replies. -/
-def update (xs : Jobs τ) : Request τ → Option Nat → Jobs τ
-  | .insert x,some i => x.job i :: xs
-  | .erase i,none => xs.filter (fun j => j.key != i)
-  | _,_ => xs
-
 theorem reference (p : PoolState) (xs : Jobs τ) (e : Request τ) :
     update xs e (ticket p e).handle = applyEdit xs (ticket p e).edit := by
   cases e <;> rfl
@@ -74,14 +41,6 @@ theorem issued (ok : Registry (τ:=τ) n p xs) (per : Allowed n xs e) :
     obtain ⟨le,fresh,r⟩ := PoolOk.available ok size
     exact ⟨⟨le,fresh⟩,⟨le,fresh,per⟩,r⟩
   | erase k => exact ⟨per,per,PoolOk.give ok (erase_one ok per)⟩
-
-/-- Future deletes name handles returned by this deterministic
-allocation policy. The only legality tests are capacity and liveness. -/
-def Admissible (n : Nat) (xs : Jobs τ) (p : PoolState) : List (Request τ) → Prop
-  | [] => True
-  | e::es =>
-    let z := ticket p e
-    Allowed n xs e ∧ Admissible n (update xs e z.handle) z.pool es
 
 def script (p : PoolState) : List (Request τ) → List (Edit τ.T)
   | [] => []

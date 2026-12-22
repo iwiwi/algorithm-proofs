@@ -25,12 +25,6 @@ variable {v v' v'' : Device K}
 
 variable {code : Layout} {unit : Processor K} {P : List Code} {C : Nat}
 
-/-- Byte content of the complete array, including the part after
-the current cut. An old pointer may be stale but still fits an address.
-The stronger active-prefix invariant is used before any dereference. -/
-def AllWords (W : Nat) (B : Buffer K) :=
-  ∀ i,Sized W B.cells.size (B.read i).1 ∧ Sized W B.cells.size (B.read i).2
-
 theorem Blank.words (P : Blank K) (W : Nat) : AllWords W P.mem := by
   intro i
   have he : P.mem.read i=nullCell := congrArg (fun h => h.read i) P.empty

@@ -1,4 +1,8 @@
-import RangeMode.HardInput
+module
+
+public import RangeMode.HardInput
+
+@[expose] public section
 
 /-! A partition is any assignment of a cell label to each position.
 A key profile gives the cell labels of its occurrences in order. This
@@ -30,7 +34,7 @@ theorem visit_nil {P : Partition} {x : Nat} {A : List Nat}
   | cons a A ih =>
     have he : a ≠ x := fun he => hx (by rw [he]; simp)
     have hn : x ∉ A := fun hm => hx (List.mem_cons_of_mem a hm)
-    rw [visit,if_neg he,ih hn]
+    rw [visit,ite_eq_right he,ih hn]
 
 theorem visit_one (P : Partition) (x i : Nat) (A : List Nat) {a : Nat}
     (hn : A.Nodup) (he : A[a]? = some x) :
@@ -49,7 +53,7 @@ theorem visit_one (P : Partition) (x i : Nat) (A : List Nat) {a : Nat}
       have hne : y ≠ x := by
         intro h; subst y
         exact hy (List.mem_of_getElem? hh)
-      rw [visit,if_neg hne,ih (i+1) hs hh]
+      rw [visit,ite_eq_right hne,ih (i+1) hs hh]
       rw [show i+1+a = i+a.succ by omega]
 
 theorem visit_map_eq (P : Partition) (x i : Nat) (l : List Nat) (f g : Nat → Nat)

@@ -11,45 +11,6 @@ variable {τ : Domain}
 
 namespace RAM
 
-/- The immutable part of a store is an arena of fixed-format cells.
-The list is a mathematical array, indexed from zero. Its length is
-the bump cursor. A word reference is either a small literal or a
-single physical address. No pointer is an extensional data structure. -/
-inductive Ptr (τ : Domain) where
-  | nil
-  | addr (i : Nat)
-  | flat (v : Tag τ)
-  | hit (limit finish : Point τ)
-  | localJob (i : Job τ.T)
-deriving Inhabited
-
-structure Links (τ : Domain) where
-  a : Ptr τ := .nil
-  b : Ptr τ := .nil
-  c : Ptr τ := .nil
-  d : Ptr τ := .nil
-  e : Ptr τ := .nil
-  f : Ptr τ := .nil
-
-inductive Header (τ : Domain) where
-  | rope (ht : Nat) (edge sample : Tag τ) (cut : Point τ)
-  | index
-  | locator (limit fence : Point τ)
-  | owner (count : Nat)
-  | frame (rank : Nat)
-
-structure Cell (τ : Domain) where
-  head : Header τ
-  refs : Links τ
-
-abbrev Heap (τ : Domain) := List (Cell τ)
-
-def load (h : Heap τ) : Ptr τ → Links τ
-  | .addr i => match h[i]? with
-    | some cell => cell.refs
-    | none => {}
-  | _ => {}
-
 /-- Logical interpretation only, absent from the physical store. -/
 inductive Object (τ : Domain) where
   | rope (x : Rope τ)

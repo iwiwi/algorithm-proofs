@@ -1,4 +1,8 @@
-import RangeMode.AgTransitionBuild
+module
+
+public import RangeMode.AgTransitionBuild
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -29,9 +33,9 @@ theorem Transformer.value (p : Transformer e a z) (hv : Access e (fun i => answe
   have hd := (hv.index ha hh).mod (p.base.eval _)
   apply Eval.casesLE (p.before.len hc) hk
   · apply ((Know.zero _).eval _).congr
-    intro i; rw [if_neg (Nat.not_lt_of_le i.property)]
+    intro i; rw [ite_eq_right (Nat.not_lt_of_le i.property)]
   apply (hd.cut _).congr
-  intro i; rw [if_pos i.property]
+  intro i; rw [ite_eq_left i.property]
 
 theorem Transformer.answer (p : Transformer e a z) (hv : Access e (fun i => answerSpan (z i) (n i)) v t)
     (hw : Word e (fun i => answerSpan (z i) (n i))) (ht : ∀ i, (a i).Z^3≤t i)
@@ -42,7 +46,7 @@ theorem Transformer.answer (p : Transformer e a z) (hv : Access e (fun i => answ
     v i (x i*(z i).p.n+(z i).p.elem (c i) k)%(z i).base else 0)
     _ p.before.room p.before.slots p.base _ hb
   rotate_left
-  · intro i k _; dsimp only; split
+  · intro i k _; split
     · exact Nat.mod_lt _ (z i).hb
     exact (z i).hb
   exact ⟨fun hf hk hl => (p.pull hf).value (hv.pull hf) (hw.pull hf) (fun _ => ht _)

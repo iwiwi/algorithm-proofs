@@ -1,4 +1,8 @@
-import RangeMode.SweepGain
+module
+
+public import RangeMode.SweepGain
+
+@[expose] public section
 
 namespace RangeMode.Sweep
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -87,7 +91,7 @@ theorem chosen {p : Pool} {g a : Nat} (h : p.picked g a < p.P) :
     · simp [picked,choose,he] at h
     · exact Bool.eq_false_iff.mpr he
   have hn := (Ref.Graph.assignment hb).2
-  rw [picked,choose,if_neg (by simp [hb])]
+  rw [picked,choose,ite_eq_right (by simp [hb])]
   exact (Bool.and_eq_true_iff.mp hn).1
 
 theorem keep_iff (p : Pool) (g s h k : Nat) : p.step s g h k = true ↔
@@ -98,7 +102,7 @@ theorem keep_iff (p : Pool) (g s h k : Nat) : p.step s g h k = true ↔
     rw [step,update]
     cases he : p.skip (p.step s) g with
     | true =>
-      rw [if_pos rfl,ih]
+      rw [ite_eq_left rfl,ih]
       constructor
       · intro hh a ha hl
         by_cases hq : a = s
@@ -107,9 +111,9 @@ theorem keep_iff (p : Pool) (g s h k : Nat) : p.step s g h k = true ↔
       · exact fun hh a ha => hh a (by omega)
     | false =>
       have hl : p.picked g s < p.P := by
-        rw [picked,choose,if_neg (by simp [he])]
+        rw [picked,choose,ite_eq_right (by simp [he])]
         exact (Ref.Graph.assignment he).1
-      rw [if_neg (by decide : (false = true) → False)]
+      rw [ite_eq_right (by decide : (false = true) → False)]
       change (p.step s g h k && decide (p.v g (p.ref s (p.picked g s)) k < p.v g h k)) = true ↔ _
       rw [Bool.and_eq_true_iff,decide_eq_true_eq,ih]
       constructor

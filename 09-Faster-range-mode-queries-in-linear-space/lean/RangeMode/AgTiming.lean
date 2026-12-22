@@ -1,4 +1,8 @@
-import RangeMode.AgProductSize
+module
+
+public import RangeMode.AgProductSize
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Bulk Packet
@@ -96,7 +100,7 @@ theorem Timing.Gpower (h : Timing e a) (hx : Know e x) (hxk : ∀ i, x i≤(a i)
     change _ ≤ 256*(a i).c.G*(a i).H.k
     exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by decide))
   apply (h.pow (h.times (fun c => 16*c.G) hx (h.logWord he)) (fun i => by
-    have := he i; dsimp only; omega)).congr
+    have := he i; omega)).congr
   intro i; rw [Nat.pow_mul]
 
 def widthExp (a : Band.Params) (F : Core → Nat) :=

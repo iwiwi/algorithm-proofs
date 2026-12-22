@@ -51,6 +51,7 @@ theorem joinTest_ok (h : Heap τ) (u v : Window τ) (a b : Point τ) :
             stop_step
 
 
+set_option backward.isDefEq.respectTransparency false in
 theorem changeTest_ok (h : Heap τ) (u v : Window τ) (old : Ptr τ) (y a b : Point τ) :
     let r := Phys.changing h old y (Phys.combining h u v) a b
     Fires (.changeTest h u v old y a b) r.value (4*r.code.time+100) 5 := by

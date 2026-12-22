@@ -1,4 +1,8 @@
-import RangeMode.AgMarkedRefs
+module
+
+public import RangeMode.AgMarkedRefs
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -43,7 +47,7 @@ theorem Marked.record (h : Marked e a p j) :
       (fun i => greedyWork (p i)) (fun i => 4*((p i).P+1)+1) := by
   have hr i : (p i).P+1≤greedyWork (p i) := Nat.le_trans (Nat.le_add_right ..) (record_low _)
   apply h.greedy.usingTable (b:=fun _ => 0) (fun _ => by omega)
-    (fun _ => by dsimp only; omega) hr (fun _ => record_low _)
+    (fun _ => by omega) hr (fun _ => record_low _)
   intro J g f hf hc
   apply ((hc.copy (h.room.pull hf) _).mono (fun _ => hr _)).join
   apply Writes.mono (Writes.nat (r:=fun i x => (p (f i)).picked x (j (f i)))

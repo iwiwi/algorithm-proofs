@@ -20,10 +20,10 @@ def branches {ht : Nat} {e s : Tag τ} {k : Point τ} (x : R h (.node ht e s k l
   refine ⟨⟨(load h x.ptr).a,?_⟩,⟨(load h x.ptr).b,?_⟩⟩
   · cases x with
     | mk _ ok => cases ok with
-      | rope get L _ => simpa only [load,get] using L
+      | rope get L _ => simpa only [load,get] using! L
   · cases x with
     | mk _ ok => cases ok with
-      | rope get _ R => simpa only [load,get] using R
+      | rope get _ R => simpa only [load,get] using! R
 
 def putR (k : Point τ) (a : R h l) (b : R h r) :
     Run h 1 (fun g => R g (Rope.fork k l r)) :=

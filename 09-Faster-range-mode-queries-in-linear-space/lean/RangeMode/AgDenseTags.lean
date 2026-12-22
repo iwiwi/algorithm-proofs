@@ -1,4 +1,8 @@
-import RangeMode.AgDeltaTables
+module
+
+public import RangeMode.AgDeltaTables
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,4 +1,8 @@
-import RangeMode.GateCount
+module
+
+public import RangeMode.GateCount
+
+@[expose] public section
 
 namespace RangeMode.Gate
 open Probe Packed Thin Digits Deep

@@ -1,4 +1,8 @@
-import RangeMode.AgStreamWindow
+module
+
+public import RangeMode.AgStreamWindow
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -49,7 +53,7 @@ theorem Scalars.codes (p : Scalars e a) (hv : Bits e (fun i => (a i).d) S) :
       (fun i => listTime (a i)) (fun i => 16*(a i).Q) := by
   have hc := p.codec (Know.zero _) (fun _ => Nat.zero_le _)
   have hw := p.nat (x:=fun i => (a i).screen.n 0*((a i).screen.shape 0).n)
-    (fun i => by dsimp only; rw [screen_eq]; exact Nat.le_trans (a i).dq (a i).QN)
+    (fun i => by rw [screen_eq]; exact Nat.le_trans (a i).dq (a i).QN)
   have ht := hc.initial (p.screenN (Know.zero _)).1 hw
     (hv.resize (fun i => Nat.le_of_eq (screen_eq _)))
   have hu i := sift_length ((a i).screen.n 0) ((a i).screen.shape 0) (S i)

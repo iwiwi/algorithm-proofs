@@ -1,4 +1,8 @@
-import RangeMode.Packet
+module
+
+public import RangeMode.Packet
+
+@[expose] public section
 
 /-! Expand the tensor product of the two repair terms. The storage
 choice is fixed by the mask, independently of the requested row. -/

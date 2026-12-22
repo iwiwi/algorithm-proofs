@@ -1,4 +1,8 @@
-import RangeMode.DeepLow
+module
+
+public import RangeMode.DeepLow
+
+@[expose] public section
 
 namespace RangeMode.Deep
 open Thin Fringe Interior

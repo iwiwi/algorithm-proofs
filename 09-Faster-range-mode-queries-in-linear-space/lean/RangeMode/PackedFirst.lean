@@ -1,4 +1,8 @@
-import RangeMode.PackedValues
+module
+
+public import RangeMode.PackedValues
+
+@[expose] public section
 
 /-! Store the first right boundary reaching a frequency in a capped row.
 The sentinel Q is one past the final query boundary. -/
@@ -9,7 +13,7 @@ def threshold (Q : Nat) (v : Nat → Nat) (f : Nat) :=
   total Q (fun j => bit (decide (v j < f)))
 
 theorem threshold_le (Q : Nat) (v : Nat → Nat) (f : Nat) : threshold Q v f ≤ Q := by
-  simpa only [Nat.mul_one] using total_bound (n := Q)
+  simpa only [Nat.mul_one] using! total_bound (n := Q)
     (f := fun j => bit (decide (v j < f))) (fun _ _ => bit_le _)
 
 theorem threshold_mono (Q : Nat) (v : Nat → Nat) {f g : Nat} (h : f ≤ g) :

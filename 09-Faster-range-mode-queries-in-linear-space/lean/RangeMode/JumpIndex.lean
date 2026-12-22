@@ -1,4 +1,8 @@
-import RangeMode.JumpFlat
+module
+
+public import RangeMode.JumpFlat
+
+@[expose] public section
 
 namespace RangeMode.Jump
 open Probe Packed Thin Digits Deep

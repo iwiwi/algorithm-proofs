@@ -1,1 +1,3 @@
-import RangeMode.AgRangeMode
+module
+
+public import RangeMode.AgRangeMode

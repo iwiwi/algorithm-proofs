@@ -1,4 +1,8 @@
-import RangeMode.Magnitude
+module
+
+public import RangeMode.Magnitude
+
+@[expose] public section
 
 namespace RangeMode.Thin
 open Rule

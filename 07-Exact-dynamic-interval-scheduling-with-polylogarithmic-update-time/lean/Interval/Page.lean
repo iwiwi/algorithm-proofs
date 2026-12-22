@@ -124,9 +124,9 @@ theorem exists_live (ab : a ≤ b) (w : t.well a b) (lt : t.live = true) :
     have hm := halves ne
     rcases Bool.or_eq_true_iff.mp occ with h | h
     · obtain ⟨x, ax, xm, ex⟩ := il hm.1 wl h
-      exact ⟨x, ax, by omega, by rw [get, if_pos xm]; exact ex⟩
+      exact ⟨x, ax, by omega, by rw [get, ite_eq_left xm]; exact ex⟩
     · obtain ⟨x, mx, xb, ex⟩ := ir hm.2 wr h
-      exact ⟨x, by omega, xb, by rw [get, if_neg (by omega)]; exact ex⟩
+      exact ⟨x, by omega, xb, by rw [get, ite_eq_right (by omega)]; exact ex⟩
 
 theorem hit_iff (ab : a ≤ b) (pq : p ≤ q) (wt : t.well a b) :
     t.hit a b p q = true ↔
@@ -161,8 +161,8 @@ theorem hit_iff (ab : a ≤ b) (pq : p ≤ q) (wt : t.well a b) :
         rw [Bool.or_eq_true, il hm.1 wl, ir hm.2 wr]
         constructor
         · rintro (⟨x, ax, xm, px, xq, hx⟩ | ⟨x, mx, xb, px, xq, hx⟩)
-          · exact ⟨x, ax, by omega, px, xq, by rw [get, if_pos xm]; exact hx⟩
-          · exact ⟨x, by omega, xb, px, xq, by rw [get, if_neg (by omega)]; exact hx⟩
+          · exact ⟨x, ax, by omega, px, xq, by rw [get, ite_eq_left xm]; exact hx⟩
+          · exact ⟨x, by omega, xb, px, xq, by rw [get, ite_eq_right (by omega)]; exact hx⟩
         · rintro ⟨x, ax, xb, px, xq, hx⟩
           rw [get] at hx
           split at hx

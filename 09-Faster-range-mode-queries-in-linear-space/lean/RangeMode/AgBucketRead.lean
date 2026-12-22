@@ -1,4 +1,8 @@
-import RangeMode.AgBucketTable
+module
+
+public import RangeMode.AgBucketTable
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

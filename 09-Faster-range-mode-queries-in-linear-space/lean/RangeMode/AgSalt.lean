@@ -1,4 +1,8 @@
-import RangeMode.AgScreenLabels
+module
+
+public import RangeMode.AgScreenLabels
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -32,7 +36,7 @@ theorem Scoring.collides (p : Scoring e a A) (hx : Know e x) (hi : ∀ i, x i<(a
   have h₃ := p.colorAt hx hi hm hv hl hz hs hk (fun _ => 0)
   have h₄ := p.colorAt hy hj hm (Know.zero _) (fun _ => radPos _) hz hs hk (fun _ => 0)
   apply (((Flag.eq p.room h₁ h₂).neg p.room).and (Flag.eq p.room h₃ h₄)).congr
-  intro i; simp [collisionsAt,agreeErr,Screen.color]
+  intro i; simp [collisionsAt,agreeErr,Screen.color]; rfl
 
 theorem Scoring.salt (p : Scoring e a A) (hx : Know e x) (hi : ∀ i, x i<(a i).G)
     (hy : Know e y) (hj : ∀ i, y i<(a i).G) (hm : Know e m)

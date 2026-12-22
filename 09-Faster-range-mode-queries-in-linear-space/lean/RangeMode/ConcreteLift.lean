@@ -1,4 +1,8 @@
-import RangeMode.ConcreteTests
+module
+
+public import RangeMode.ConcreteTests
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -41,7 +45,7 @@ theorem lift_step {A : List Nat} {m : Tape}
     have he : Exec (cap A.length) advance r m (put r 14 (x+1)) m 1 :=
       assign (by unfold cap; msimp <;> omega)
     have hb := use_branch fwd hm hr.len hr.index hr.count hr.bound
-      (by omega) hc (yes := improve) (no := advance) (by rw [if_neg hp]; exact he :
+      (by omega) hc (yes := improve) (no := advance) (by rw [ite_eq_right hp]; exact he :
         Exec _ _ _ _ (put r 14 (x+1)) m 1)
     exact (again (by msimp <;> omega) hb ha).le (by omega)
   | succ fuel ih =>
@@ -64,7 +68,7 @@ theorem lift_step {A : List Nat} {m : Tape}
         all_goals unfold cap; msimp <;> omega
       have hh := use_branch fwd hm hr.len hr.index hr.count hr.bound
         (by omega) hc (yes := improve) (no := advance)
-        (by rw [if_pos hp]; exact he : Exec _ _ _ _ v m (1+1))
+        (by rw [ite_eq_left hp]; exact he : Exec _ _ _ _ v m (1+1))
       apply (again (by msimp <;> omega) hh (hu a k ha)).le
       dsimp [Work.charge,occ]
       omega
@@ -76,7 +80,7 @@ theorem lift_step {A : List Nat} {m : Tape}
         assign (by unfold cap; msimp <;> omega)
       have hh := use_branch fwd hm hr.len hr.index hr.count hr.bound
         (by omega) hc (yes := improve) (no := advance)
-        (by rw [if_neg hp]; exact he : Exec _ _ _ _ (put r 14 (x+1)) m 1)
+        (by rw [ite_eq_right hp]; exact he : Exec _ _ _ _ (put r 14 (x+1)) m 1)
       exact (again (by msimp <;> omega) hh ha).le (by omega)
 
 end RangeMode.Concrete

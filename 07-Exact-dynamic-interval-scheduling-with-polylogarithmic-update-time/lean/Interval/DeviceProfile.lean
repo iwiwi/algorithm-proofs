@@ -18,9 +18,6 @@ namespace Device
 
 open Storage (after entry Account Banks)
 
-def expected (x : CodeState τ) (i h : Nat) : Meter :=
-  ⟨i,held (after x i),h,Host.made x i,Host.cleared x i,Scratch.acquired x i,Scratch.released x i⟩
-
 theorem first (w : Params) (a : Action τ) :
     boot (entry w a) = expected (entry w a) 0 0 := rfl
 

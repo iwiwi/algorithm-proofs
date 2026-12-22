@@ -1,4 +1,8 @@
-import RangeMode.PackedSpan
+module
+
+public import RangeMode.PackedSpan
+
+@[expose] public section
 
 namespace RangeMode.Packed.Plan
 open Thin Fringe

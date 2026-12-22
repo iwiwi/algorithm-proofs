@@ -1,4 +1,8 @@
-import RangeMode.AgTiming
+module
+
+public import RangeMode.AgTiming
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Bulk Packet

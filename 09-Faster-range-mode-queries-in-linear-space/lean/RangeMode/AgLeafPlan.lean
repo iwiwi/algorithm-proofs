@@ -1,4 +1,8 @@
-import RangeMode.AgArena
+module
+
+public import RangeMode.AgArena
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Bulk Thin

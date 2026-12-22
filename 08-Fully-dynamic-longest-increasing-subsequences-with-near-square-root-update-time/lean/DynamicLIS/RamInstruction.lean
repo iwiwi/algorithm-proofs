@@ -21,16 +21,6 @@ variable [LT K] [DecidableLT K] {cpu : CPU K}
 
 variable {P : List Code} {u' v' : Code}
 
-/-- A static instruction is one tag with at most three literal
-addresses. Primitive operator tags belong to a fixed finite alphabet. -/
-inductive Instruction where
-  | op (o : Op)
-  | seq (a c : Nat)
-  | pair (a c : Nat)
-  | branch (a c d : Nat)
-  | fix (a : Nat)
-  | again
-
 /-- These functions compute a fixed ROM layout. Address lookup here
 is only a relation between representations. The numeric interpreter
 never searches for a program node by its contents. -/
@@ -45,12 +35,6 @@ def encode (P : List Code) : Code → Instruction
   | .again => .again
 
 def assemble (P : List Code) := (P.map (encode P)).toArray
-
-def Instruction.fits (n : Nat) : Instruction → Prop
-  | .op _ | .again => True
-  | .seq a c | .pair a c => a<n ∧ c<n
-  | .branch a c d => a<n ∧ c<n ∧ d<n
-  | .fix a => a<n
 
 theorem address_lt (h : Known P a) : addr P a<P.length := by
   apply List.idxOf_lt_length_iff.mpr

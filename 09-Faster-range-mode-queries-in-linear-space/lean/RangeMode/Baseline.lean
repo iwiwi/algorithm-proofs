@@ -1,4 +1,8 @@
-import RangeMode.ScanBuild
+module
+
+public import RangeMode.ScanBuild
+
+@[expose] public section
 
 /-! A finite checked version of the linear-space benchmark. The word
 charges, storage layout and preprocessing loops are described in the

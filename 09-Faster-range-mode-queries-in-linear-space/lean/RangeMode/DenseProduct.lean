@@ -1,4 +1,8 @@
-import RangeMode.DenseClass
+module
+
+public import RangeMode.DenseClass
+
+@[expose] public section
 
 namespace RangeMode.Dense
 open Probe Packed Thin Digits Deep Fringe Ladder
@@ -52,7 +56,7 @@ theorem group_ok {a : Ref.Core} {P : Prefixes} {x : Fields} {m : Mem} {i j c d :
   obtain ⟨hu,hv⟩ := Directory.champion_spec (gp a) (value a P x m i j c)
   have hs : value a P x m i j c d ≤ value a P x m i j c u := hv _ hd
   have ht' := (probe_ok h hm hi hj hc hd).mpr ht
-  rw [value,if_pos ht',value] at hs
+  rw [value,ite_eq_left ht',value] at hs
   split at hs
   · rename_i he; exact ⟨by omega,hu,(probe_ok h hm hi hj hc hu).mp he⟩
   · omega

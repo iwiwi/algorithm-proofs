@@ -1,4 +1,8 @@
-import RangeMode.AgExactProbe
+module
+
+public import RangeMode.AgExactProbe
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -13,7 +17,7 @@ theorem overlay_eq {k : Nat} {v m : Tape} (h : EqTo k m v) : overlay k v m=m := 
   rfl
 
 theorem overlay_first (k : Nat) (v m : Tape) : EqTo k (overlay k v m) v :=
-  fun _ hi => if_pos hi
+  fun _ hi => ite_eq_left hi
 
 theorem overlay_twice (k : Nat) (w v m : Tape) :
     overlay k w (overlay k v m) = overlay k w m := by
@@ -24,8 +28,8 @@ theorem overlay_write {k j x : Nat} {v m : Tape} (h : EqTo k m v)
   funext i
   unfold overlay put
   by_cases hi : i<k
-  · rw [if_pos hi,h i hi]
-  rw [if_neg hi,if_neg (by omega)]
+  · rw [ite_eq_left hi,h i hi]
+  rw [ite_eq_right hi,ite_eq_right (by omega)]
 
 variable {I J : Type} {e : Env I} {g : Env J} {f : J → I}
   {u v : I → Tape} {x y t s n : I → Nat}

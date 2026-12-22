@@ -12,24 +12,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-inductive Cargo (τ : Domain) where
-  | empty
-  | one (i : Job τ.T)
-  | node (count : Nat) (l r : Ptr τ)
-
-def cargo (h : Heap τ) : Ptr τ → Cargo τ
-  | .localJob i => .one i
-  | .addr i => match h[i]? with
-    | some ⟨.owner k,p⟩ => .node k p.a p.b
-    | _ => .empty
-  | _ => .empty
-
-def count (h : Heap τ) (p : Ptr τ) : Nat :=
-  match cargo h p with
-  | .empty => 0
-  | .one _ => 1
-  | .node k .. => k
-
 variable {h : Heap τ} {p q : Ptr τ} {s t : Owner τ} {n B : Nat}
 
 theorem count_eq (a : NamesO h p s) : count h p = s.count := by
@@ -81,9 +63,6 @@ theorem atom_dir {w : Locator τ} (a : NamesD h p w) (b : Directory w) (B : Nat)
   cases a with
   | nilL | locator => trivial
   | hit => cases b with | job i j => exact ⟨i,j⟩
-
-def pair (h : Heap τ) (p q : Ptr τ) :=
-  push h (.owner (count h p+count h q)) {a:=p,b:=q}
 
 theorem pair_ok (ok : Clean B h) (le : n ≤ B)
     (a : NamesO h p s) (u : Keys n s.jobs)

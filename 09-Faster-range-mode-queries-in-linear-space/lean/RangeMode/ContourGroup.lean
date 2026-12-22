@@ -1,4 +1,8 @@
-import RangeMode.ContourSelect
+module
+
+public import RangeMode.ContourSelect
+
+@[expose] public section
 
 /-! A local Elias–Fano code for one group. The low bits are striped
 cyclically over exactly e words so a field never straddles two cells. -/

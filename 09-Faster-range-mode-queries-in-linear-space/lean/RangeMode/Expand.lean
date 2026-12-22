@@ -1,4 +1,8 @@
-import RangeMode.Maxima
+module
+
+public import RangeMode.Maxima
+
+@[expose] public section
 
 /-! From an optimal span answer, extend the interval in either direction.
 This interface is reusable for arbitrary aligned-query indexes. -/

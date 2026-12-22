@@ -1,4 +1,8 @@
-import RangeMode.BulkPlan
+module
+
+public import RangeMode.BulkPlan
+
+@[expose] public section
 
 /-! Finite, simultaneous savings in space and query time.
 Input values incur an access cost on demand. -/

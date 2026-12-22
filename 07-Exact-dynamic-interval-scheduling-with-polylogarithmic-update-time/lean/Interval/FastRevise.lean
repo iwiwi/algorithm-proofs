@@ -114,7 +114,7 @@ theorem revise_valid (zone : Zone d a h p) (exc : Excise p i q)
     obtain ⟨_, _, L, R, cl, cr, le, re, eA, ec⟩ := oo
     subst G
     rw [revise]
-    simp only
+    try simp only
     split
     next test =>
       obtain ⟨cut, eq⟩ := exc.left test

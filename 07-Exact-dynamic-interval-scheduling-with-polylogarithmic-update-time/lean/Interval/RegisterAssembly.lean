@@ -94,12 +94,12 @@ theorem k_selected_fits (h : Heap τ) (k : Point τ) (p : Two τ) (q : Two τ) (
   have col := Label.pick (memH.edge lo (wide _) Hp.mask).1 rep.1
   dsimp only
   by_cases sel : sameTag (Phys.edge h p.full) a = true
-  · rw [if_pos sel]
+  · rw [ite_eq_left sel]
     generalize Rope.pick (Phys.edge h p.mask) out.1 = c at col ⊢
     cases c with
     | none => exact ⟨⟨Hk,Hp.mask,Hq.mask⟩,by regnum⟩
     | some => exact ⟨⟨Hk,Hp,Hq,col⟩,by regnum⟩
-  · rw [if_neg sel]
+  · rw [ite_eq_right sel]
     exact ⟨⟨Hk,Hp.mask,Hq.mask⟩,by regnum⟩
 
 theorem k_fuseFull_fits (k : Point τ) (p : Two τ) (q : Two τ) (out : Payload τ .rope) :

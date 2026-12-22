@@ -12,11 +12,6 @@ variable {τ : Domain}
 
 namespace Phys
 
-structure Window (τ : Domain) where
-  table : Two τ
-  starts : Ptr τ
-  ends : Ptr τ
-
 structure WindowRep (h : Heap τ) (p : Window τ) (u : Face τ) : Prop where
   table : TwoRep h p.table u.table
   starts : NamesD h p.starts u.starts

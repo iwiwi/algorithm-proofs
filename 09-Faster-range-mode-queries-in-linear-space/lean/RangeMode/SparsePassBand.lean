@@ -1,5 +1,9 @@
-import RangeMode.SiftResult
-import RangeMode.DenseResult
+module
+
+public import RangeMode.SiftResult
+public import RangeMode.DenseResult
+
+@[expose] public section
 
 namespace RangeMode.SparsePass
 open Probe Packed Thin Digits Deep Fringe Ladder

@@ -57,7 +57,7 @@ theorem inherit_packed (ord : Sorted p) {m : Option Out}
   cases m with
   | some z =>
     obtain ⟨rfl, pos, _⟩ := hit
-    rw [packed, packed, if_neg (Nat.not_lt.mpr pos)]
+    rw [packed, packed, ite_eq_right (Nat.not_lt.mpr pos)]
     rfl
   | none =>
     by_cases high : 2 ≤ (scan p x).count

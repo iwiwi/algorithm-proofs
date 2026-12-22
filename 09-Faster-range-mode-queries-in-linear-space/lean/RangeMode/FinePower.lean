@@ -1,4 +1,8 @@
-import RangeMode.FineClock
+module
+
+public import RangeMode.FineClock
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete

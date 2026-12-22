@@ -1,5 +1,9 @@
-import RangeMode.AgStripWrite
-import RangeMode.AgVoteBuilder
+module
+
+public import RangeMode.AgStripWrite
+public import RangeMode.AgVoteBuilder
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -11,13 +15,13 @@ theorem vote_build : BuildsVotes (fun a _ => engineWork a) := by
   apply Writes.casesLE h.lastIndex hj
   · have hf := e.on_refines (Subtype.val (p:=fun i => (a i).u≤j i))
     refine (((h.pull hf).rimWrite).resize ?_).congr ?_
-    · intro i; rw [Band.Params.level,dif_neg (Nat.not_lt_of_le i.property)]; rfl
-    intro i; rw [Band.Params.level,dif_neg (Nat.not_lt_of_le i.property)]
+    · intro i; rw [Band.Params.level,dite_eq_right (Nat.not_lt_of_le i.property)]; rfl
+    intro i; rw [Band.Params.level,dite_eq_right (Nat.not_lt_of_le i.property)]
     exact fun _ _ => rfl
   have hf := e.on_refines (Subtype.val (p:=fun i => j i<(a i).u))
   refine (((h.pull hf).stripWrite (hj.pull hf) (fun i => i.property)).resize ?_).congr ?_
-  · intro i; rw [Band.Params.level,dif_pos i.property]; rfl
-  intro i; rw [Band.Params.level,dif_pos i.property]
+  · intro i; rw [Band.Params.level,dite_eq_left i.property]; rfl
+  intro i; rw [Band.Params.level,dite_eq_left i.property]
   exact fun _ _ => rfl
 
 /-- Ordinary (unaccelerated) preparation for every nonempty input. -/

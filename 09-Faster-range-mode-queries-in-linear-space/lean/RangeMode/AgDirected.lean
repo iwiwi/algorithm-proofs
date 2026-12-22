@@ -1,4 +1,8 @@
-import RangeMode.AgGridSchedule
+module
+
+public import RangeMode.AgGridSchedule
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

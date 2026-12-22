@@ -1,4 +1,8 @@
-import RangeMode.ConcreteMark
+module
+
+public import RangeMode.ConcreteMark
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe

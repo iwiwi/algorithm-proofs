@@ -1,4 +1,8 @@
-import RangeMode.AgLevelVote
+module
+
+public import RangeMode.AgLevelVote
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

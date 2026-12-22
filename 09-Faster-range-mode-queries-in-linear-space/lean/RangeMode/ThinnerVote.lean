@@ -1,4 +1,8 @@
-import RangeMode.ThinnerCommon
+module
+
+public import RangeMode.ThinnerCommon
+
+@[expose] public section
 
 namespace RangeMode.Thinner
 open Probe Packed Thin Digits Deep Fringe Ladder

@@ -1,4 +1,8 @@
-import RangeMode.AgJumpData
+module
+
+public import RangeMode.AgJumpData
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

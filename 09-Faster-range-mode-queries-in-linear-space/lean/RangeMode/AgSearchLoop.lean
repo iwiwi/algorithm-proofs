@@ -1,4 +1,8 @@
-import RangeMode.AgSearchBench
+module
+
+public import RangeMode.AgSearchBench
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

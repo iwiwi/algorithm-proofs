@@ -1,4 +1,8 @@
-import RangeMode.Profiles
+module
+
+public import RangeMode.Profiles
+
+@[expose] public section
 
 /-! Adaptive decision trees. The free advice includes the complete
 position-to-pair map, the global counts of all named keys, and the

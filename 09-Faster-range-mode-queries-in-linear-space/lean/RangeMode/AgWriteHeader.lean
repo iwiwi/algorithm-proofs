@@ -1,4 +1,8 @@
-import RangeMode.AgBack
+module
+
+public import RangeMode.AgBack
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -23,8 +27,8 @@ theorem header_outcome (A : List Nat) (a : Band.Params) (m : Tape) :
   change put (paint _ _ _ (image (Fine.data a.board A))) _ _ j = _
   simp only [put,paint]
   by_cases hj : j=Concrete.cap A.length+4
-  · rw [if_pos hj,if_neg (by unfold imageBase; omega),if_pos hj]
-  simp only [if_neg hj]
+  · rw [ite_eq_left hj,ite_eq_right (by unfold imageBase; omega),ite_eq_left hj]
+  simp only [ite_eq_right hj]
 
 namespace Front
 
@@ -43,7 +47,7 @@ theorem writeHigh {t : Front → Nat}
     back.hold (fun _ => paint_prefix (Nat.le_refl _))
   have hz : Zone (back.replace prefixOut) bound gap start (fun i => 2*i.offset+i.space) :=
     available.safe (fun _ => paint_prefix (Nat.le_refl _))
-      (fun i j _ => if_neg (by dsimp only [start,bound,imageBase]; omega))
+      (fun i j _ => ite_eq_right (by dsimp only [start,bound,imageBase]; omega))
   have hh : Writes base offset (fun i => Fine.read (Fine.data i.a.board i.A)) t space :=
     (hw.congr (fun i => band_agree i.a i.A)).resize (fun i => band_size i.a i.A)
   have hc := writeDigits.atTime (s:=t) 5 (by intro i; omega)

@@ -56,12 +56,12 @@ theorem inject_ok (x : Token τ) (xs : Toks τ) :
       simp only [Eval.duplicate]
       refine ⟨rfl,?_⟩
       enter_step
-      simp only [dispatch,op_inject,a,if_true]
+      simp only [dispatch,op_inject,a,ite_true]
       stop_step
     next a =>
       refine ⟨by arith_step,?_⟩
       enter_step
-      simp only [dispatch,op_inject,if_neg a]
+      simp only [dispatch,op_inject,ite_eq_right a]
       refine invoke go ?_ (by arith_step) (by arith_step)
       rw [resume,k_map]
       stop_step

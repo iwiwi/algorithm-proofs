@@ -1,4 +1,8 @@
-import RangeMode.AgCallState
+module
+
+public import RangeMode.AgCallState
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -18,7 +22,7 @@ theorem first_le (s : CallState c) (hs : s.saturated) : s.first≤s.last := by
   apply Nat.le_of_not_gt
   intro ht
   have he : ¬Fine.firstCut s.a.B s.l ≤ Fine.finalCut s.a.B s.z := Nat.not_le.mpr ht
-  simp only [Fine.inner,Fine.left,Fine.right,if_neg he,empty_peak s.A (Nat.le_refl _),
+  simp only [Fine.inner,Fine.left,Fine.right,ite_eq_right he,empty_peak s.A (Nat.le_refl _),
     Nat.min_zero] at hr
   unfold saturated at hs
   omega
@@ -32,13 +36,13 @@ theorem sat_result (s : CallState c) (hs : s.saturated) :
   have h6 : s.r (user 6)=s.a.B := s.report.h6
   have h1 : s.r 1=s.l := s.report.h1
   have h2 : s.r 2=s.z := s.report.h2
-  simp only [result,Fine.answer,h6,h1,h2,if_pos (show 2*s.a.B≤_ from hs),Work.charge]
+  simp only [result,Fine.answer,h6,h1,h2,ite_eq_left (show 2*s.a.B≤_ from hs),Work.charge]
   rfl
 
 theorem low_result (s : CallState c) (hs : s.r (user 13)<2*s.a.B) :
     s.result=⟨s.r (user 12),s.r (user 13)⟩ := by
   have h6 : s.r (user 6)=s.a.B := s.report.h6
-  simp only [result,Fine.answer,h6,if_neg (Nat.not_le.mpr hs)]
+  simp only [result,Fine.answer,h6,ite_eq_right (Nat.not_le.mpr hs)]
 
 theorem firstKnown (c : Bulk.Core) : Know (base c) first := by
   have hx : Know (base c) (fun i => i.l) :=

@@ -1,4 +1,8 @@
-import RangeMode.AgClipPages
+module
+
+public import RangeMode.AgClipPages
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

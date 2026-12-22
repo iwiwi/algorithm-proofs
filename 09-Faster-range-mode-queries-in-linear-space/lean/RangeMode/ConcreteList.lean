@@ -1,4 +1,8 @@
-import RangeMode.ConcreteRead
+module
+
+public import RangeMode.ConcreteRead
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -26,7 +30,7 @@ theorem Tables.next {A : List Nat} {s B k m v} (h : Tables A s B k m)
   intro j hj
   have ht' : t < k := by omega
   have hi := pair_lt ht' hj
-  rw [hv _ (by unfold countArea; omega),put,if_neg (by unfold countArea keyArea; omega)]
+  rw [hv _ (by unfold countArea; omega),put,ite_eq_right (by unfold countArea keyArea; omega)]
   exact h.tab t ht' j hj
 
 theorem Tables.done {A : List Nat} {s B m} (h : Tables A s B B m) :

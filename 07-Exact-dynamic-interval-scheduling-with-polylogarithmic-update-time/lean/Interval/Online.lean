@@ -20,7 +20,7 @@ theorem rates (d : Nat) :
   let x := d + 1
   have h1 : 1 ≤ x := Nat.succ_pos _
   have h2 : x ≤ x^2 := by
-    simpa using Nat.pow_le_pow_right (n := x) h1 (show 1 ≤ 2 by decide)
+    simpa using! Nat.pow_le_pow_right (n := x) h1 (show 1 ≤ 2 by decide)
   have h3 : x^2 ≤ x^3 := Nat.pow_le_pow_right h1 (by decide)
   have core : factor d ≤ 98 * x^2 := by
     have h := Nat.mul_le_mul (show rate d ≤ 48*x by unfold rate nodeCost x; omega)
@@ -83,14 +83,14 @@ theorem open_ok (fit : FitsWord d xs) (size : xs.length ≤ 2^d) :
     ∃ c, Represents d 0 (openEpoch d xs).frames xs c ∧
       (openEpoch d xs).work + c ≤ 2 + factor d * xs.length := by
   obtain ⟨q, c, good, perm, len, bill⟩ := push_ok (d := d) (xs := xs) (d+1)
-    (s := []) (p := []) (c := 0) ⟨rfl, rfl⟩ (by simpa using fit)
+    (s := []) (p := []) (c := 0) ⟨rfl, rfl⟩ (by simpa using! fit)
   rw [List.append_nil] at perm
   refine ⟨c, ⟨?_, ?_, q, c, good, perm, ?_⟩, ?_⟩
   · exact ⟨Nat.zero_le _, Nat.le_refl _, Nat.le_trans (Nat.le_of_eq len) (Nat.le_trans size
       (Nat.pow_le_pow_right (by decide) (Nat.le_succ d))), True.intro⟩
   · simp [openEpoch, push, weight]
   · simp [openEpoch, push, bank, reserve]
-  · simpa [openEpoch] using bill
+  · simpa [openEpoch] using! bill
 
 theorem rebase_ok (fit : FitsWord d xs) (size : xs.length ≤ 2^d)
     (r : Represents d age s xs c) :
@@ -148,7 +148,7 @@ theorem Represents.stage_ok {w : Params} {e : Edit}
       omega
     · have := Nat.mul_le_mul_left (factor w.w) (show s.length ≤ w.w+2 by omega)
       have := (rates w.w).2.2.1
-      simp only
+      try simp only
       omega
 
 end Interval

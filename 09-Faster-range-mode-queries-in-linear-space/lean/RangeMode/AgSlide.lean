@@ -1,4 +1,8 @@
-import RangeMode.AgCache
+module
+
+public import RangeMode.AgCache
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -29,7 +33,7 @@ theorem Region.slide (p : Region e l d n) (ha : Know (e.showing l) a)
       apply (he.load hy hr).congr
       intro q
       change paint (e.m q.i) (d q.i) q.j (v q.i) (a q.i+q.j)=_
-      rw [paint,if_neg (by have := hd q.i; omega),hv _ _ q.lt]
+      rw [paint,ite_eq_right (by have := hd q.i; omega),hv _ _ q.lt]
     apply (Act.write he hx hz (fun q => Nat.le_trans (p.low q.i) (Nat.le_add_right ..)) hl).congr
     intro q
     exact fun j _ => congrFun (paint_succ (e.m q.i) (v q.i) (d q.i) q.j) j
@@ -42,7 +46,7 @@ def carried (r : Tape) (h d n m : Nat) (v w : Mem) :=
 
 theorem carried_copy (r : Tape) (h d n m : Nat) (v w : Mem) (j : Nat) (hj : j<2*m) :
     carried r h d n m v w (d+2*n+1+j)=coded w j := by
-  rw [carried,outcome,put,if_neg (by omega),paint_take hj]
+  rw [carried,outcome,put,ite_eq_right (by omega),paint_take hj]
 
 theorem carried_head (r : Tape) (h d n m : Nat) (v w : Mem) :
     carried r h d n m v w (d+2*n)=m := by simp [carried,outcome,put]
@@ -61,10 +65,10 @@ theorem carried_finish (r : Tape) {h d : Nat} (_hd : h<d) (n m : Nat) (v w : Mem
   by_cases he : j=h
   · simp [put,outcome,he]
   by_cases ha : d+2*m≤j ∧ j<d+2*m+(2*n+1)
-  · rw [put,if_neg he,paint,if_pos ha,outcome,put,if_neg he,paint,if_neg (by omega)]
+  · rw [put,ite_eq_right he,paint,ite_eq_left ha,outcome,put,ite_eq_right he,paint,ite_eq_right (by omega)]
     rw [←Nat.add_sub_cancel' (by omega : d≤j)]
     exact (hz _ (by omega)).symm
-  rw [put,if_neg he,paint,if_neg ha,outcome,put,if_neg he]
+  rw [put,ite_eq_right he,paint,ite_eq_right ha,outcome,put,ite_eq_right he]
   simp only [carried,outcome,put,paint]
   split
   · rfl

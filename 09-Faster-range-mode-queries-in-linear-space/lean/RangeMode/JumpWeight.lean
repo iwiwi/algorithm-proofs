@@ -1,5 +1,9 @@
-import RangeMode.RiseRank
-import RangeMode.DeepNeighbor
+module
+
+public import RangeMode.RiseRank
+public import RangeMode.DeepNeighbor
+
+@[expose] public section
 
 namespace RangeMode.Jump
 open Probe Packed Thin Digits Deep

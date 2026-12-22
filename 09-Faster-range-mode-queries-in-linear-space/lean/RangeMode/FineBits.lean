@@ -1,4 +1,8 @@
-import RangeMode.FineHybrid
+module
+
+public import RangeMode.FineHybrid
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -111,8 +115,8 @@ theorem high_width {A : List Nat} {c : Bulk.Core} {a : Band.Params}
       (Four.writeRows s.Q s.pages s.p.a.b.p.t (s.p.P A)) i).natAbs < _ at hp
     simp only [Thin.append] at hp ⊢
     split
-    · rename_i h₀; rwa [if_pos h₀] at hp
-    · rename_i h₀; rw [if_neg h₀] at hp
+    · rename_i h₀; rwa [ite_eq_left h₀] at hp
+    · rename_i h₀; rw [ite_eq_right h₀] at hp
       split
       · exact hp
       exact hw _ (by omega)

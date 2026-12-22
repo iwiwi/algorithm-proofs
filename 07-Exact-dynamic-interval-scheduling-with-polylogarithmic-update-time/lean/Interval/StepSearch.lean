@@ -12,15 +12,6 @@ variable {τ : Domain}
 
 namespace Engine
 
-def locatePair (h : Heap τ) (p q : Ptr τ) (x : Point τ) : Req τ .maybe :=
-  .locate h x (h.length+1) (if x.lt (Phys.limit h p) then p else q)
-
-def view (h : Heap τ) (u : Window τ) (x : Point τ) : Req τ .value :=
-  .observe h u.table.full u.starts x
-
-def pickSide (h : Heap τ) (p : Ptr τ) (n : Nat) (z : Point τ) : Instr τ .choice :=
-  .push (.inverse h n z (h.length+1) p .bot) .splitOn
-
 def op_point (h : Heap τ) (x : Point τ) (n : Nat) (p : Ptr τ) :
     Instr τ .tag :=
   match n with

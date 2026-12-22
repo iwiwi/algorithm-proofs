@@ -1,4 +1,8 @@
-import RangeMode.FiberResult
+module
+
+public import RangeMode.FiberResult
+
+@[expose] public section
 
 namespace RangeMode.Fiber
 open Probe Packed Thin Digits

@@ -1,4 +1,8 @@
-import RangeMode.AgEarliest
+module
+
+public import RangeMode.AgEarliest
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine
@@ -10,7 +14,7 @@ theorem peak_trim (A : List Nat) (l r : Nat) : peak A l (min r A.length)=peak A 
   have hu := upper A l (min r A.length) (topKey A l r)
   change freq A l r (topKey A l r) ≤ _
   by_cases h : r≤A.length
-  · rwa [Nat.min_eq_left h] at hu ⊢
+  · rw [Nat.min_eq_left h] at hu ⊢ <;> assumption
   rw [Nat.min_eq_right (by omega : A.length≤r)] at hu ⊢
   unfold freq slice at *
   rw [List.take_of_length_le (by rw [List.length_drop]; omega : (A.drop l).length≤r-l)]
@@ -42,10 +46,10 @@ theorem path_soon {z : Path} {A : List Nat} {i k d : Nat}
     have he := soon_peak (by omega : 0<k+1) hi (by omega : min (j*z.B) A.length≤A.length) hd
     rw [Nat.le_min, and_iff_right (show k+1≤2^z.h from hk),←he]
     by_cases hh : soon A (k+1) d (i*z.B)≤A.length
-    · rw [if_pos hh]
+    · rw [ite_eq_left hh]
       have he' := ceilBlock hB (soon A (k+1) d (i*z.B)) j
       omega
-    rw [if_neg hh]; omega
+    rw [ite_eq_right hh]; omega
   have ha := (z.path_ok A k).bound i
   have hb : blockEnd z A.length (soon A (k+1) d (i*z.B))≤z.q := by unfold blockEnd; split <;> omega
   apply Nat.le_antisymm

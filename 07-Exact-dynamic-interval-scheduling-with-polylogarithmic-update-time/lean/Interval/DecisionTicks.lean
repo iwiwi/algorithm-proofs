@@ -21,8 +21,6 @@ def probe (u v : Table τ) (a b z y : Point τ) : Nat :=
 def second (l r : Rope τ) (c k : Nat) (z : Point τ) : Nat :=
   1 + seek (k-c) z r + seek c (r.search (k-c) z) l
 
-def crossPoint (v : Value τ) (y : Point τ) := if v.last.lt y then y else y.next
-
 def joinTest (u v : Table τ) : Price τ := fun a b =>
   let i := u.full.read a
   let j := u.full.read b

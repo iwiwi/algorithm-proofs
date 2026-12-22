@@ -13,10 +13,8 @@ variable {K : Type} {x y z v p q : Value K} {h g : Heap K} {a c : Code}
   {i j k m n W t u b : Nat} {ed : Edit K} {ws xs ys part : List K} {A : K}
   {f d r w : Ref K} {last : Bool}
 
-def scaleWords (n : Nat) := (logFactor n)^2*(n+1)
 def initialTicks (n : Nat) := 3000000000*scaleWords n
 def editTicks (n b : Nat) := 700000000*(logFactor n)^2*b
-def arena (n : Nat) := 80000000000*scaleWords n
 
 theorem scale_min (n : Nat) : n+1≤scaleWords n := by
   simpa [scaleWords] using Nat.mul_le_mul_right (n+1)

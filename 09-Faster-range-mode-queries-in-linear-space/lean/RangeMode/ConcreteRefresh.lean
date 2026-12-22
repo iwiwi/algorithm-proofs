@@ -1,4 +1,8 @@
-import RangeMode.ConcretePass
+module
+
+public import RangeMode.ConcretePass
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -31,7 +35,7 @@ theorem refresh_spec {A xs : List Nat} {r m : Tape} {e : Exp}
     have kv' : ∀ j, baseOut A.length ≤ j → v j = m j := by
       intro j hj
       dsimp [v]
-      rw [put,if_neg (by unfold baseOut at hj; unfold baseIn; omega),kg j hj]
+      rw [put,ite_eq_right (by unfold baseOut at hj; unfold baseIn; omega),kg j hj]
     have hv : Seg (baseIn A.length) (xs.take (i+1)) v := by
       rw [List.take_succ_eq_append_getElem hi']
       have he' := sb.snoc xs[i]

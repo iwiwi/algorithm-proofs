@@ -1,4 +1,8 @@
-import RangeMode.AgFields
+module
+
+public import RangeMode.AgFields
+
+@[expose] public section
 
 namespace RangeMode.AG
 open Rule Bulk Digits

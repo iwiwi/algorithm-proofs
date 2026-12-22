@@ -2,7 +2,7 @@
 
 **We maintain the exact maximum number of disjoint intervals in amortized $O(\log^3 n)$ time per edit and $O(n)$ words.** The algorithm is deterministic and online. It returns the answer after each change. A separate read takes $O(1)$ time.
 
-[Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/Interval/CensusTheorem.lean) · [Formal statement](lean/Challenge.lean) · [Verification guide](lean/README.md) · [Replay](verify/replay.sh)
+[Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/Interval/CensusTheorem.lean) · [Independent statement](lean/Challenge.lean#L952) · [Solution](lean/Solution.lean#L111) · [Verification guide](lean/README.md) · [Replay](verify/replay.sh)
 
 ## Result
 
@@ -40,7 +40,7 @@ We combine blocks in a balanced tree and keep several versions to absorb inserti
 
 ## Verify
 
-Run in this directory with Bash, Python 3.10 or later, GNU coreutils and [Lean 4.24.0](lean/lean-toolchain). No external Lean packages are required.
+Run in this directory with Bash, Python 3.10 or later, GNU coreutils and [Lean 4.35.0-rc2](lean/lean-toolchain). No external Lean packages are required.
 
 ```sh
 sha256sum -c SHA256SUMS

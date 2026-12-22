@@ -1,4 +1,8 @@
-import RangeMode.AgSaturated
+module
+
+public import RangeMode.AgSaturated
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

@@ -1,5 +1,9 @@
-import RangeMode.CrossQuery
-import RangeMode.RiseImage
+module
+
+public import RangeMode.CrossQuery
+public import RangeMode.RiseImage
+
+@[expose] public section
 
 namespace RangeMode.Tiny
 open Probe Packed Thin Digits Deep Fringe

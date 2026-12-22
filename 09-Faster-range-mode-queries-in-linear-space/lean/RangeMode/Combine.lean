@@ -1,4 +1,8 @@
-import RangeMode.Threshold
+module
+
+public import RangeMode.Threshold
+
+@[expose] public section
 
 /-! Merge the small-frequency threshold table with a maximum on a list
 of heavy keys. Empty lists of heavy keys can be padded with an arbitrary

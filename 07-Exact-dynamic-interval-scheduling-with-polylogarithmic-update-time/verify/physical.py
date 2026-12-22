@@ -137,7 +137,7 @@ def check(long, pressure):
                 assert exhaustive(jobs) == optimum
                 count += 1
             results.append((n, depth, m, t, changed, optimum, vertices, dict(live)))
-    run = subprocess.run(["lake", "env", "lean", "-Dexperimental.module=true", "--trust=0", "-j2", "-DwarningAsError=true",
+    run = subprocess.run(["lake", "env", "lean", "--trust=0", "-j2", "-DwarningAsError=true",
                           "--run", "../verify/PhysCheck.lean"],
                          cwd=ROOT, text=True, input="\n".join(lines)+"\n",
                          capture_output=True)

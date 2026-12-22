@@ -1,4 +1,8 @@
-import RangeMode.AgFixedTail
+module
+
+public import RangeMode.AgFixedTail
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

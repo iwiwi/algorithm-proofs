@@ -1,4 +1,8 @@
-import RangeMode.AgStripRun
+module
+
+public import RangeMode.AgStripRun
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

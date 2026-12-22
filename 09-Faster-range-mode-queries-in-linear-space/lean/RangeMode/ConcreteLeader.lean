@@ -1,4 +1,8 @@
-import RangeMode.ConcreteHeavy
+module
+
+public import RangeMode.ConcreteHeavy
+
+@[expose] public section
 
 namespace RangeMode.Concrete
 open RAM Machine Machine.Cmd Fringe
@@ -38,6 +42,7 @@ theorem high_step {A : List Nat} {m : Tape} {g b L i j}
   unfold leader at hb ht ⊢
   dsimp only at ht
   rw [Directory.champion]
+  dsimp only
   split
   · rename_i hg
     let win : Best := ⟨sample A (2^g) k,scores A g b i j k⟩

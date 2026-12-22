@@ -1,4 +1,8 @@
-import RangeMode.AgCodecTable
+module
+
+public import RangeMode.AgCodecTable
+
+@[expose] public section
 
 namespace RangeMode.AG
 open RAM Machine

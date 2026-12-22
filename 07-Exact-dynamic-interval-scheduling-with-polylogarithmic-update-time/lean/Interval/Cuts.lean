@@ -46,7 +46,7 @@ theorem step (p : Nat → Prop) (ab : a ≤ b) :
 theorem positive {x : Nat} (ax : a ≤ x) (xb : x < b) (hit : p x) : 0 < tally p a b := by
   have := nondec p ax
   have h := nondec p (show x+1 ≤ b from xb)
-  rw [prefixCount, if_pos hit] at h
+  rw [prefixCount, ite_eq_left hit] at h
   unfold tally
   omega
 
@@ -74,7 +74,7 @@ theorem empty (ab : a ≤ b) (h : ∀ x, a ≤ x → x < b → ¬p x) : tally p 
   induction ab with
   | refl => simp
   | @step t le ih =>
-    rw [step p le, if_neg (h t le (by omega)), Nat.add_zero]
+    rw [step p le, ite_eq_right (h t le (by omega)), Nat.add_zero]
     exact ih (fun x ax xt => h x ax (by omega))
 
 theorem gain (ab : a ≤ b) :

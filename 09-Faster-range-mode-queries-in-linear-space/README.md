@@ -37,7 +37,7 @@ bash verification/test.sh
 
 [`RangeMode.AG.range_mode`](lean/RangeMode/AgRangeMode.lean) proves the constructor and query guarantees for fixed finite programs with $20L$-bit words. Every bit pattern is allowed as a key. The constructor initializes memory. Each query preserves the retained prefix throughout, uses $O(B)$ extra words and restores the entire memory on return. The theorem includes adaptive reuse.
 
-The project uses Lean 4.24.0 with no external packages. The separate tests check small programs and construction components against direct calculations. They use reduced cutoffs and a reference answer at the high-frequency interface. The [Lean guide](lean/README.md) gives the quantifiers, test coverage and trust assumptions.
+This source revision uses Lean 4.37.0 with no external packages. The paper records the original Lean 4.24.0 environment. The [independent statement](lean/Challenge.lean) and the [proved theorem](lean/Solution.lean) share the name `RangeMode.static_mode` in separate modules. The separate tests check small programs and construction components against direct calculations. They use reduced cutoffs and a reference answer at the high-frequency interface. The [Lean guide](lean/README.md) gives the quantifiers, test coverage and trust assumptions.
 
 ## Build and license
 

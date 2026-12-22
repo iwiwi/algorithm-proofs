@@ -1,4 +1,8 @@
-import RangeMode.FineScale
+module
+
+public import RangeMode.FineScale
+
+@[expose] public section
 
 namespace RangeMode.Fine
 open RAM Machine Machine.Cmd Fringe Concrete
@@ -37,7 +41,7 @@ theorem program (c : Bulk.Core) (A : List Nat) (hn : 0<A.length)
   refine ⟨k,out,hk,ho,he,by rw [hb,hs],Nat.le_trans ha (Nat.mul_le_mul_left _
     (Nat.add_le_add_left (by split <;> omega) _)),?_⟩
   intro hh
-  rw [if_neg (Nat.not_le.mpr hh),Nat.add_zero] at ha
+  rw [ite_eq_right (Nat.not_le.mpr hh),Nat.add_zero] at ha
   apply Nat.le_trans (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left ha 2))
   rw [Nat.mul_pow,Nat.mul_assoc]
   apply Nat.le_trans (Nat.mul_le_mul_left _ h.pace)
