@@ -1,5 +1,7 @@
 # Shallower sorting networks for 35, 36, 45, and 49 inputs
 
+[![Hexagon: 2612.05752v1](https://img.shields.io/badge/Hexagon-2612.05752v1-4F46A5)](https://hexagonmath.org/2612.05752v1)
+
 **Fifteen layers suffice on 35 and 36 wires, seventeen on 45 wires and eighteen on 49 wires.** Each construction saves one layer relative to the corresponding entry of Dobbelaere’s December 2026 table.
 
 [Read the paper](paper/main.pdf) · [TeX source](paper/main.tex) · [BDD checker](verify/bdd.py) · [Independent checker](verify/images.py) · [Reproduce the checks](#reproduce-the-checks)

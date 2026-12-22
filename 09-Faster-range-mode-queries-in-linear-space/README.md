@@ -1,5 +1,7 @@
 # Faster range mode queries in linear space
 
+[![Hexagon: 2612.05441v1](https://img.shields.io/badge/Hexagon-2612.05441v1-4F46A5)](https://hexagonmath.org/2612.05441v1)
+
 **A linear-space index answers exact online range mode queries in $O(\sqrt{n\log\log n}/\log^2 n)$ worst-case time.** The construction is deterministic and takes $O(n^{3/2}\log^2 n/\sqrt{\log\log n})$ time and $O(n)$ words in total.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/RangeMode/AgRangeMode.lean) · [Formal statement](lean/Challenge.lean) · [Verification guide](lean/README.md)

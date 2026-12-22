@@ -1,5 +1,7 @@
 # An improved upper bound on the size of sorting networks
 
+[![Hexagon: 2612.05442v1](https://img.shields.io/badge/Hexagon-2612.05442v1-4F46A5)](https://hexagonmath.org/2612.05442v1)
+
 **For every positive integer $n$ there is a sorting network with at most $6.67\,n\log_2 n+O(n)$ comparators.** One absolute constant in the linear term works for all widths.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Numerical certificate](data/walk.txt.xz) · [Interval verifier](verify/walk.cpp) · [Second verifier](verify/second/second.hpp) · [Lean implication](lean/README.md)

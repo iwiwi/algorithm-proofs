@@ -1,5 +1,7 @@
 # Fully dynamic longest increasing subsequences with near-square-root update time
 
+[![Hexagon: 2612.05433v1](https://img.shields.io/badge/Hexagon-2612.05433v1-4F46A5)](https://hexagonmath.org/2612.05433v1)
+
 **Each insertion, deletion or substitution returns the exact length of a longest strictly increasing subsequence in $O(\sqrt{n}\log^2 n)$ deterministic worst-case time** for capacity $n\ge 2$. The uniform bound $O(\sqrt{n+1}\log^2(n+2))$ also covers capacities zero and one.
 
 [Read the paper](paper/main.pdf) · [TeX source](paper/main.tex) · [Lean statement and proof](lean/DynamicLIS/RamMain.lean#L110) · [Verification guide](lean/README.md#verify)

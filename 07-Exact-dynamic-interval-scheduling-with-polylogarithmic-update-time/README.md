@@ -1,5 +1,7 @@
 # Exact dynamic interval scheduling with polylogarithmic update time
 
+[![Hexagon: 2612.05435v1](https://img.shields.io/badge/Hexagon-2612.05435v1-4F46A5)](https://hexagonmath.org/2612.05435v1)
+
 **We maintain the exact maximum number of disjoint intervals in amortized $O(\log^3 n)$ time per edit and $O(n)$ words.** The algorithm is deterministic and online. It returns the answer after each change. A separate read takes $O(1)$ time.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/Interval/CensusTheorem.lean) · [Independent statement](lean/Challenge.lean#L952) · [Solution](lean/Solution.lean#L111) · [Verification guide](lean/README.md) · [Replay](verify/replay.sh)

@@ -1,5 +1,7 @@
 # Smaller sorting networks for 23 input sizes
 
+[![Hexagon: 2612.05751v1](https://img.shields.io/badge/Hexagon-2612.05751v1-4F46A5)](https://hexagonmath.org/2612.05751v1)
+
 [Paper (PDF)](paper/main.pdf) · [TeX](paper/main.tex) · [Construction](verify/generate.py) · [Full replay](verify/replay.py) · [Checksums](SHA256SUMS)
 
 Theorem 1.1 gives 23 finite upper bounds on the minimum number of comparators. At 128 inputs the new network uses **1,403 comparators at depth 30**. The Young Merge list uses 1,405 at depth 29. A second improvement of two gates in a 32 × 32 merger propagates to larger squares. At 524,288 inputs our network saves 12,800 comparators against an earlier-component reconstruction, with nine more layers.

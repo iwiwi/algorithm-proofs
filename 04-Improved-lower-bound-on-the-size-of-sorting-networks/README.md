@@ -1,5 +1,8 @@
 # An improved lower bound on the size of sorting networks
 
+[![Palomar: registered v1](https://img.shields.io/badge/Palomar-registered%20v1-22863a)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-21-000071&version=1)
+[![Hexagon: 2612.05440v2](https://img.shields.io/badge/Hexagon-2612.05440v2-4F46A5)](https://hexagonmath.org/2612.05440v2)
+
 **Every sorting network on $n$ inputs has at least $1.4225\,n\log_2 n-O(n)$ comparators.** One constant in the error term works for every positive width. The proof allows arbitrary depth.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean guide](lean/README.md) · [Formal statements](lean/Challenge.lean) · [Proved theorems](lean/Coord/Bound.lean) · [Exact local verifier](verify/check.py)

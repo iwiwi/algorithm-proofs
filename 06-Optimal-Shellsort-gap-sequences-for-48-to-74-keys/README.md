@@ -1,5 +1,7 @@
 # Optimal Shellsort gap sequences for 48 to 74 keys
 
+[![Hexagon: 2612.05750v1](https://img.shields.io/badge/Hexagon-2612.05750v1-4F46A5)](https://hexagonmath.org/2612.05750v1)
+
 [Michael Dokken (2026)](https://hexagonmath.org/2612.00609v1) determined the optimal Shellsort gap sequences for every input size **up to 47 keys**. **We extend this result to 74 keys.** For each of the 27 sizes from 48 to 74, we prove the minimum worst-case number of key comparisons and list every sequence that achieves it. We omit gaps at least as large as the input size because they make no comparisons.
 
 **At 64 keys**, Dokken reported four candidate sequences, each with a known input requiring 631 comparisons. We prove that all four are optimal. None ever needs more than 631 comparisons, and every other sequence with gaps below 64 needs at least 632 on some input.
