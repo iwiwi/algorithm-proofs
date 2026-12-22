@@ -1,5 +1,7 @@
 # Breaking the $n^{2/3}$ barrier for online dynamic planar distances
 
+[![Hexagon: 2612.05990v1](https://img.shields.io/badge/Hexagon-2612.05990v1-4F46A5)](https://hexagonmath.org/2612.05990v1)
+
 **An exact online distance query takes $\widetilde O(n^{15/23})$ worst-case time.** In any prefix with $j$ weight assignments, their total time is $\widetilde O(n^{24/23}+j n^{15/23})$. The first term is a one-time credit in addition to polynomial preprocessing. Peak space is polynomial. One assignment can cost up to $\widetilde O(n^{17/23})$.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/Planar/HMain.lean) · [Formal statement](lean/Challenge.lean) · [Solution](lean/Solution.lean) · [Verification guide](lean/README.md)

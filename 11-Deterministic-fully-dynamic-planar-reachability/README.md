@@ -1,5 +1,7 @@
 # Fully dynamic planar reachability in deterministic $\widetilde O(n^{5/8})$ time
 
+[![Hexagon: 2612.05991v1](https://img.shields.io/badge/Hexagon-2612.05991v1-4F46A5)](https://hexagonmath.org/2612.05991v1)
+
 **A deterministic data structure answers exact online reachability queries in $\widetilde O(n^{5/8})$ worst-case time and supports arc updates in $\widetilde O(n^{5/8})$ amortized time.** Initialization and peak space are near-linear. The embedding may change. No drawing is supplied.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/Reach/Problem.lean) · [Formal statement](lean/Challenge.lean) · [Verification guide](lean/README.md)

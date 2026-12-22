@@ -94,7 +94,7 @@ For a static array of $n$ word keys, a linear-space index returns a most frequen
 
 ### 10　[Breaking the <i>n</i><sup>2/3</sup> barrier for online dynamic planar distances](10-Breaking-the-two-thirds-barrier-for-online-dynamic-planar-distances/)
 
-[PDF](10-Breaking-the-two-thirds-barrier-for-online-dynamic-planar-distances/paper/main.pdf) · [Lean proof](10-Breaking-the-two-thirds-barrier-for-online-dynamic-planar-distances/lean/Planar/HMain.lean)
+**[Hexagon](https://hexagonmath.org/2612.05990v1)** · [PDF](10-Breaking-the-two-thirds-barrier-for-online-dynamic-planar-distances/paper/main.pdf) · [Lean proof](10-Breaking-the-two-thirds-barrier-for-online-dynamic-planar-distances/lean/Planar/HMain.lean)
 
 In a fixed sparse embedded planar digraph with nonnegative polynomially bounded integer edge weights, exact distance queries take **$\widetilde O(n^{15/23})$ worst-case time**. The first $j$ online weight updates take **$\widetilde O(n^{24/23}+j n^{15/23})$ total time** in a finite random-access heap model, in addition to polynomial preprocessing.
 
@@ -104,7 +104,7 @@ In a fixed sparse embedded planar digraph with nonnegative polynomially bounded 
 
 ### 11　[Fully dynamic planar reachability in deterministic Õ(<i>n</i><sup>5/8</sup>) time](11-Deterministic-fully-dynamic-planar-reachability/)
 
-[PDF](11-Deterministic-fully-dynamic-planar-reachability/paper/main.pdf) · [Lean proof](11-Deterministic-fully-dynamic-planar-reachability/lean/Reach/Problem.lean)
+**[Hexagon](https://hexagonmath.org/2612.05991v1)** · [PDF](11-Deterministic-fully-dynamic-planar-reachability/paper/main.pdf) · [Lean proof](11-Deterministic-fully-dynamic-planar-reachability/lean/Reach/Problem.lean)
 
 Under planarity-preserving arc insertions and deletions, we maintain exact directed reachability in **$\widetilde O(n^{5/8})$ amortized time per update and worst-case time per query**. The algorithm is deterministic and needs no embedding as input.
 
