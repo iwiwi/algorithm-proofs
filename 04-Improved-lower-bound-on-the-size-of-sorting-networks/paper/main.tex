@@ -22,6 +22,7 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,array}
 \usepackage{microtype}
+\def\DoNotLoadEpstopdf{}% All figures are drawn directly with TikZ.
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage[hidelinks]{hyperref}
@@ -98,7 +99,11 @@ $S(n)\ge1.42260\,n\lgx n-O(n(\ln n)^{2/3})$.
 
 Kahal\'e, Leighton, Ma, Plaxton, Suel and Szemer\'edi~\cite{KL}
 showed in 1995 how to use a single binary input with many comparisons
-of unlike bits. They obtained a constant strictly above one.
+of unlike bits. Their potential function argument gave a coefficient
+of $1.12$. Using a quartic potential, Sergeev~\cite[Cor.~3.13]{Ser}
+improved this to $25/22$. He also noted that a degree-six polynomial
+gives a coefficient exceeding $1.215$~\cite[p.~49]{Ser}.
+
 In December 2026 Totomanov~\cite{Tot} obtained $1.4$ by deferring the
 choices of some comparator outputs. In that method a promised bit is
 only required to dominate an already specified bit, called its guard,
@@ -111,6 +116,7 @@ Lower bound & Coefficient of $n\lgx n$ & Subtracted error\\
 \midrule
 Counting & 1 & $O(n)$\\
 Kahal\'e et al.\ (1995) & 1.12 & $o(n\lgx n)$\\
+Sergeev (2025) & $25/22\approx 1.1364$ & $o(n\lgx n)$\\
 Totomanov (2026) & 1.4 & $O(n)$\\
 Theorem~\ref{th:main} & 1.4225 & $O(n)$\\
 \bottomrule
@@ -1245,6 +1251,11 @@ N.~Kahal\'e, T.~Leighton, Y.~Ma, C.~G.~Plaxton, T.~Suel and
 E.~Szemer\'edi,
 \href{https://doi.org/10.1145/225058.225178}{Lower bounds for sorting networks},
 \emph{Proc.\ 27th ACM Symposium on Theory of Computing}, 1995, 437--446.
+
+\bibitem{Ser}
+I.~S.~Sergeev,
+\href{https://igorssergeev.github.io/papers/S-lectures_eng_050325.pdf}{Complexity of sorting and selection. Materials for lectures},
+preliminary version 1.1e, 5 March 2025.
 
 \bibitem{Tot}
 A.~Totomanov,
