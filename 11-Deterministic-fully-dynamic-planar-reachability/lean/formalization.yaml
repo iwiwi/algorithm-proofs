@@ -1,0 +1,105 @@
+version: v0.4
+
+project:
+  name: Fully dynamic planar reachability in deterministic Õ(n^(5/8)) time
+  description: >-
+    For every fixed set of n labeled vertices, two deterministic uniform
+    word RAM programs maintain exact directed reachability under arbitrary
+    arc insertions and deletions preserving planarity of the undirected
+    support. Neither the initial arc list nor later commands supply an
+    embedding. Initialization time and peak space in words are near-linear.
+    Up to polylogarithmic factors in n + 2, the amortized time per edit and
+    the worst-case time per query are both (n + 2)^(5/8). The proof covers
+    all finite legal online histories. It accounts for constructing the
+    drawing, finding affected regions, rebuilding and temporary storage.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS]
+  msc2020: ["05C85", "68P05"]
+
+sources:
+  - title: Fully dynamic planar reachability in deterministic Õ(n^(5/8)) time
+    type: paper
+    location: "Theorem 1.1 and Sections 2 and 11 in the accompanying paper/main.pdf"
+    relationship: formalizes
+    note: >-
+      The proof and accompanying manuscript were developed together.
+      The manuscript in this repository is identified by SHA-256
+      2fa5c530eef90f38bf13c5d3c56aab2a0ee16b1377a9213524802b5233932d62.
+  - title: Breaking Two Barriers for Dynamic Planar Reachability
+    type: paper
+    authors: ["Adam Karczmarz", "Michał Włodarczyk"]
+    id: https://arxiv.org/abs/2610.13473v1
+    location: "Theorem 2 and Section 7.4"
+    relationship: background
+    note: >-
+      Source of the comparison with the randomized online exponent 73/110.
+      No correctness or cost guarantee from this paper is assumed in Lean.
+  - title: Trémaux trees and planarity
+    type: paper
+    authors: ["Hubert de Fraysseix", "Patrice Ossona de Mendez", "Pierre Rosenstiehl"]
+    id: https://arxiv.org/abs/math/0610935
+    location: "Left-right characterization of planarity"
+    relationship: background
+    note: >-
+      The static rotation search uses the left-right approach. Its
+      correctness and implementation bounds are proved in the development.
+
+related_formalizations:
+  - id: "urn:sha256:c25a2f5c801cb254f8e89e6938eed0df5f197368d37756acb35eabf8f326a44d"
+    relationship: builds-on
+    note: >-
+      Digest of SHA256SUMS in the earlier Lean 4.24.0 review package for
+      this same paper. The present project ports that proof, makes
+      declarations public under the module system, and separates the
+      comparison target from the proof. All substantive sources needed
+      for the theorem are included here.
+
+status:
+  scope: >-
+    ContractAudit.checked is the sole comparison target. It derives the
+    arc-list and bounded-interpreter specification from the uniform RAM
+    theorem Reach.Model.verified_planar. Only the standalone Challenge
+    leaves a statement to be proved. The counts below concern the Solution.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: ["GPT-6"]
+      tool_setup: >-
+        Lean 4, Lake, kernel and axiom checks, Python graph regressions,
+        pdfLaTeX, Verso, Comparator, con-ron and NanoDa.
+      prompting_notes: >-
+        The user specified the dynamic problem, the online model, the
+        prior benchmark, and the requirement of end-to-end verification
+        for an improved bound.
+  notes: >-
+    Takuya Akiba (GitHub iwiwi) set the research question and directed the
+    scope, verification priorities and preparation for review. OpenAI
+    Codex developed the mathematical argument, wrote the Lean formalization,
+    tests, manuscript and documentation, performed the toolchain port,
+    and ran the local checks.
+
+fidelity:
+  divergences: >-
+    The comparison uses excluded minors and a bounded instruction interpreter.
+    The internal proof uses existential sphere maps and relational execution.
+    The development proves the equivalence of the planarity conditions and
+    derives the interpreter guarantee. There is no worst-case edit guarantee.
+    The historical comparison and the running times of native test programs
+    are outside the formal claim.
+
+review:
+  status: self-assessed
+  notes: >-
+    Technical checks by the producing agent include isolated statement
+    comparison, local kernel replay and source inspection. The local
+    comparator used precomputed exports without host sandbox isolation.
+    No independent human review or third-party endorsement is claimed.

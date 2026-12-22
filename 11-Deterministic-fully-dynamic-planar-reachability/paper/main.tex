@@ -1,0 +1,753 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Fully dynamic planar reachability in deterministic Õ(n\textasciicircum(5/8)) time},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\lean}[1]{\ifmmode\text{\normalfont\small\ttfamily\detokenize{#1}}\else{\small\ttfamily\detokenize{#1}}\fi}
+\title{Fully dynamic planar reachability\\in deterministic $\widetilde O(n^{5/8})$ time}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a deterministic online data structure for directed reachability
+under arc insertions and deletions that preserve planarity. Both the
+amortized update time and the worst-case query time are
+$\widetilde O(n^{5/8})$. Construction takes near-linear time and the
+peak space is near-linear. No embedding is given. We draw the graph at
+the start of a phase and separate subsequent insertions from this
+drawing. A common set of exceptional edges controls the total boundary
+exposed by a query. Two-sheet reachability summaries allow repeated
+compression, while a separate index connects newly mentioned vertices
+to the boundary. A Lean proof gives the bounds for two fixed word RAM
+programs, including reconstruction and temporary storage.
+\end{abstract}
+
+\section{Introduction}
+An arc can be legal to insert even when its endpoints share no face
+in the drawing being maintained. There is another difficulty even if
+the drawing never changes. A query can start deep inside a region whose
+summary describes only paths between boundary vertices. We handle both
+problems by keeping track of the few endpoints mentioned since a
+snapshot was taken.
+
+Fix $n$ labeled vertices. An insertion sets an ordered-pair bit and a
+deletion clears it. Loops, opposite directions and redundant writes
+are allowed. A query asks whether a directed walk joins its ordered
+endpoints. The empty walk counts. Only the simple undirected support
+must be planar, initially and after every edit. Here and below
+$\widetilde O$ suppresses powers of $\log(n+2)$.
+
+\begin{theorem}\label{thm:main}
+There are fixed deterministic word RAM programs for initialization
+and for one online command with the following bounds.
+\[
+\begin{array}{ll}
+\text{Initialization from distinct arcs and peak space in words}
+ &\widetilde O(n+2)\\
+\text{Total time on the edits in any prefix with $u$ edits}
+ &\widetilde O(u(n+2)^{5/8})\\
+\text{Time for each individual query}
+ &\widetilde O((n+2)^{5/8}).
+\end{array}
+\]
+All answers are exact. Commands may depend on earlier answers.
+No embedding, changes of embedding or advance information about
+commands are supplied.
+\end{theorem}
+
+The words have $O(\log(n+2))$ bits. A single reset can take
+near-linear time on one edit. The query bound includes any work
+needed to restore the state. There is no limit on the number of
+queries between edits.
+
+\subsection{Previous bounds}
+Table~\ref{tab:history} compares the balanced bounds for arbitrary
+online updates. Each query bound applies individually. We specify the treatment of insertions and deletions because
+an amortized insertion bound can coexist with a worst-case deletion
+bound.
+
+\begin{table}[ht]
+\centering
+\caption{Online bounds up to logarithms. An asterisk denotes amortization.}\label{tab:history}\smallskip
+\small
+\begin{tabular}{@{}lccc l@{}}
+\toprule
+Method & Insert & Delete & Query & Answers\\
+\midrule
+Subramanian (1993) \cite{Sub,Thesis} & $n^{2/3}$* & $n^{2/3}$ & $n^{2/3}$ & Exact\\
+Karczmarz and W{\l}odarczyk (2026) \cite{KW} &
+$n^{73/110}$* & $n^{73/110}$* & $n^{73/110}$ & Monte Carlo\\
+\textbf{This work} & $n^{5/8}$* & $n^{5/8}$* & $n^{5/8}$ & Exact\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Subramanian gives $O(n\log n)$ construction time and linear space
+\cite[Theorem~3]{Thesis}. Diks and Sankowski \cite{DS} achieve
+$\widetilde O(\sqrt n)$ worst-case time for plane graphs. In that
+model an insertion specifies a face incident with both endpoints.
+Theorem~\ref{thm:main} concerns the general planar problem.
+
+For the online bound in \cite[Theorem~2 and Section~7.4]{KW},
+a phase starts with $\widetilde O(n)$ initialization. The final
+query expression, equation~(7) there, also bounds the amortized update
+time. Its five terms are
+\[
+ n/\sqrt r+r^{1-\delta/6}+r^{3/2-\delta/6}/\sqrt s+
+ r^{(1+8\delta)/2}+s .
+\]
+With $r=n^{37/55}$, $s=n^{73/110}$ and $\delta=9/74$, the
+numerators of their exponents over $220$ are
+$146,145,146,146,146$. Thus the comparison is with $73/110$,
+before rounding to $0.664$. The difference from $5/8$ is $17/440$.
+This comparison uses the graph operations and time bounds in that
+paper. It does not assume that its machine instruction set,
+space guarantee or analysis of constants is identical to ours.
+
+The decremental routine in \cite[Theorem~44]{KW} fixes an embedding
+of each auxiliary piece. For a fixed deletion sequence independent
+of the coins, the probability of any invalid emulator on a piece of
+size $m$ is at most $m^{-c}$ for a chosen constant $c>0$. The general
+algorithm handles new arcs separately. The authors use padding and
+a union bound over polynomially many instances and updates.
+For adaptive Boolean queries, fix the client's coins and follow the
+history of truthful answers. A first wrong answer must occur also
+on this fixed history. This reasoning assumes that the client sees
+only the answers. Our guarantee holds on every finite legal history.
+
+There is a faster offline result \cite[Theorem~1]{KW}, with deterministic
+total time $\widetilde O(n+q n^{24/49})$ for $q$ commands. Its two
+compressions use endpoint covers for a large chunk and then for each
+small chunk. The next small cover may be revealed at its own boundary,
+but each cover must include the endpoints needed during its validity.
+Our algorithm discovers the endpoints online.
+
+\subsection{Why the exponent is five eighths}
+Write $t=\Theta((n+2)^{1/8})$. A new drawing every $t^3$ edits costs
+$\widetilde O(t^5)$ per edit. To meet the same budget between redraws,
+we arrange that a query exposes only $\widetilde O(t^2)$ regions.
+An ordinary boundary contributes $O(t^3)$ positions per region,
+in addition to exceptional incidences whose \emph{total} is
+$\widetilde O(t^5)$. In each region we also allow $t$ recently
+mentioned vertices. The cost of repairing that part is quadratic in
+their number times the local boundary bound, again
+$\widetilde O(t^5)$. A query promotes its endpoints temporarily.
+
+Two ingredients make these counts useful. First, a summary for a
+boundary on two faces records a parity for paths, so we can build a
+new summary from old ones without traversing the region. Second, the
+recent vertices need only ordinary reachability. We use a geometric
+restriction on their rows of the reachability matrix to avoid a term
+equal to the number of recent vertices times the full exposed boundary
+in the query graph.
+
+Sections~2 and~3 specify the machine and the phase invariant. Sections~4--7 construct the drawing, hierarchy and summaries. Section~8 locates and repairs the affected regions. Sections~9 and~10 prove the resource bounds. Section~11 describes verification.
+
+\section{Exact model}
+
+Put $N=n+2$ and $\ell=1+\lfloor\log_2 N\rfloor$. Here are the quantifiers in Theorem~\ref{thm:main}.
+
+\begin{enumerate}
+\item There exist two finite instruction lists init and step and natural constants $C>0$ and $d\ge0$.
+\item For every $n$, there exist space and time bounds $s,T$. With $w=C\ell$ and $K=C\ell^d$ they satisfy
+\[
+5+n\le s\le 2^w,\qquad s\le KN,\qquad T^8\le K^8N^5.
+\]
+\item For every legal initial list $L$ of $m$ arcs, $5+2m\le s$. Initialization terminates, every such run leaves its memory in bounds, and its instruction count plus $5+2m$ is at most $KN$.
+\item Starting in that memory, for every legal finite command list with $u$ edits a trace exists. Every such trace has in-bounds memory after each command, gives the specified answer and costs at most $T$ on each query. The cost on the $u$ edits alone is at most $uT$ and total cost is at most $T$ times the list length.
+\end{enumerate}
+
+The code has no access to $s,T$ as data. The mathematical trace is a record for stating the theorem. At command time the machine can see only its memory with three input cells overwritten. Uniqueness of execution at each step implies that this list formulation is online. The operational invariant in Section~10 works for every single legal continuation.
+
+\subsection{Memory and time}
+
+The vertices have labels $0,\ldots,n-1$. Memory is a function on naturals. Valid words are unsigned integers below $2^w$ and cells outside $[0,s)$ are zero. The initial words are
+\[
+0,0,0,n,m,x_1,y_1,\ldots,x_m,y_m
+\]
+with zero tail, where $m$ is the initial arc count and $(x_i,y_i)$ is the $i$th arc. The caller replaces cells $0,1,2$ by an opcode (insert 1, delete 2, ask 3) and the two endpoint labels. The result in cell zero must be zero or one. It is one exactly when a directed walk connects the endpoints in the requested direction. Edits have no required return bit.
+
+Each instruction costs one, including halt. An instruction can write a constant, indirectly load or store, compute a binary operation, or branch on unsigned comparison. Binary operations are addition, subtraction, multiplication, division, remainder and bitwise AND, OR and XOR, with result reduced modulo $2^w$. Division and remainder use Lean's natural number conventions, including $x/0=0$ and $x\bmod 0=x$. All register addresses and effective addresses must be below $s$ in the rule for that instruction. The instruction pointer starts at zero on each call. Each command also pays four transfers. The fixed code has constant size independent of $n$. The bounds concern the data memory including registers. The zero initial state is part of the semantics. Its whole length could also be cleared once in near-linear time.
+
+In a successful execution, the instruction at the current program counter determines the next state and successor counter, or halts. Applying the induction to the remaining execution gives uniqueness of both time and memory. Constant and arithmetic results fit by reduction, and indirect reads and writes copy in-range words. Each store preserves zero outside $[0,s)$. No out-of-bounds access can occur midway through a successful run.
+
+\subsection{Planarity and the two statements}
+
+The first formulation excludes $K_5$ and $K_{3,3}$ as minors of the undirected support. A minor is given by pairwise disjoint, nonempty connected branch sets and at least one joining edge for each required adjacency. The second asks for a list of connected simple component maps with disjoint vertex labels covering exactly the nonloop adjacencies. Isolated vertices can be omitted. Each map has finite vertex, edge and face lists, a pair of darts per edge, a rotation at each vertex, compatible face incidences, connected primal and dual graphs, the two cut parity laws and Euler equality. If $\tau$ exchanges darts and $\rho$ is the rotation, face traversal uses $\rho\tau$.
+
+Section~4 proves the equivalence of these formulations. We quantify separately after each operation. Existential maps need not be consistent from one operation to the next. The only use of drawings here is combinatorial. There is no geometric coordinate oracle.
+
+\subsection{How we account for algorithms}
+
+We use an intermediate language whose compilation is verified in Section~10. A value is a word or an immutable pair. Lists are tagged pairs, with empty tag zero. The term language has identity, literal, pair projections, a binary word operation, composition, paired evaluation, comparison and a feedback loop. Each constructor and loop test consumes a step in the evaluation in addition to subevaluations. New atoms must fit the indicated bound and subtraction must have nonnegative difference. Evaluations are finite derivations, so merely proposing a loop establishes neither termination nor a cost bound.
+
+For an instance family $I$, the environment $\Gamma$ supplies a size $n_i$ and an actual encoded input $x_i$. The assertion $\Gamma\vdash f:a$ means
+\[
+\exists p,c\;\forall i\;\exists t,\quad
+\mathrm{Eval}_{(n_i+2)^c}(p,x_i,t,\mathrm{put}(f(i)))
+\quad\text{and}\quad
+t\le(\ell_i+1)^c(a(i)+1).
+\]
+Here $\mathrm{put}$ encodes the result as a value, and $\mathrm{Eval}_b$ records an evaluation with step count $t$ and atoms below $b$. There is one term $p$ for the whole family. Ghost objects, including graphs as predicates and proofs of planarity, never become inputs unless their encodings are actually computed. A quick computation is the case $a=0$, hence permits polylogarithmic work. Soft domination compares numerical bounds. It can enlarge a verified budget, but supplies no algorithm. We give the main size estimates below before these polylogarithmic factors. Uniform accounting of intermediate word widths, the exponent $c$ and repeated operations is essential, especially for recursions.
+
+\section{A phase and its obligations}
+
+Use a power of two $t$ with $N\le t^8\le 256N$, chosen precisely in Section~9. Let
+\[
+P=t^3,\qquad R=t^3,\qquad a=t^3,\qquad b=t.
+\]
+A phase lasts $P$ edits. $R$ is a spacing for dual layers, $a$ a threshold for the mass of exceptional edges and $b$ a threshold for the number of recently mentioned endpoints at a cluster. These are separate roles even where the numerical values coincide.
+
+Let $G_0$ have the arc list at the start of the phase. Keep a journal $J$ of subsequent edits in reverse order, of length $i<P$. For an ordered pair $e$ write $e\in D(J)$ when some edit in the journal addresses it. Let $E(J)$ contain the pairs whose most recent edit is insertion. The current graph has exactly
+\[
+S(J)\cup E(J), \qquad S(J)=G_0\setminus D(J).
+\]
+A most recent edit overwrites all earlier values at its address. This proves the identity by induction even for redundant writes and for both orientations of the same support edge. A query at the front of the journal changes neither set. Construct the dictionary of overridden addresses and the list of most recent insertions by scanning from newest to oldest. No pair with a later write is reintroduced. There are at most $|J|$ such insertions.
+
+The essential change from maintaining a dynamic planar embedding is that $S(J)$ only loses directions within a phase. Keep \emph{one} static drawing of the augmented support of $G_0$, even when both directions of some edges are switched off. New pairs need no geometric locations and need not admit simultaneous insertion into that drawing. At reset, reconstruct the live list and compute a new drawing from that list. Every reset starts from a guaranteed planar support, which is all that the static construction needs.
+
+Choose an injective home address $h(v)$ in the drawing for each original vertex. In Section~4 we implement it by a port and the center of its small gadget. Let $B(J)$ be the list of both home ports for every command in $J$, counting repeats. For a query temporarily prepend its command, so its endpoints join this list. At all these times $|B|\le 2P$. The archive must be able to extract a small directed graph $H$ such that
+\[
+h(x)\leadsto_H h(y) \quad\Longleftrightarrow\quad x\leadsto_{S(J)}y
+\]
+for all mentioned vertices $x,y$. It need not expose a vertex of $G_0$ that has never been mentioned.
+
+\paragraph{Substitution at query time.} Add $(h(x),h(y))$ for each $(x,y)\in E(J)$ and run directed search between the two requested home addresses. Split any true walk at each use of $E(J)$. The remaining segments of the walk have mentioned endpoints, so each can be replaced in $H$. Conversely split an answer walk at the added pairs, use injectivity to identify endpoints and expand every remaining segment. The argument permits zero-length pieces, revisits, changes of strong components and arbitrarily many alternations. The extracted graph can contain private vertices and need not be planar.
+
+At an ordinary edit, update the archive and store the new journal. At a query, run the same local operation for its two additional endpoint occurrences, answer, then restore the old state. The query never triggers a reset, even at $i=P-1$. At the $P$-th edit compute a duplicate-free list of the new relation by combining the phase list with the overrides. The last write rule gives precisely the required relation, including loops. Reset with an empty journal. The reconstruction, fresh embedding, initialization of the entire archive and retirement of old memory are included in the bill of that edit.
+
+\subsection{An insertion that requires a different drawing}
+Start with the directed rim $2\to3\to4\to5\to2$ and the eight
+spokes $0\to j\to1$ for $2\le j\le5$. Its support is the octahedron.
+Delete the four rim arcs. The remaining drawing of $K_{2,4}$ has
+four faces, each using two consecutive rim vertices in the old order.
+Thus $2,4$ share no face. The insertion $2\to4$ is nevertheless
+legal. One can draw the four length-two paths between the poles in
+the order $2,4,3,5$ and put the new edge in the first face.
+
+Our algorithm leaves the old drawing alone. In the surviving
+snapshot there is no walk from $2$ to $4$, since the only outgoing
+arc at $2$ ends at the sink $1$. The query graph acquires the single
+extra arc $h(2)\to h(4)$. The reverse query still fails until the
+opposite arc is inserted. Now $2$ and $4$ lie in one strong component.
+For $n=6$ the period is eight. After two further edits, say adding
+$1\to2$ and $4\to0$, the new snapshot includes the diagonal and
+the drawing algorithm finds a rotation for the new support. This
+example also illustrates why we count edits independently of queries.
+
+\section{Drawing the snapshot from its arc list}
+
+There are two constructions. The first proves that a valid drawing exists and that the two planarity promises agree. The second actually computes rotation tables in near-linear work. The machine uses only the second construction.
+
+\subsection{Finite planarity certificates}
+
+A rotation is a permutation of the darts with one orbit per incident vertex. With edges paired by $\tau$, the cycles of $\rho\tau$ are the faces. While forming a subgraph it is convenient to replace a transposition in $\tau$ by two fixed points, retaining the positions of the missing darts. A transposition composed with a permutation joins two different orbits or splits one orbit in two. To see this, trace the old cycles up to the exchanged successors. In particular, on a connected map with $v$ vertex cycles and $e$ paired edges, first pair a spanning tree. Each pairing joins two cycles, leaving one contour. Any remaining pairing increases the number of face cycles by at most one. Thus $v+f\le e+2$, with equality requiring every remaining pairing to split. The same argument works component by component. Compatibility of the rotation with the dual makes the given dual vertex label constant around each facial cycle. In a connected nonempty component every dual vertex occurs, so the number of cycles is at least the number of such labels. The upper bound $e+2-v$ and the stored Euler equality force one cycle per label. The argument applies also with marks. Around a vertex or face, changes of any binary labeling on the opposite incidences telescope to zero. This gives both cut parity laws.
+
+In particular each primal cut is an even edge set in the dual. Over the two-element field the latter space has dimension $e-f+1$. Choose all non-tree bits freely and solve for the bits on a dual spanning tree by removing leaves. The last parity equation follows by summing the others. The primal cut space has dimension $v-1$, since the kernel consists of the constant vertex labelings. Euler equality identifies the dimensions, hence the two spaces coincide. The same reasoning applies with the roles exchanged. An even edge set meets any cut evenly. This test also works after dual contractions, since a cycle in the quotient lifts to a closed walk by joining successive ends along contracted edges.
+
+\paragraph{From the excluded minors.} We give the induction for constructing component maps. Handle each connected component with edges separately and induct on its number of incident vertices. Two vertices are immediate. At a separating vertex draw the smaller sides and splice the rotations at that vertex. At a separating pair $a,b$ in a graph with no cut vertex, add $ab$ on each side if needed. Each side has an $a$-to-$b$ path with internal vertices on that side. The edge added to one side can therefore be modeled in the other side by extending a branch set along such a path. Thus neither patched side creates a forbidden minor. Glue the two drawings along the distinguished edges, matching the endpoint stars and reversing one drawing if needed, and erase the extra edge when it was absent. The orbit join and split counts give Euler equality in both operations.
+
+If there is no separator of size at most two, there is an edge $ab$ such that deletion of $a,b$ and any third vertex leaves the remainder connected whenever nonempty. Here is the descent. If $a,b,c$ separate, take a nonempty separated side $A$. There must be an edge $cd$ into $A$, since $a,b$ alone do not separate it. If $c,d,e$ also separate, take a component off the surviving members of $\{a,b\}$, which are together because $ab$ is an edge. This component has a neighbor of $d$, since $c,e$ alone do not separate. It avoids $a,b,c$, so lies inside $A$ and omits $d$. This gives a strictly smaller side. Descent terminates.
+
+Contract the chosen edge, suppress repetitions and draw the smaller graph by induction. Label each spoke of the contracted vertex by the endpoint or endpoints needing its neighbor. Delete the contracted vertex. Its neighbors occur, in spoke order, on the exposed face of the connected remainder. This remainder has no separating vertex, by the choice of the edge. In the case of several spokes, no vertex can appear at two distinct corners on the exposed face. Indeed, if it did, split its rotation at those two corners. Both pieces have incident edges. Since deleting the vertex leaves a connected graph, splitting it leaves a connected graph as well. The split increases the vertex count by one and splits the face into two, violating the Euler inequality. Thus consecutive runs of the exposed rim give disjoint connected sets with edges between consecutive sets. Include the first neighbor of a run and stop just before the next one.
+
+Three distinct spokes wanted by both endpoints give a $K_5$ model using $a,b$ and the three cyclic segments. Four distinct spokes wanted in alternating order $a,b,a,b$ give a $K_{3,3}$ model using the four segments and $a,b$. The adjacencies come from consecutive segments, the specified spokes and $ab$. Both are forbidden. Hence one can cut the cyclic order at two spokes so that the strict interiors of the two arcs belong exclusively to the respective sides. Indeed, starting at an exclusive spoke, the first and last opposite demands bracket no further demand from its side, by the four-spoke test. If the opposite demand is unique use that spoke and a neighboring cut. When every demand of one side is shared there are at most two of them and two separated shared spokes cannot have opposite demands strictly on both arcs. Split the star, join the two vertices by $ab$, restore any needed second incidence at either cut by a cofacial insertion and remove surplus incidences. One spoke permits the direct pendant or triangle construction. Enumerating face orbits and converting the resulting component drawings gives the required component maps.
+
+\paragraph{Conversely.} Here is a useful check that the sphere predicate enforces the intended obstruction even without relying on an external minor theorem. A proposed model of either connected pattern lies within one component. Label each branch by its pattern vertex and extend the labeling arbitrarily to unused vertices. Keep an edge set $A$ consisting of one witness per required unordered adjacency, and also keep all edges internal to any label. Collapse dual endpoints across erased edges. The cut parity laws persist by addition over collapsed dual vertices. On retained edges, every cut of the label set has primal support among $A$. An erased edge contributes zero to a collapsed dual incidence row because both dual endpoints were identified. Consequently every nonzero binary dual incidence row restricted to $A$ meets every label cut evenly. In the simple projected pattern such a row must have at least three entries. A single edge or two distinct edges leave odd degree somewhere. In the bipartite case the color-class cut additionally requires even size, so at least four are needed.
+
+Write $k$ for the number of labels and $m=|A|$. Choose a spanning forest of the projected selected graph. At most $k-1$ selected edges belong to it, and its paths lift through connected branch sets and the retained internal edges. The remaining at least $m+1-k$ edges form a forest in the collapsed dual. Otherwise a dual cycle would contain an edge whose ends are also joined in the primal using only retained internal and forest edges. This contradicts cut-cycle parity with a single common edge. A nonempty forest with $d$ edges has at least $d+1$ incident vertices. These give at least $m+2-k$ nonzero rows. Each selected edge contributes to at most two rows, so
+\[
+r(m+2-k)\le 2m
+\]
+with $r=3$ or $4$. This gives $21\le20$ or $20\le18$.
+
+\subsection{Computing the rotations}
+
+We use the left-right characterization by depth-first search \cite{LR}. We give details of the sign constraints and their implementation because the cost of drawing the graph is part of our bound. The input to the drawing algorithm is a symmetric list of ordered pairs and a list of vertices. Pairs can occur repeatedly. We use the simple loopless graph as the support. The result is two dictionaries giving component owners and cyclic successors of darts.
+
+\paragraph{Opening a tree.} In a connected rotation system, undo the pairings of all edges outside a spanning tree. There is one contour. Mark the two positions for each undone edge. Euler equality holds exactly when these pairs do not interlace around the contour. Indeed, add the pairings back one at a time. If a pair interlaces another, pair the first and then the second. The first splits the contour and the second joins two cycles, precluding equality. Conversely, splitting at a noninterlacing pair leaves every other pair within one new cycle, so induction gives equality. The criterion also handles corners at a repeated vertex.
+
+\paragraph{First traversal.} Compute a depth-first forest with discovery and closing times. Every distinct nontree adjacency is a return $e$ from a descendant to a strict ancestor. Give it height $d(e)$ equal to the discovery time of that ancestor. At a vertex $v$ there is one branch per child and one per return with tail $v$. A child branch carries the returns from its subtree that end strictly above $v$. A return branch carries just itself. These sets have implicit descriptions of constant size using the interval of tail positions and the upper test on head height.
+
+Think of the head of a return as placed just before or just after the child subtree through which it reaches its tail. Assign one Boolean per return for this choice, true meaning before. Consider distinct branches $A,C$ at the same vertex. For this paragraph their names denote their return sets. Define
+\[
+F(A,C)=\{e\in A:\exists f\in C,\ d(f)<d(e)\}.
+\]
+All returns of $F(A,C)$ must have a common sign, and those of $F(C,A)$ a common opposite sign when both sets are nonempty. For if $A$ precedes $C$ on the open contour, a return in $A$ whose head is lower in the ancestor chain than the head of a return in $C$ must be placed before its child. Placing it after makes the two return pairs alternate. Reversing the comparison or the branch order gives the other constraints. Opening a drawing from Section~4.1 supplies a noninterlacing contour. Hence these constraints are consistent.
+
+There is a useful tie convention. Among all arms of $v$, returns of globally minimum height can be assigned one common sign. To justify simultaneous assignments at all vertices, call a return forced if it belongs to any $F(A,C)$. Two tied minima at $v$ are either both unforced or both forced equal. In fact a forcing comparison cannot be at $v$ itself. If it is below $v$, the lower witness in the other arm is also below $v$ and returns above $v$, contradicting minimality. If it is above $v$, both minima lie in its same arm and are forced by the same witness. Giving every unforced return sign true preserves all comparisons. If a branch has a smaller sibling minimum than its own, all its returns are forced equal with respect to that sibling.
+
+\paragraph{Solving and ordering.} For a nonempty branch $A$ record the minimum $l_A$ and maximum $u_A$ of its heights, and a return attaining its maximum. To enforce all the equalities within $A$, equate that representative to each return exceeding the least height among the returns of the other siblings. The union of the nonempty $F(A,C)$ equals this set, and all contain the maximum. Impose opposite signs between representatives of siblings exactly when
+\[
+l_A<u_C\quad\text{and}\quad l_C<u_A.
+\]
+Join the tied global minima to one variable per owner. Empty families are dealt with by tests for a missing hit or sentinel bounds.
+
+Put branches whose maximum representative has sign true first. In that group use decreasing lexicographic order of $(u_A,l_A)$. In the false group use increasing lexicographic order of the same two numbers. For a common upper bound $K_0$ on all heights, encode these two cases by $(K_0-u_A)(K_0+1)+K_0-l_A$ and $(K_0+1+u_A)(K_0+1)+l_A$, respectively. Thus the secondary key has the \emph{same} direction as the primary key. For example, with heights $\{3,5\}$ and $\{5\}$ and all signs true, the singleton must come first. Otherwise a true return of height 3 precedes a true return of height 5 in a different branch. In particular whenever $A$ precedes $C$, for $e\in A,f\in C$,
+\[
+\begin{split}
+&s_e=\mathrm{true}\ \lor\ s_f=\mathrm{false},\\
+&s_e=s_f=\mathrm{true}\ \Longrightarrow\ d(e)\ge d(f),\\
+&s_e=s_f=\mathrm{false}\ \Longrightarrow\ d(e)\le d(f).
+\end{split}
+\]
+For strict inequality the higher numerical return belongs to the associated $F$ and shares the sign of its maximum. If both $F$ sets are nonempty the representative signs are opposite, in the required order. If only the earlier one is nonempty, $l_C<u_A$ and $u_C\le l_A$, so the earlier maximum must be true by the sort key. The other case is symmetric. At equal heights, if one return lies above its branch minimum in numerical order the opposite return is forced. Otherwise both are minima, and the tie convention applies or both entire branches are individually monochromatic. Branches without returning edges impose no comparison.
+
+Use a second depth-first traversal on the ordered branch forest with one extra leaf for each return. With final traversal counter $B_0$, give time $i$ and offset $j$ rank $i(B_0+2)+j$. A tree edge to a child uses offset $B_0+1$ at the child's entry and offset 0 at its exit. A return leaf supplies the analogous entry position at its tail. Place its head at the time of entry (true) or exit (false) of the child of that head leading to the tail. Use offset $B_0$ minus the entry time of the return leaf. Thus the head goes just before or just after the child's interval, and ties of time are broken by reverse leaf order. For two returns compare their branches where they diverge. A head below the divergence is confined to its child interval, and a head at the divergence is attached to that child's own entry or exit. If both go higher, the displayed three comparisons prevent interlacing. Equal heads on the same side use the reversed leaf order. Reading off the sorted local incidences now gives the required rotation by the tree contour criterion.
+
+\paragraph{Work.} Neither traversing the implicit return sets nor listing all sibling pairs is affordable. Use a representation of numerical comparisons by common tokens. Equality uses the value itself. For $x<y$ use a token for the most significant differing bit and common higher prefix, with the zero side assigned to the left and the one side to the right. The implementation supports different digit lengths. Each number has polylogarithmically many tokens. Conjunction takes Cartesian products of the short lists and disjunction uses distinct tags. Only a constant number of tests occurs in any predicate here. Store per-token extrema on one side and combine across the tokens of each record on the other side. This yields all branch extrema and sibling bounds without enumerating matching pairs.
+
+Represent the equality and inequality graph on two copies per variable with the latter constraints toggling the copy. For a rectangular group of pairs with one token, make directed paths through a private intermediate vertex for the forward direction and use a separate vertex for the reverse direction. This prevents any link within a side when the opposite side is empty. Projecting every two-step passage gives a real constraint and every constraint has both directed passages. A deterministic prioritized search on this graph chooses a consistent labeling. In a satisfiable system no variable connects to its twin, and exchanging every sign maps a component to its twin component. Using paired source priorities fixes complementary labels.
+
+Traversal stacks expand an adjacency bucket on first discovery and skip later copies. We use a decreasing work bound starting at $3|E|+2|L|$ for arc and starting lists $E,L$. Charged radix passes sort polynomially bounded keys for scheduling and contour successors. Each pass performs a bounded number of scans. The two traversals, comparison construction, solving, numerical ranking, sorting, grouping and rotation assembly together use $\widetilde O(|E|+|L|+1)$ work.
+
+\subsection{One connected subcubic map}
+
+Run the component algorithm on the symmetrized input. Add a dummy vertex $n$ and a hub $n+1$. Join the hub by an undirected edge to the chosen root of each component and to the dummy. This includes isolated original vertices. All these joins are bridges. They preserve planarity, since we can glue the separate drawings to the hub one at a time. Compute a fresh rotation on the augmented support, using the same static algorithm. Even for $n=0$ this gives one component with an edge. The directed interpretation disables both directions of the artificial joins.
+
+Replace every vertex of degree $d$ in the augmented support, including the hub and dummy, by a port for each incident dart. In the rotation order join the ports by a cycle for $d\ge 3$, one edge for $d=2$, and nothing for $d=1$. All these rim edges allow both directions. Each former graph edge joins its two ports as a radial edge. This is a connected subcubic sphere map. A new interior face is needed exactly for a cycle. Projecting a walk collapses the rim movements. Conversely, for each original directed step we can move along the rim to its departure port, take the radial edge and continue. A loop can be skipped. Thus any choice of one home port per original vertex gives the required walk equivalence.
+
+Use the word code $\langle x,y\rangle=(x+y)^2+y$, injective because the ranges for different sums are disjoint. A support dart $x\to y$ has address $\langle x,y\rangle$. Store one adjacency bucket per vertex. Use the head of that nonempty bucket as the neighbor defining the home port. Use further tagged codes for the two types of edges and their darts. A numerical row records a dart, its opposite and cyclic successor, the two port labels and a common edge label. We generate at most three rows per occurrence of an augmented dart. Remove repeats. In a simple connected component with $v\ge3$, every facial walk has length at least three, so $3f\le2e$ and Euler's formula gives $e\le3v-6$. Smaller components have at most one edge. Thus there are at most $7n$ initial ordered pairs, counting both directions and allowing $n$ loops. The augmented symmetric list has length at most $16(n+1)$, so the resulting table $S$ has
+\[
+M=|S|\le48(n+1).
+\]
+The implementation computes these tables from scratch on each cold start.
+
+For distinct boundary points, further subdivide each port edge into a middle link between two tips and one arm from each tip to its own center (the corresponding port). Arms are bidirectional. The directed bit is applied only on the middle link. A cluster will own the centers of its ports and their tips. It includes a link when both ends are owned. Thus a crossing edge exposes its own tip, distinct even from other tips of the same port. This refinement is for reachability and contour extraction. We choose the separating tree on the subcubic graph before this last subdivision.
+
+\section{A fixed hierarchy for the whole phase}
+
+\subsection{Confining the expensive edges}
+
+We need a common exceptional set, since multiplying the entire worst boundary size by the number of subproblems would lose the improvement.
+
+\begin{lemma}[Cut] In the connected subcubic map with $M$ dart rows we can compute a primal spanning tree $T$ and a set $F$ of edge labels such that $R|F|\le M$. Any cut crossed by $k$ edges of $T$ has at most $k(1+2R)$ crossing edges outside $F$.\end{lemma}
+
+\begin{proof} Use breadth-first distances in the dual, keeping even loops and parallel edges distinct. Choose a residue modulo $R$ containing the fewest dual vertices, counted by distance. Its count is at most the number of faces divided by $R$. Consider any selected positive distance $h$ and a component $U$ of the dual induced at distances at least $h$. The vertices of $U$ at distance exactly $h$ are connected by edges at that level. To prove this, the dual complement of $U$ is connected since a descending path to the root from any outside vertex avoids $U$. The cut separating $U$ is therefore a bond. Its primal edges form a cycle. Indeed they have even incidence by the rotation parity identity. A simple cycle extracted from these edges is itself a dual cut by sphere duality, so minimality leaves just that cycle. At each primal vertex of the cycle, the two consecutive cut edges have their inside faces equal or separated by one other edge, because the degree is at most three. Those inside faces are at level $h$, since their neighbors across the cut are lower and adjacent levels differ by at most one. Every vertex of $U$ at level $h$ is incident with this cut by a descending edge. The walk around the cycle thus proves connectivity. Distance zero needs only the root.
+
+Take a spanning forest $F$ of all horizontal dual edges at the selected levels, contracting its trees. The forest uses at most as many edges as there are selected vertices, hence $R|F|\le f\le M$ since every face has a dart. Each contracted vertex has a well-defined level. Each nonroot contracted vertex chooses one edge to the preceding level. The edges so selected form a tree in the quotient by strict descent to the unique root. They and $F$ give a dual spanning tree. Its complementary labels form $T$ by cut-cycle duality and the Euler count. In finite terms, a cut of the primal missed by the complement would be a nonzero even subgraph of the dual tree, impossible by leaf deletion. The complement has exactly the primal vertex count minus one edges.
+
+For any dual adjacency, take the largest selected level at or below the lower distance, also permitting level zero. Both endpoints lie at most $R$ levels above this threshold. Their descending tree paths to it lie in the same upper component. By the horizontal connectivity just proved, the two threshold vertices agree in the quotient. The original dual tree path therefore uses at most $2R$ edges outside $F$. For a primal tree edge $e$, its fundamental cut is even in the dual and contains only $e$ besides dual tree edges. The dual tree path between the ends of $e$ together with $e$ has the same property. Their symmetric difference is even within a tree and hence empty. This works also when the dual of $e$ is a loop. The fundamental cut has at most $1+2R$ edges outside $F$. For an arbitrary crossing edge the tree path between its endpoints must cross the given cut. Charge the edge to the fundamental cut of one such tree edge. This proves the claim. \end{proof}
+
+Within the phase we change only direction bits. The algorithm enumerates face orbits using the recorded permutation, builds the labeled dual, computes distances by a two-list breadth-first queue, counts residue classes, finds the horizontal forest by depth-first search, and selects an edge of decreasing distance from each nonroot representative. The residue search scores only the first $\min(R,f+1)$ classes, where $f$ is the dual vertex count. If $R>f$, this already guarantees an empty class by counting. Two lookup tables suffice for membership in $T$ and $F$, combined into a single dictionary of bit pairs during setup. Their total is $\widetilde O(N)$.
+
+\subsection{Making the clusters}
+
+Begin with single vertices of $T$. At every level form the quotient tree of the current connected classes. Greedily take a maximal matching among edges whose endpoint degrees sum to at most four. Merge each matched pair and carry unmatched classes to the next level. A merge loses two incidences. Thus each nonsingleton has at most two tree exits, every class has at most three, and a class has at most two children.
+
+For a quantitative contraction bound let the matching have size $j$ and let $C$ be its at most $2j$ covered vertices. Every eligible edge meets $C$. Leaf edges are eligible, hence all leaves lie in the closed neighborhood of $C$, of size at most $4|C|$. There are at most as many degree-three vertices as leaves by the degree sum for a forest. Every ineligible edge has a degree-three end. Counting incidences of $C$ and of all degree-three vertices therefore bounds the number of live tree edges by $3(|C|+4|C|)\le30j$. Consequently thirty rounds at least halve the count, since $(29/30)^{30}<1/2$. Write $|\mathrm{digits}(x)|=\lfloor\log_2(x+1)\rfloor$ for the length of the trie key of Section~10. For
+\[
+H=30\bigl(|\mathrm{digits}(48N)|+1\bigr)
+\]
+there is one class at the top. The actual scan builds quotient degrees, tests two endpoints for prior matches and updates both matched names. This builds every level in near-linear total work, with bounded names.
+
+\subsection{Interfaces, orders and budgets}
+
+A class $Q$ induces a connected undirected region in the subdivided graph. Ignore switch settings for geometry. Expose the tip of each edge leaving $Q$ on the inside. The part of the tree outside $Q$ reached through a particular tree exit is connected without entering $Q$. Thus all crossing edges to that part attach to the same face of the induced region. This follows also by collapsing dual incidences across removed edges along the exterior tree path. Every outside endpoint belongs to such a part. A nonsingleton therefore needs at most two occupied faces. A singleton with its arms is a star, so one face suffices even with three exits. We henceforth use two ordered boundary lists, either or both possibly empty. Occupied faces alone matter.
+
+Let $\mu(Q)$ count rows at ports of $Q$ whose edge is in $F$, including internal incidences. Let $\partial Q$ be its list of outgoing dart rows. Write
+\[
+D=2\cdot3(1+2R),\qquad A=\lfloor 2M/R\rfloor .
+\]
+By the cut lemma and at most two dart rows per edge,
+\[
+|\partial Q|\le \mu(Q)+D,\qquad
+\sum_{Q\text{ at one level}}\mu(Q)\le A.
+\]
+The second bound uses disjointness and the \emph{same} $F$ throughout. A child's mass is at most its parent's. This is the reason to count internal as well as crossing incidences. A level has at most $M$ class identifiers. A dart row contributes to at most two local records after subdivision, so the summed volume is at most $2M$. The degree bound gives at most six records in a singleton. These estimates will allow a full static geometry pass, even over clusters too large for a later local repair.
+
+\section{Signed boundary summaries}
+
+We need to recompress after changing an arc deep inside a cluster. A reachability summary of its children may be nonplanar. We use geometry only for relations known to be realized by the physical region. In particular we never infer that a path through a private vertex follows curves in the drawing.
+
+\subsection{Computing compatible signs}
+
+For a fixed cluster, retain its internal edges in the permutation of Section~4.1 and leave unpaired marks where a link is missing. Traverse a face by jumping to the opposite dart on a retained edge and then advancing in the rotation, or just advancing at a mark. Enumerate the orbit of the first mark and filter the marks from its tour in order. For the second orbit start at the first mark not seen on the first. Use an empty list if the relevant start is absent. Section 5.3 guarantees completeness. They include the chosen starting points, an important detail when storing signs.
+
+Give an undirected edge $e$ a bit $z_e$, also called its voltage. Both directions use this bit when enabled. The lifted graph replaces a vertex $x$ by $(x,0),(x,1)$ and each directed arc $e=xy$ by
+\[
+(x,i)\longrightarrow(y,i\oplus z_e),\quad i=0,1 .
+\]
+All sums of bits are modulo two. For at most one occupied face set all bits to zero. With two occupied faces, use a dual walk between them. Set $z_e$ to the parity of traversals of its dual edge. Thus the sum along each occupied face is one and that along every other face is zero. A bridge contributes twice to a common face. The walk is found by search on dart identifiers with arcs to the face successor and to the mate when retained. The first kind moves around a face, the second crosses to the neighboring face. This graph gives a route because the region is connected, the vertex rotations are cyclic and mate steps are available in both directions. Maintaining a search predecessor and toggling one bit at each crossing of the recovered path takes soft-linear time in the local input size.
+
+A switch $c$ replaces $z_{xy}$ by $z_{xy}\oplus c_x\oplus c_y$. This just interchanges the lifts at the selected vertices. Normalize by summing bits along each gap between consecutive terminals of a face and switching by the prefix sums. The gaps then have even parity except for the closing gap on each occupied face in the two-face case. The two terminal lists are disjoint, so the prescriptions agree. The lifted boundary is two copies of the chosen list in succession.
+
+We use the following finite form of sphere duality. An edge assignment even on every face is a vertex switch. For a connected map, integrate along the primal spanning tree to define vertex bits, subtract that switch, and observe that the remaining support lies in the complementary dual tree with even degree at every dual vertex. It is empty by deleting leaves. Erasing edges preserves the needed conclusion by collapsing their dual incidences. This proves equality up to switches of two assignments having identical face sums.
+
+Let $P$ be a parent and $Q$ a child. A face of $Q$ with no mark keeps its whole orbit in $P$ and has even parent sum. This includes a vacuous face with no edges. By the even total of all face sums, the restricted parent bits on $Q$ have either no odd face or exactly the two occupied odd faces of $Q$. In the latter case they have the same face sums as $z^Q$. Consequently, for some $\epsilon\in\{0,1\}$,
+\[
+z^P_{xy}\oplus (\epsilon z^Q_{xy})=c_x\oplus c_y
+\quad\text{on every internal edge of }Q.
+\]
+This statement uses only underlying edges. It holds simultaneously for every setting of their directions. The algorithm builds the actual equations for both choices, solves and tests the zero case and otherwise uses the one case. The Boolean and switch dictionary are stored with the parent. At repair time $\epsilon=0$ means use the ordinary child summary with zero signs before switching. For $\epsilon=1$ keep the child's signs before switching. Use the two-copy search of Section~4.2 on these equations. Checking the proposed bits on every edge distinguishes solvability of the zero case. Both systems have linear size in the child.
+
+\subsection{The invariant and its geometric consequences}
+
+Let $G$ be the physical lifted graph of a cluster, $U$ its boundary tips and $J$ any signed representation. Write $\bar G$ for the projection forgetting sheets. Call a lift $p$ \emph{unambiguous} if for each physical vertex $v$ at most one of $(v,0),(v,1)$ is reachable from $p$ in $G$. A \emph{certificate} requires symmetry of both lifts under flipping all sheets, exact projected reachability on $U\times U$ and exact lifted terminal reachability from every unambiguous lifted terminal source. An ambiguous source still has the full projected guarantee. The output of a merge also has a direct ordinary link for every reachable ordered pair of terminals, represented implicitly. There are no other ordinary links. We call this the direct link guarantee.
+
+The following three geometry facts justify recompressing such a certificate.
+
+\paragraph{Nonalternation.} On a facial walk, two disjoint connected sets cannot each contain the two ends of a pair that alternates with the other pair. In finite incidence language, start with the cut of one set and choose a minimum separating cut supported within it, separating one representative from each set. Both sets retain constant colors. Four alternations on a face would give degree at least four there in the even dual support. Decompose that support into cycles to extract a nonempty proper even sub-support, counting both incidences of a loop. It too is a cut by the preceding switch argument. Either it or its difference from the minimum cut still separates the representatives, a contradiction. The argument applies to specified positions on a tour even with repeated vertices.
+
+\paragraph{Nonalternation in the lift.} With two occupied faces the two-sheet construction still satisfies the facial cut law. Each of the two odd tours makes one doubled tour and every other tour has two copies. Each lifted edge occurs twice in these face words. For any assignment even on these words, xor its two values on each base edge. This gives a base assignment even on every base tour. Take its potential and use it to switch on just one sheet. The new assignment agrees on the two lifts of each base edge. Its common value is even on every ordinary base face. Its parities on the two exceptional base faces must agree. If both are odd, add $z$ to clear them, which in the lift is the switch by sheet number. The remaining values are a base potential. Undoing switches proves the lifted cut law. With one occupied face there are just two separate copies. We may also put a source in one lifted face with outgoing edges to its terminal occurrences. For a putative alternation caused by this source only two of its spokes are needed. They fit in that face and leave the other facial order intact.
+
+\paragraph{Ambiguity implies saturation across faces.} Suppose the region has two occupied faces $A,B$. Let $D$ be the projected set reachable from a source having paths to two lifts of the same vertex. If a walk from $A$ to $B$ avoids $D$, one can walk in the dual between these faces using only edges incident to vertices of that walk, by moving around each vertex from entry to exit. The resulting parity assignment is zero on all edges within $D$. It has the same face sums as $z$, so $z$ is a switch on $D$. Along any path inside $D$ the sign then telescopes to the two endpoint switches. The two contrary lifts are impossible. Hence every such cross walk meets $D$, and every target on $B$ reachable from anywhere on $A$ is reachable from the ambiguous source. The proof works with cycles and uses no directed separator cycle.
+
+No test for ambiguity is needed during execution.
+
+\subsection{Recompressing from an arbitrary certificate}
+
+\begin{lemma}[Compression] Given the two indexed contours with $k$ terminals and a signed arc list of length $m$ giving a certificate, compute a certificate with the direct link guarantee in $\widetilde O(1+m+k)$ work with $\widetilde O(1+k)$ output incidences. Word names of the output have a polynomial bound set by the contour data alone.\end{lemma}
+
+\begin{proof} A sparse relation consists of two incidence lists $L,R$. Its link predicate is
+\[
+x\to y\quad\Longleftrightarrow\quad
+\exists j,\ (x,j)\in L,\ (y,j)\in R .
+\]
+It can be expanded by a distinct intermediate vertex per label $j$. The signed version has one pair of lists per bit, and the corresponding link carries that bit. This representation is for directed links, with a separate semantics for their transitive closure. In a search on the expanded graph, a path through an intermediate vertex exactly implements the corresponding link. Numerical range tests are compiled by the comparison covers of Section~4.2. For example, a source with an interval in a given block links to a target in that block when both block identifiers agree and the two comparisons against the target position hold. This uses only a polylogarithmic number of incidences per source interval and per target position.
+
+For a list of targets, minima of reachable indices are available for all sources at once. Search the reversed graph, processing the marked sources in increasing index order. A depth-first stack gives all successors the same priority as the entry being expanded, and skips vertices already processed. Each first visit has a witnessing path. After processing a prefix of the priorities, every vertex reachable in reverse from the prefix has been visited, by induction along paths. This proves minimality. Reverse the priorities for maxima. Each arc is scanned at most once during an individual pass. The charged search and its dictionaries are used on the ordinary projection and on the actual two-sheet graph. There is no acyclicity assumption.
+
+\subsubsection{One contour}
+
+Let $D_x$ be the subsequence of a fixed contour reachable from a source $x$ in the physical graph. For two such rows $A=D_x$ and $B=D_y$, all of $B\setminus A$ lies in one cyclic gap of $A$ when $A$ is nonempty. Otherwise there are alternating points of $A$ and $B\setminus A$. Two paths from $x$ to the first pair lie in its reachable set. Both paths from $y$ to the other pair must avoid that set since their destinations are outside it. This contradicts nonalternation. In particular $B\cap A$ is a cyclic interval of the subsequence $A$, by applying the rule with the roles exchanged. These statements are hereditary on subsequences. They transfer to rows of the signed input's projection at the real terminals by exactness. We require nothing of the rows at its private vertices.
+
+At a task with $m'\ge4$ remaining terminals, set $q=\lfloor m'/4\rfloor$ and divide the list into consecutive sectors starting at $0,q,2q,3q$. Four priority passes give the first hit in each sector for every row.
+
+\begin{enumerate}
+\item If some row meets opposite sectors, choose it as pivot and cut at one hit in each. The two parts between cuts have size at most $m'-q$. Delete every position hit by the pivot from all rows. Each residual row now lies on just one side by the gap rule.
+\item Otherwise a row meets at most two sectors, adjacent if two. For the first two sectors choose a row meeting both with an earliest possible hit $a$ in the first sector. If none exists take no such pivot and set $a=q$. Do the same for the third and fourth sectors to get $b$, with default $3q$. Delete every position hit by either chosen pivot and cut at $a,b$. Both half-open parts had sizes between $q$ and $m'-q$. A row crossing from a remaining position before $a$ in sector one to sector two would contradict the choice of $a$, and likewise for sectors three and four. A remaining pair in sectors two and three straddling $b$ alternates with the pivot's hits at $b$ and in sector four. A pair in sectors four and one straddling $a$ gives the symmetric contradiction. A pair straddling a moved cut inside a single sector alternates with that pivot's two hits. These are all possibilities.
+\end{enumerate}
+
+For a pivot terminal $p$ output its whole reachable block $A=D_p$ within the task, found by search. A row reaching $p$ reaches all of $A$. Otherwise its intersection with $A$ is a cyclic interval avoiding $p$, so is a linear interval in the order cut at $p$. Obtain the extrema in that order and split at a wrap if necessary. The two pivots may cover some targets twice. In tasks of fewer than four terminals direct row searches suffice.
+
+Covered sources have no remaining targets by transitivity. Every uncovered source lies in its own row by reflexivity, so after removal no reachability can run between the two remaining sides. For a side $W$, retain just vertices reachable from $W$ and able to reach $W$. Restriction to that induced subgraph preserves all required walks. The two induced vertex sets are disjoint, since a shared vertex would give a forbidden cross walk. This is what makes recursion efficient even for a nonplanar input certificate. Process the two sides separately.
+
+The task graph and position totals on each level are bounded by those of the original call. Since $q\ge m'/7$ for $m'\ge4$, the number of levels is logarithmic. The charged algorithm forms the lists of subproblems by level, including a bound on empty subproblems. At most two blocks of at most the current list length are written per task. A row produces at most two linear spans per block. Thus each level writes only $O(k)$ records before expanding the comparison tokens. One must bound output in terms of the terminals separately, since using the input length again at every merge would compound the overhead.
+
+\subsubsection{From one contour to the other}
+
+For sources on $A$ and targets on $B$, restrict $B$ to the active subsequence $Y$ reached from all sources on $A$ collectively. Find $Y$ by projected search. In the lift, a new source inside the lifted face of $A$ with arcs to both copies of each source reaches the whole doubled list $Y,Y$. Apply the gap argument to that full row and a particular lifted source row. The latter is a cyclic interval in the doubled list. For an unambiguous source it never contains two copies of the same position. Its length is therefore at most $|Y|$, so each of its intersections with the two linear halves is an interval.
+
+Compute the two extrema per half by prioritized searches in the lifted certificate, and output both projected spans on $Y$. Empty hits contribute nothing. At unambiguous sources this is exact by the preceding paragraph. At ambiguous sources Section~6.2 gives every active target. The projected guarantee and sheet symmetry ensure that at least one copy of each is reached, and filling spans cannot add an inactive target. This proves exactness in all cases, including empty lists. Together with the two diagonal results they yield the exact sparse projected relation.
+
+\subsubsection{Restoring signs}
+
+For each source $x$ start on sheet zero. On a given destination list compute the spans $P,Q$ of hits on sheets zero and one by four extrema passes on the full list. Restrict attention to unambiguous $x$. The hits of the two colors partition its ordinary row. By symmetry the sheet-one hits are exactly the targets reached on sheet zero by the twin source. The two reachable sets in the lift are disjoint, so their hits cannot alternate on the sheet-zero list. In particular, if the first hit of color one lies in $P$, the span $Q$ contains no hit of color zero. Otherwise $P$ contains no hit of color one. This follows by taking the two ends of a span and any offending hit between them together with an outside hit of the opposite color. Empty colors use empty spans.
+
+On \emph{positive ordinary links only}, give sign one precisely on $Q$ in the first case and precisely outside $P$ in the second. The output has the right sign on every link from an unambiguous source. For a path starting at one, every reachable lifted terminal is itself unambiguous, by prefixing a witness to any contrary pair of paths. Hence consecutive links retain their correct signs. At an ambiguous source either sign on a positive link suffices. The ordinary projection is exact in both cases.
+
+The sign test uses only the source's four ranges, the target's list and rank and the common intermediate label. Apply the sparse comparison construction to the two incidence lists to produce the two sign channels. The bound on output words permits arbitrary private names in the incoming graph. It uses the fact that newly stored names come from positions, block indices, flags and terminal data. These facts prove the compression lemma.\end{proof}
+
+\subsection{Constructing the signed input at each merge}
+
+A merge uses a fixed record and current child summaries. The record consists of a contour index, a list of potential directed arcs with their direction-test keys and parent signs, and a list of child identifiers with the switch data of Section~6.1. At level zero the potential arcs are the two directions of each arm of the star. At higher levels they are the middle links internal to the parent but crossing between distinct children. No link inside a child is repeated. To construct this list, test the two endpoints' class labels at consecutive levels.
+
+Build a parent input as follows.
+
+\begin{enumerate}
+\item Filter the record's potential arcs by the current switch mask. The resulting arcs have physical endpoints and correct parent signs.
+\item For a child, use its saved $(\epsilon,c)$. A link of sign $d$ from $x$ to $y$ must now have sign $\epsilon d\oplus c_x\oplus c_y$. We implement the test by separate passes over the two incidence lists. For each proposed new sign $b'$, append $c_x\oplus\epsilon d$ to the old common label on the source side and $c_y\oplus b'$ on the target side. Use disjoint labels for the old channels. Equality of the new labels tests exactly the desired sign. The new incidence count is twice the old count.
+\item Give each intermediate vertex a private odd name encoding child number, sign channel and common label. Use even names for all physical centers and tips. Represent a link by its incoming and outgoing incidences, assigning the channel bit to the first arm and zero to the second. In the actual representation even a dangling incidence from a one-sided label is possible. The encoding maps odd endpoint codes to zero and leaves even ones unchanged. A two-arm passage is possible only for a matched label, whose endpoints are both real terminals by the direct link guarantee. Thus dangling arms cannot create a spurious terminal path.
+\item Combine these arcs with the filtered physical arcs and apply the compression lemma on the parent contours.
+\end{enumerate}
+
+To prove the input valid, split a physical walk at child boundaries and explicit links. At an entrance reached from an unambiguous parent source, the child \emph{with the restricted parent signs} is unambiguous. Otherwise the prefix followed by two conflicting paths witnesses ambiguity in the parent. When $\epsilon=1$ the child signs differ from these restricted signs by a vertex switch, so the child's lifted guarantee applies. When $\epsilon=0$ the restricted signs telescope, so ordinary reachability determines the parity after switching even if the child's own original assignment was ambiguous. The child certificate can therefore replace that segment with the right parity. In the converse direction first realize the lifted prefix physically. This establishes the same unambiguity at the next entrance and permits expansion. This induction covers any number of reentries. Without the unambiguity premise the projected argument still works. Private odd names enforce the expansion through a single child link at a time. A leaf has no child obligations.
+
+The signed recurrence calls this merge on the materialized input at every node. We charge construction and recompression in the sum of the lengths of the child incidence lists, potential explicit arcs and parent boundary, up to logarithms. Geometry is accessed by the saved index. A repair never scans all the interior positions of a large cluster.
+
+\section{Incorporating recently mentioned vertices}
+
+The new obstacle is a promoted vertex in the interior of a region. It need not satisfy any facial order as a target. We make no change to the signed certificate for the boundary. Instead a second structure represents all ordinary terminal pairs involving one or two promoted centers.
+
+Let $Q$ have boundary $U$, and let $X$ be the \emph{distinct} centers in $Q$ of the home ports in $B$. Write $p=|X|$ and $k=|U|$. Combine the projections of the child signed summaries, their ordinary supplements and the enabled explicit arcs. This forms an auxiliary ordinary graph $E$ with private intermediates. In a leaf use the physical star. In a nonleaf every parent boundary tip is a child boundary tip, every promoted center occurs in its child and each explicit interchild link uses child tips at its ends. The same walk-splitting argument proves that $E$ has the correct physical paths on $U\cup X$.
+
+\begin{lemma}[Promotion] From $E$ of length $m$ one can store all ordinary reachabilities from $X$ to $U$, from $U$ to $X$ and on $X\times X$ in $\widetilde O(1+k+p^2+p)$ incidences. The construction costs
+\[
+\widetilde O\big((p^2+p+1)(m+k+p+1)\big).
+\]\end{lemma}
+
+\begin{proof} Test the $p^2$ ordered pairs of $X$ by search in $E$. For one boundary list, run an ordered search with all centers as sources, carrying the originating center to each visited vertex. Assign each visited target to its winning center. The targets of each center $y$ now form a subsequence $L_y$ of positions reached by $y$. These groups are disjoint. An unassigned target is unreachable from every center.
+
+For each ordered pair $x,y\in X$, consider the Boolean row from $x$ on $L_y$. A pattern $1010$ or $0101$ is impossible in increasing position order. The two hits are in the row of $x$ and the two misses are reached by $y$ outside the row of $x$, contrary to the gap rule of Section~6.3. This uses physical paths only through their agreement with $E$ at the endpoints. Relative to the first bit of a nonempty group, all positions with the opposite bit thus form a single linear interval. Store that bit and the first and last differing positions, using the empty interval $[1,0]$ if there is no such position. An empty group has no target incidence.
+
+Emit one source record per ordered center pair and one target record per assigned target with its group and rank. Test equal group and the appropriate interval or its complement by sparse comparison incidences. This gives exactly the desired links from $X$ to this boundary. Repeat on both lists and reverse all directions to obtain the links to $X$. The reverse physical graph has the same facial nonalternation property. Store the $X\times X$ results directly by incidence labels for the destination.
+
+The number of records has the stated bound. The implementation can afford a search and a full linear scan per ordered center pair. It computes a reachability table for the row and then looks up its entries while scanning positions. It does not perform a graph search per position per pair. If $X$ is empty the supplement is empty. As in the signed construction, output fields depend only on the terminal data. \end{proof}
+
+The stored entry is the pair of signed and ordinary structures. The signed part is independent of $X$. Induction on the hierarchy proves that the combined link relation equals the physical path relation restricted to $U\cup X$. It includes reflexive pairs. The signed proof never has to justify any sheet choice for paths through a promoted-center supplement.
+
+\section{Maintaining and using the archive}
+
+\subsection{The invariant}
+
+Index a cluster by level and identifier, retaining separate entries even for a carry step. Let $c(Q)$ count the occurrences of ports of $Q$ in $B$, including repetitions. A class at level $j$ is \emph{light} if
+\[
+\mu(Q)\le a \quad\hbox{and}\quad (j=0\ \hbox{or}\ c(Q)\le b).
+\]
+Call all other classes heavy. Every star is light, since $a\ge6$. In a star there is at most one distinct promoted center regardless of the count. Thus $p\le b$ in every light class. The children of a light class are light by monotonicity of the two counts under restriction. Once a class becomes heavy, it stays heavy while extending the journal. This last statement uses counts of \emph{mentions}, even after a deletion cancels an insertion.
+
+Here is the cost of constructing the record used in Section~6.4. For a given level, group the $M$ dart rows according to the class of the source port. For one bucket, membership of the opposite port determines whether to include its middle connection or place a boundary mark. The subdivision produces only a constant number of records per row. Compute the current orbit data, voltage dictionary and boundary index once for this bucket. Applying the preceding level's class map to the same rows identifies the child pieces. Each child uses the parent dictionary by reference to generate the two systems of switch equations. The per-bucket time is soft-linear in the number of rows plus one. The test for activity of a potential arc is postponed, but the direction key and voltage of that arc are stored now. The buckets partition the rows, so we spend $\widetilde O(M+1)$ at one level. Thus we spend $\widetilde O(M+1)$ for all levels together, including the class maps and lookup tables. This absorbs even repeated construction of a level by a logarithmic number of contraction rounds.
+
+The fixed part of a snapshot contains the adjacency dictionary and two key sets of Section~8.2, the level tables and a bank of initial signed summaries. A level table stores the port-to-class map, geometry plans, the boundary rows and mass of each class, the class identifiers and the list of identifiers with mass above $a$. To build the bank, evaluate the signed recurrence from leaves up for \emph{all} classes using the initial mask. At one level the total boundary length, number of explicit potential directions and number of classes are $O(M)$. A child contributes to just one parent. The output bound in Section~6 depends on the parent's own terminals, so applying it to every class does not compound a logarithmic factor at each level. The level work is $\widetilde O(1+M)$. With the drawing and geometry costs already proved this gives $\widetilde O(N)$ for a cold start.
+
+A persistent dictionary of replacements, initially empty, is keyed by the pair of level and identifier. A miss reads the bank and an empty ordinary supplement. Our invariant is that every light class reads as \emph{exactly} the pair obtained by the full recurrence under the current mask and $B$. This equality includes the choices made by ordered search. At initialization the claim follows because all supplements are empty. Old replacements may remain at heavy classes. We bound the words of these records by allowing earlier sublists of the mentioned ports and arbitrary earlier masks. The bound on the amount of allocated storage, including abandoned paths in the dictionary, follows separately from the execution argument in Section~10.
+
+\subsection{Discovering changes and repairing entries}
+
+For a pair $e=(x,y)$ let $\kappa(e)$ be the middle-link switch key for its outward radial dart, computed by three fixed pair encodings starting with $\langle x,y\rangle$. Keep sets of these keys for the symmetric augmented list and for the raw arc list. Form the set of keys of edited pairs by a scan of the journal, excluding any query. For a switch key $w$ the enabling rule is
+\[
+w\notin K_{\rm aug}
+\quad\lor\quad
+(w\in K_{\rm raw}\ \land\ w\notin K_{\rm edited}).
+\]
+Thus rim links and arms are on, artificial joins are off and a radial direction is on precisely for a surviving initial direction. The raw set may contain loop keys. They enable no radial dart.
+
+For every command, look up the two home ports and append the address of its ordered pair if $\kappa(e)\in K_{\rm aug}$. This gives a list $I$ of at most three ports. The third may be redundant, for example on a query. All added mentions belong to $I$ and any changed enabled direction has its source port in $I$. Indeed only the key of this command could move into the edited set, and the radial switch at that key has the stated source by injectivity. A pair absent from the initial support needs no search through the drawing.
+
+At each level look up the containing class of every member of $I$. For a class missed by these lookups, the subsequence of mentions in that class stays identical, as do all local direction tests. Its children are missed as well. Induction on levels yields equality of the entire old and new entry at this class. Such a class that is light now was light previously. Hence its old entry suffices.
+
+For the classes found by the lookups, compute the new light test and process just those that pass. Do this from level zero upward. Whenever a repair needs child entries, all the children are light under the new parameters and already current. Fetch their first projections for the shifted signed assembly of Section~6.4, recompress that assembly, and use the child pairs in the ordinary construction of Section~7. The saved plan supplies the explicit directions and the geometry of each call. Install the resulting pair. Repeated candidates give identical writes. This proves the invariant after the update.
+
+Write $u=b^2+b$. The lengths of the boundary and each child boundary are at most $a+D$. A parent has at most two children, and interchild links are charged to their boundaries. Thus the ordinary input length in Section~7 is $\widetilde O(a+D+u+1)$. To form its promoted list we can scan $B$ for each affected class and discard repeated home ports. Testing, lookup, signed and ordinary recomputation and dictionary writes cost in total
+\[
+\widetilde O\bigl((u+1)(a+D+u+1)+|B|\bigr).
+\]
+There are at most three visits per level and $H+1$ levels. The bound uses the actual search and scan costs, including the cost of generating the changed keys. It also applies to the temporary journal extension for a query.
+
+\subsection{Finding the query frontier}
+
+Use the highest light class on each path towards the root, selecting it only once. This partitions the ports. The candidates are the top class and the children of heavy classes, filtered by the light test. There is no need to inspect the descendants of a selected class. To find the heavy classes at positive level $j$, combine the saved list with mass above $a$ and the crowded identifiers at that level. For the latter, map every port in $B$ to its identifier at level $j$, group by identifier and take groups of size greater than $b$. Remove duplicates. The work is charged to the two lists and $B$, up to logarithms. In particular there is no pass over the full partition for this census.
+
+At any one level the total mass is at most $A$ and the total count is $|B|$. The number of candidates per level is at most
+\[
+F=2\left(\left\lfloor\frac{A}{a+1}\right\rfloor
++\left\lfloor\frac{|B|}{b+1}\right\rfloor\right)+1 .
+\]
+The selected boundaries at a level have total size at most $A+FD$. Read the saved pairs at selected classes and take all outgoing boundary rows. Keep a directed middle link for a row precisely when its mask is on. These give exactly the enabled directed links crossing the partition, since arms stay within stars and each outgoing dart belongs to its source class. Form the ordinary network from these links and the entries, keeping private intermediate names disjoint. Splitting and concatenating paths across the partition now proves the archive obligation of Section~3 for every pair of mentioned home centers.
+
+The enumeration budget is $F+|B|$. The network budget per level is $A+F(D+1+u)$ by the two summary size bounds. Summation bounds both time and output length by
+\[
+\widetilde O\bigl(F+|B|+A+F(D+1+u)\bigr).
+\]
+This absorbs the logarithmic number of levels. The query pays additionally for the temporary repair, the live insertions and search of the resulting graph as in Section~3. The persistent state of the preceding operation remains available throughout.
+
+\section{Balancing the bounds}
+
+Let $z$ be the length of the trie key for $n$. By its recursion, $2^z\le n+1$ and $n+2\le2^{z+1}$. Use
+\[
+t=2^{\lfloor z/8\rfloor+1},\quad W=t^5,\quad P=R=a=t^3,\quad b=t.
+\]
+Then $t\ge2$, $P\ge8$, and
+\[
+N\le WP=t^8\le256N.
+\]
+Successive doubling computes the parameters in polylogarithmic work.
+
+For a journal with the current command included we have $|B|\le2P$. Apply Section~5 to get $A\le 96W$. Consequently
+\[
+\frac{A}{a+1}\le96t^2,\qquad
+\frac{|B|}{b+1}\le2t^2,\qquad F\le197t^2 .
+\]
+Since $u+1\le3t^2$ and $D+1+u\le21P$, we get
+\[
+\begin{aligned}
+(u+1)(a+D+u+1)+|B| &\le 3t^2\cdot22P+2P\le68 W,\\
+F+|B|+A+F(D+1+u) &\le197t^2+2P+96W+197t^2\cdot21P\\
+&\le4432W .
+\end{aligned}
+\]
+The constants bound the budget expressions before multiplying by uniform polylogarithmic factors. In particular $4432$ covers extraction. The temporary repair and final search are also paid for when bounding the entire query.
+
+The archive thus supports an ordinary edit and a temporary query in $\widetilde O(W)$ time each. One phase of $P$ edits pays for $\widetilde O(N)$ to reconstruct the input and restart. This calculation gives the desired exponents provided memory can be retired within budget, all loops run on the indicated word size, and repeated queries leave no accumulated debt. We prove these properties next.
+
+\section{Uniform execution and peak storage}
+
+\subsection{From budgets to terminating programs}
+
+All the algorithms above are implemented through the judgment of Section~2. Here are details of the compositional argument.
+
+\begin{itemize}
+\item Fixed compositions add term costs, with one extra step at the composition node. For instance a local binding pairs the old input with a computed value. Later accesses project it. This permits sharing the results of grouping, geometry construction and search. In a comparison the unchosen branch does no work. Adding a fixed number of bounds and widening polynomial word ranges costs only an increase of a constant exponent because $\ell+1,N\ge2$.
+\item For a loop there is a state invariant, a rank and a remaining budget. Continuing must decrease the available rank sufficiently to pay the step and the loop overhead and must preserve the specified eventual output. The guard and step programs are obtained on the type of \emph{all} appropriately encoded states satisfying the invariant. Applying the term feedback rule by induction then gives a single loop for all runs. The rank is used in the proof and need never be supplied as a word. The loop rule permits a uniform polylogarithmic number of iterations at the same budget when the intermediate states have a uniform word bound. This last premise is why we need bounds on mesh keys independently of the auxiliary graph that supplied them.
+\item Binary tries store an optional value and two subtries. The empty key names 0 and appending a bit maps $j$ to $2j+1$ or $2j+2$. A key below $N^c$ has $O_c(\ell)$ bits. Reading follows one path and writing rebuilds that path with sharing of the off-path subtries. Both operations take polylogarithmic time. Grouping a list into buckets uses these operations and list construction. In particular a sparse key set need never be expanded into an array of the largest possible key.
+\item For ordered reachability search, build the outgoing buckets once. Pop a vertex and its carried label. If already marked, discard it. Otherwise mark it with that label and prepend all its outgoing neighbors carrying that label. The number of pending items plus three times the number of input arcs whose tail is unmarked pays for this process. Marking a tail of outdegree $d$ reduces this expression by $1+2d$, including parallel occurrences. Every carried label has a witnessing walk and termination leaves the marked set closed under arcs. A seed's reachable set is exhausted before processing the next seed, apart from vertices already reached from earlier seeds. Equivalently, already marked vertices have their successors either marked or pending before the unused seed suffix. Thus the first seed able to reach a vertex wins there. The cost is soft-linear in seeds plus arcs, including constructing the buckets.
+\end{itemize}
+
+The history driver binds the cold and warm computations to real calls. A logical state records the initial list of this phase, the journal and its associated archive. It represents the graph obtained by replaying those edits. A logical call has an actual command and an age less than $P$. The command routine returns a query bit, an ordinary new state or a reset list. No executable call receives the type-level evidence of which histories are legal.
+
+In particular there are two \emph{fixed} terms $d_0,h_0$ for the launch and the command, and a common constant $c$ such that with
+\[
+\tau_0=(\ell+1)^c W,\qquad E_0=P\tau_0
+\]
+the launch takes at most $E_0$ term steps, the query or ordinary edit at most $\tau_0$, and production of the reset list at most $E_0$. Increase $c$ once to cover the additive ones in the term budgets and all needed atom bounds $N^c$. In the reset case the result list is duplicate-free and denotes the new graph. Planarity of that graph permits the next launch. The planar size bound limits each such list to $7n$.
+
+\subsection{Compiling terms}
+
+The compiler reserves registers below a fixed threshold and uses an upward-growing heap. A stored atom is its word. A stored pair is the address of two consecutive allocated cells storing its components recursively. No type code is required for this choice of representation since the evaluation derivations specify where projections are made. The storage invariant also requires that each pair lie above the heap floor and strictly below the allocation pointer. This relation allows shared subtrees. The frame condition preserves every older heap cell and the registers below the work window except the allocation pointer.
+
+For an evaluation of $t_0$ steps at bound $2^w$, starting with a stored input, initialized constants, a sufficiently wide register window, valid words and pointer plus $2t_0$ strictly below $s$, the generated block executes in at most $10t_0$ instructions and advances the pointer by at most $2t_0$. It returns a stored result preserving the frame. To see the induction, identity is empty, literals write words, projections are indirect loads and arithmetic unpacks a pair then uses the corresponding operation. The bounds and the nonnegative subtraction premise ensure exactness. For a pair of evaluations save the input, execute the two subblocks in higher register windows, keep the first result live during the second and allocate two cells for the result. Composition reuses a register window. Conditionals unpack the test and execute the indicated branch. A feedback body unpacks a test and new state at the end of each iteration, branching back only on continuation. The reserve $2t_0$ pays for all allocations even when a temporary becomes unreachable. Finally the compiler lays out the jumps in a finite instruction list, charging the executed comparisons and one extra instruction for halt.
+
+\subsection{Layout, rollback and reset}
+
+Let $D_0=13+\mathrm{width}(d_0)+\mathrm{width}(h_0)$. Reserve registers below $D_0$, a flat interval starting at $D_0$ and ending just before $L_0=D_0+16N$, and a heap starting at $L_0$. Put
+\[
+U_0=L_0+64E_0,\qquad s=U_0+16E_0,\qquad
+L_i^\star=U_0+8i\tau_0 .
+\]
+The live invariant at age $0\le i<P$ includes a stored state, the vertex count, a pointer at most $L_i^\star$ and the logical invariant of Section~10.1.
+
+On initialization the flat input pairs must be moved from address $5$ to $D_0$. The move goes backward to allow overlap. Read the resulting array from its end, building the input list in order. The empty case bypasses the loop. For $m\le7n$ we have $D_0+2m\le L_0$ and
+\[
+L_0+6m+4+2E_0\le U_0 .
+\]
+Here $6m+4$ covers the heap for loading the graph data. The remaining term covers execution of the launch. Including input and halt, if launch takes $t_0\le E_0$ term steps the initialization bill is at most
+\[
+39m+10t_0+32+1+5+2m\le400E_0.
+\]
+
+On a command, save the old pointer and prepare the request, using six more heap cells. For every age
+\[
+L_i^\star+6+2E_0<s .
+\]
+This accommodates even the reset computation while retaining the old state. For an ordinary edit install the returned value. The new pointer is at most $L_i^\star+6+2\tau_0\le L_{i+1}^\star$. For a query read out the bit and restore the pointer. All cells needed by the older state are unchanged, and the pointer again obeys the old limit. Repeated queries can reuse all temporary space. Both branches use at most $10t_0+30$ instructions before halt for $t_0\le\tau_0$.
+
+For the final edit of a phase, first export the new list to the flat interval by traversing the returned value while the old heap is still available. Reset the pointer to the floor. Load this flat list and run the same launch, obtaining the age-zero bound again. Reading from the retained flat interval needs no old heap pointer. If $m$ is the new list length and $t_0,t_1$ are the term counts for the reset computation and the new launch, respectively, the instruction count before halt is at most
+\[
+10t_0+38m+10t_1+58 .
+\]
+In particular no uncharged garbage collector, list conversion or background computation is required.
+
+\subsection{Amortization and all traces}
+
+Use credit $400i\tau_0$ and allowance $T=450\tau_0$. A normal edit pays at most $10\tau_0+30+5$ including halt and transfers, and adds $400\tau_0$ to credit. A query pays the same bound on instructions and transfers with no credit change. A reset has $i+1=P$. Its bill including halt and transfers is at most $20E_0+38\cdot7n+63\le400E_0$, covered by old credit plus the allowance. Its final credit is zero.
+
+For explicit final constants take $k=8$, $d=c+k$ and
+\[
+C=(D_0+450)2^{c+k}+(D_0+450)+2(c+k)+c+1 .
+\]
+By Section~9 we have $N\le PW\le(\ell+1)^k N$ and $W^8\le(\ell+1)^{8k}N^5$. Since $\ell+1\le2\ell$, the bound $s\le D_0+100E_0$, the initialization bill and $T$ satisfy Section~2. Also $\ell+1\le N^2$ and $N\le 2^\ell$. In particular $s\le (D_0+450)N^{2(c+k)+1}\le 2^{C\ell}$ using $D_0+450\le 2^{D_0+450}$ and $\ell\ge 1$. The same $w=C\ell$ bits cover the required $N^c$ range.
+
+Induct on the command list. At each step the live invariant gives a terminating run and determinism identifies it with every run from that state. On queries use the individual bound. Sum the credit inequalities on the edits, using nonincrease of credit on queries, initial credit zero and final credit nonnegative. The equivalence in Section~4 transfers the result to component maps. This proves Theorem~\ref{thm:main}. $\square$
+\section{Formal verification and limitations}
+\subsection{What the theorem states}
+The accompanying Lean project proves
+\[
+\lean{Reach.Model.verified_planar}\;:\;\lean{Reach.Model.ExactPlanarRAM}.
+\]
+The definition expands to the quantifiers in Section~2 with
+independent component maps at each time. The equivalent theorem
+\lean{verified_sequences} uses excluded minors. The proof first
+establishes a per-command invariant, then sums the edit inequalities.
+The declaration \lean{verified_exponent} also checks the integer
+comparisons $5\cdot110<8\cdot73$ and $5\cdot125<8\cdot83$.
+The historical comparison with the literature is a separate matter.
+
+A second specification in \lean{Challenge.lean} uses a list of arcs,
+explicit lists of successive vertices, loopless minor witnesses and
+a bounded instruction interpreter. An unsuccessful address check,
+missing instruction or exhaustion of the budget cannot constitute a
+successful halt. On an edit the interpreter adds $T$ to the unspent
+edit allowance and subtracts the actual cost. A query must finish
+within its own $T$ and leaves the unspent edit allowance unchanged.
+The only proof placeholder is in the independent question.
+In \lean{Solution.lean}, the theorem \lean{ContractAudit.checked}
+derives this specification from the main theorem. This includes
+equivalence of the interpreter to the relational instruction semantics
+on successful runs.
+
+\subsection{Checking the proof}
+The sources use Lean 4.35.0-rc2 and its standard library. From the paper's
+project directory, run \lean{bash lean/verify.sh --full}. This builds
+the library, compares the two presentations of the independent specification,
+checks theorem types and axioms, and replays the project declarations in
+a fresh Lean kernel environment over \lean{Init} and \lean{Std}.
+The main theorem depends on the standard principles \lean{propext},
+\lean{Classical.choice} and \lean{Quot.sound}. Its dependency closure
+includes construction of the drawing, signed input generation,
+local repairs and instruction simulation. The proof uses no assumption
+about a supplied embedding algorithm or about its cost.
+
+\subsection{Executable checks}
+The command \lean{bash verification/test.sh --full} also needs
+Python and NetworkX. It compares answers with fresh directed
+breadth-first searches. The default suite includes the example in
+Section~3, joins and splits of components, cycles, loops, overwrites
+and queries on both sides of a reset. A second test covers all
+$16$ queries at each of the $4096$ loopless digraphs on four
+labeled vertices, in batches ending at phase boundaries except for the
+last. A separate enumeration by transitive closure checks the totals.
+At $n=255$, where the period first reaches $64$, an edit closing a
+strong component of $26$ vertices coincides with the reset. The tests
+check that trajectory against both search and transitive closure.
+
+The proof \lean{TraceCheck.same_stream} identifies the visible
+answers in every legal RAM execution with those of a separate Lean
+evaluator. The indexed evaluator used in the tests has the same
+outputs by \lean{IndexedPoll.raw_eq}. The evaluator may materialize a
+quadratic number of terminal pairs. The proof of the time and space
+bounds uses the sparse representations of Sections~6 and~7. It proves
+existence of finite instruction lists through verified compilation.
+The tests do not measure those lists or certify the parser, native
+compiler or Python reference code. The constants and logarithmic powers
+have not been optimized. Worst-case update time at the same exponent
+remains open for this construction.
+
+\begin{thebibliography}{9}
+\bibitem{LR}
+H.~de Fraysseix, P.~Ossona de Mendez and P.~Rosenstiehl.
+Tr\'emaux trees and planarity.
+\href{https://arxiv.org/abs/math/0610935}{arXiv:math/0610935}, 2006.
+
+\bibitem{DS}
+K.~Diks and P.~Sankowski.
+\href{https://doi.org/10.1007/978-3-540-75520-3_53}{Dynamic plane transitive closure}.
+In \emph{ESA 2007}, pp.~594--604.
+
+\bibitem{KW}
+A.~Karczmarz and M.~W{\l}odarczyk.
+Breaking two barriers for dynamic planar reachability.
+\href{https://arxiv.org/abs/2610.13473v1}{arXiv:2610.13473v1}, 9 October 2026.
+
+\bibitem{Sub}
+S.~Subramanian.
+\href{https://doi.org/10.1007/3-540-57273-2_72}{A fully dynamic data structure for reachability in planar digraphs}.
+In \emph{ESA 1993}, pp.~372--383.
+
+\bibitem{Thesis}
+S.~Subramanian.
+\href{https://cs.brown.edu/media/filer_public/28/b1/28b1f599-42f1-4e73-8621-37957476b35b/subramanian.pdf}{\emph{Parallel and Dynamic Shortest-Path Algorithms for Sparse Graphs}}.
+Ph.D. thesis, Brown University, Technical Report CS-95-04, May 1995.
+\end{thebibliography}
+\end{document}

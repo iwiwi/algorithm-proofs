@@ -1,0 +1,108 @@
+version: "v0.4"
+
+project:
+  name: Breaking the n^(2/3) barrier for online dynamic planar distances
+  description: >-
+    In a fixed sparse embedded planar digraph, a single finite heap program
+    answers exact ordered distance queries, including infinity, under online
+    increases and decreases of nonnegative polynomially bounded integer arc
+    lengths. Up to logarithmic factors, each query costs n^(15/23), a prefix
+    with j assignments costs n^(24/23) + j n^(15/23) for assignments alone,
+    and one assignment costs at most n^(17/23). Startup and space are
+    polynomial. The prefix credit is additional to startup.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS]
+  msc2020: [68P05, 05C85]
+
+sources:
+  - title: Breaking the n^(2/3) barrier for online dynamic planar distances
+    type: paper
+    relationship: formalizes
+    location: Theorem 1.1 and Sections 2 and 9 of paper/main.pdf in this snapshot
+    contributors:
+      - name: Takuya Akiba
+        role: Problem proposer and project maintainer
+    note: >-
+      The manuscript and formal proof of this original result were developed
+      together. The theorem is the finite heap bound, with the displayed
+      additive credit for assignments.
+  - title: Multiple-source shortest paths in planar graphs
+    type: paper
+    authors: [Philip N. Klein]
+    relationship: background
+    id: https://dl.acm.org/doi/10.5555/1070432.1070454
+    location: SODA 2005, pages 146–155
+    note: Classical online balance used for comparison.
+  - title: A Near-Optimal Offline Algorithm for Dynamic All-Pairs Shortest Paths in Planar Digraphs
+    type: paper
+    authors: [Debarati Das, Maximilian Probst Gutenberg, Christian Wulff-Nilsen]
+    relationship: background
+    id: https://doi.org/10.1137/1.9781611977073.138
+    location: SODA 2022, pages 3482–3495
+    note: >-
+      Offline assignments and online decreases. Theorem 2.1 and Appendices
+      C and D refer to the numbering of arXiv:2606.01809v1.
+
+status:
+  scope: >-
+    Planar.SCPU.Heap.online_distances is exactly the statement of
+    Planar.SCPU.Heap.exact_distances. For each fixed density and degree
+    bound one device precedes the input size, instance and sequence.
+    The input includes a spherical rotation system with at most n auxiliary
+    ribbons for connectivity. Only genuine directed arcs are assigned lengths.
+    From one initialization the device serves every legal finite prefix.
+    The conclusion includes an inductive service invariant, exact replies,
+    charged heap traces, a logarithmic word range and all five time and
+    space budgets. Only the statement module has a deliberate proof hole.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4, Lake, Comparator, kernel replay, Python regression tests and pdfLaTeX
+      prompting_notes: >-
+        Develop and formally verify an exact online distance algorithm,
+        including time and space. Preserve the hypotheses and the initial
+        credit, and check the theorem against a standalone specification.
+  spend_usd: not tracked
+  notes: >-
+    Takuya Akiba (GitHub account iwiwi) proposed the research problem,
+    directed the scope and requested the checks. OpenAI Codex developed
+    the construction, mathematical argument, Lean proofs and tests,
+    drafted the manuscript and prepared the comparison.
+
+fidelity:
+  divergences: >-
+    The cost model is the finite random-access heap described in the paper,
+    with charged arithmetic and reference counting. The result gives no
+    compiler to a flat instruction set, no guarantee for changing topology
+    or unrestricted weights, and no simultaneous improvement of both
+    worst-case exponents. The comparison with earlier algorithms and the
+    experimental results are outside the formal proof.
+
+review:
+  status: self-assessed
+  notes: >-
+    The specification is a standalone restatement of the model assembled
+    from the interface definitions. It imports only Std. Comparator checks
+    the full theorem type and the declarations reachable through it.
+    Local checks include the kernel replay and independent distance tests.
+    Agreement of two formal statements cannot establish fidelity to the prose.
+    No independent human review is claimed.
+
+alignment:
+  namespace: Planar.SCPU.Heap
+  statements:
+    - source: Theorem 1.1
+      lean: Planar.SCPU.Heap.online_distances
+      module: Solution
+      status: proved
+      note: The proof applies Planar.SCPU.Heap.exact_distances from Planar.HMain.

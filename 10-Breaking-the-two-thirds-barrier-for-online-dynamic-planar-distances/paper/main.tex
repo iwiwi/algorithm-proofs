@@ -1,0 +1,1095 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Breaking the n\textasciicircum(2/3) barrier for online dynamic planar distances},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\lgx}{\log_2}
+
+\newcommand{\arx}[1]{\mbox{\href{https://arxiv.org/abs/#1}{arXiv:#1}}}
+\newcommand{\Ot}{\widetilde O}
+\title{Breaking the $n^{2/3}$ barrier for\\online dynamic planar distances}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We maintain exact distances in a fixed sparse embedded planar digraph on $n$ vertices.
+Arc lengths are nonnegative polynomially bounded integers. Assignments, including
+both increases and decreases, and ordered distance queries arrive online.
+Our deterministic structure takes $\Ot(n^{15/23})$ worst-case time per query.
+In every prefix with $j$ assignments their total time is
+$\Ot(n^{24/23}+j n^{15/23})$, with a separate $\Ot(n^{17/23})$ cap on each assignment.
+The amortized update exponent after the initial credit and the query exponent are
+$1/69$ below the classical balance of $2/3$.
+Preprocessing time and peak space are polynomial. The credit is
+charged separately from preprocessing.
+We repair a single level of a separator hierarchy. Groups of sources on a face
+share distance information through the first meeting of shortest paths.
+An increasing private metric and a short list of past edits handle reversals.
+We prove the result in Lean for a uniform finite random-access heap with
+charged integer arithmetic and collection.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose a single arc becomes more expensive. Every shortest path between two
+large sets of vertices might use it. Even if both sets lie on the boundary of
+one small region, writing out just the changed distances can cost as much as
+rebuilding the region. The question is how to leave enough distances implicit
+to save work on the next change while still supporting an exact query.
+
+We consider a fixed planar embedding with $m=O(n)$ directed arcs. A request
+assigns an arc a new length, or asks for the distance from one vertex to
+another, with infinity allowed. Each request may depend on earlier answers.
+We suppress powers of $\log n$ in $\Ot$.
+
+\begin{theorem}\label{thm:main}
+For every fixed density bound and fixed integer length exponent there is a
+deterministic online structure in the heap model of Sections~2 and~9 for the
+embedded inputs of Section~2. It uses polynomial preprocessing time and
+polynomial peak space with $O(\log n)$-bit addresses. Its worst-case query
+time is $\Ot(n^{15/23})$. The assignments in any prefix with $j$ assignments
+cost in total
+\[
+   \Ot(n^{24/23}+j n^{15/23}).
+\]
+Each assignment takes at most $\Ot(n^{17/23})$ time.
+\end{theorem}
+
+\noindent
+The additive term is a one-time update credit. For $j\ge n^{9/23}$ it
+is absorbed in the second term. This threshold does not absorb preprocessing.
+The rate $15/23=2/3-1/69$ applies to the amortized update term and worst-case
+queries. The single-update exponent $17/23$ exceeds $2/3$.
+
+\subsection{Comparison}
+
+A dense distance graph (DDG) stores distances inside a piece between its
+boundary vertices. With $O(n/r)$ pieces of size $O(r)$ and boundary size
+$O(\sqrt r)$, the classical method rebuilds a changed piece in $\Ot(r)$ time.
+A query searches a union of DDGs and handles two endpoints locally in
+$\Ot(n/\sqrt r+r)$ time. Balancing the terms gives $r=n^{2/3}$ up to logarithms.
+The multiple-source method of Klein~\cite{Klein} and its description in
+Charalampopoulos, Mozes and Tebeka~\cite[Section~4]{CMT} give this comparison
+for nonnegative weight assignments. The fixed division permits worst-case
+rebuilding with near-linear preprocessing and space.
+
+\begin{table}[ht]
+\centering
+\caption{Exponents for exact distances, suppressing logarithms. A star marks
+amortization. The last row has the additional credit in Theorem~\ref{thm:main}.}
+\label{tab:history}
+\small
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Method & Changes & Update & Query\\
+\midrule
+Fakcharoenphol and Rao (2001)~\cite{FR} & Online, positive & $2/3^{*}$ & $2/3^{*}$\\
+Klein (2005)~\cite{Klein,CMT} & Online, nonnegative & $2/3$ & $2/3$\\
+Gawrychowski and Karczmarz (2016)~\cite{GK} & Insert, delete & $2/3^{*}$ & $2/3^{*}$\\
+Das et al.\ (2022)~\cite{DPW} & Offline assignments & $1/2$ & $1/2$\\
+Das et al.\ (2022)~\cite{DPW} & Online decreases & $1/2$ & $1/2$\\
+\textbf{This work} & Online assignments & $15/23^*$ & $15/23$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fakcharoenphol and Rao~\cite[Section~3.5]{FR} gave the earlier amortized
+construction. Gawrychowski and Karczmarz~\cite[Corollary~4]{GK} improve
+logarithmic factors for an update model including changes to the edge set.
+The comparison concerns the common fixed-topology problem, in particular
+positive polynomially bounded integers. The earlier algorithms use ordinary
+graph algorithm cost conventions. We charge arithmetic explicitly in a
+finite heap model. The polynomial resource allowance here is much larger
+than near-linear space and preparation.
+
+Das, Probst Gutenberg and Wulff-Nilsen~\cite[arXiv version, Theorem~2.1 and Appendices C--D]{DPW}
+work with positive real lengths, unit-cost weight operations and a triangulated
+plane digraph, with perturbations for uniqueness. Their deterministic
+near-square-root bound with near-linear initialization allows online queries
+when the weight schedule is known, or online decreases alone. A maximum
+over a future interval cannot be computed from past assignments.
+Section~8 explains how to use a past maximum instead and accounts for
+the rebuilds.
+
+Among the sources checked through 20 December 2026, we found no smaller
+balance for exact distances with arbitrary online assignments in the
+common integer case. The October result of Karczmarz and
+W{\l}odarczyk~\cite{KW} is for Boolean reachability. The distances of
+Mozes and Prigan~\cite{MP} are static. Neither Boolean answers nor
+approximations suffice here. The historical comparison is separate from
+the proof of Theorem~\ref{thm:main}.
+
+\subsection{Idea and proof outline}
+
+Choose pieces slightly larger than at the classical balance. At just this
+level, group consecutive sources on a face. For the two extreme sources
+in a group, targets with the same difference of distances share a first
+meeting of the two shortest paths. Frequently the whole group can route
+through that meeting. We also retain a quota of explicit vectors for each
+difference. This cap limits the damage from a single increase even when a
+large fraction of all distances change.
+
+Section~3 gives the scales and an example. Section~4 constructs the hierarchy
+and the searches it supports. Sections~5 and~6 bound the losses and reconstruct
+the missing vectors. Section~7 implements the many minima needed in this
+repair. Section~8 handles general assignments and pays for occasional large
+repairs. Section~9 converts these bounds to costs of a single finite device.
+
+\section{Input, machine and quantitative guarantee}
+
+\head{Input.} Fix natural numbers $D,E$ and take $n\ge2$.
+
+There are $n$ named vertices, $m\le Dn$ directed arcs and $k\le n$ auxiliary ribbons. The fixed
+rotation system has two darts per ribbon, reversal interchanging them. The first $m$ ribbons are
+genuine arcs directed from end zero to end one. Successor is a permutation with one orbit per
+vertex, representing every vertex. The undirected map including the auxiliary ribbons is connected.
+The cycles of successor after reversal number $f$ with $n+f=m+k+2$. Neither simple boundaries nor
+distinct endpoints of an arc are required.
+
+For disconnected support the embedding is supplied with connecting ribbons. These can be drawn
+between components sharing a face, joining components until connected. The theorem takes that
+encoding as input. Auxiliary ribbons never supply genuine routes. There is no extra decomposition,
+tie breaking, geometry table or online advice in the input. The tape is $n,m,k$ followed for each
+ribbon by the two endpoint names, two successor codes and initial price (zero on auxiliary ribbons).
+
+Lengths are in $\{0,\ldots,n^E\}$. An edit assigns any allowed length to a genuine arc, including
+its old length. An ordered query can use any two vertices. \file{Exact} requires a witnessing walk
+of the reported length and a lower bound against \emph{every} walk, or nonexistence of any walk. The
+empty walk is legal. The external answer is $d+1$ for distance $d$ and zero for infinity.
+
+\head{Machine.} We use random access to a bounded heap. The program operates
+on null, signed integers and pairs by finite control and a traversal stack.
+A step can access a bounded number of addressed records. Scalar arithmetic
+is charged quadratically in the combined bit lengths of the operands and
+result. Integers occupy chains of digits. Input, output, allocation, stack
+steps, root changes and reference-count collection are charged. There is
+no primitive to compare two arbitrary trees. Section~9 gives the complete
+accounting convention.
+
+\head{Exact budgets.} There exist a device $v$ and constants $b,h,w$ depending only on $D,E$. For
+every $n\ge2$ put $L=\lfloor\log_2 n\rfloor+2$, $F=L^h$. There are integral budgets $P,B,J,A,Q$
+depending on the size, satisfying
+\[
+\begin{aligned}
+P&\le n^b F, &10(P+Dn+n^E+n+1)&<2^{wL},\\
+B^{23}&\le n^{24}F^{23}, &J^{23}&\le n^{17}F^{23},\\
+A^{23}&\le n^{15}F^{23}, &Q^{23}&\le n^{15}F^{23}.
+\end{aligned}
+\]
+The same budgets hold for all admissible embeddings and initial lengths at this size. The device has
+three finite command trees, for startup, assignment and query, and a capacity exponent. Startup
+including storage initialization costs at most $P$. Its peak storage and that of every subsequent
+call are at most $P$ words with $wL$ bits available per word. A single startup receipt serves every
+legal finite request list. Every assignment costs at most $J$, every query at most $Q$. For $j$
+assignments and $q$ queries the two totals are bounded \emph{separately} by $B+jA$ and $qQ$. In
+particular $B$ is a one-time credit in the update sum. A bound including initialization is
+$P+B+jA+qQ$. The device is deterministic. The guarantees cover every finite prefix, including
+adaptively chosen operations, with no probability of error or horizon parameter.
+
+The Lean conclusion includes \file{Service}, an inductive invariant over current weights, the
+physical store and a nonnegative credit, and \file{Guarantee}, which quantifies over all
+continuations after initialization. \file{Within} requires successful bounded calls across the
+prefix. \file{replay} observes the same transition functions and collects outputs and times. Its
+history and counters belong to the statement of the theorem. The data structure retains only its
+store.
+
+\section{Scales and a worked example}
+
+Let $z=2^{\lfloor \lfloor\log_2 n\rfloor/23\rfloor}$. Then $z^{23}\le n\le 2^{23}z^{23}$. All
+estimates below suppress fixed constants and powers of $L$. Width $t$ means at most $\widetilde
+O(t^2)$ darts and $\widetilde O(t)$ marked corners on a bounded number of faces.
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Quantity & Upper bound up to logarithms\\
+\midrule
+Number of top pieces & $z^7$\\
+Top-piece width & $z^8$\\
+Total top boundary occurrences at the root & $z^{15}$\\
+Child width within one top piece & $z^7$\\
+Number $R$ of such children & $z^2$\\
+Total child boundary occurrences $M$ there & $z^9$\\
+Sources per group $s$, groups $g$ per face & $z^6,\ z^2$\\
+Quota $H$ per key, heavy keys per group & $z^7,\ z^2$\\
+Local restart period & $z^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Set $s=z^6$ and $H=z^7$. Make groups of $s$ consecutive positions,
+with the last group possibly shorter. The number of groups per face is
+$\Ot(z^8/s+1)$. Restart a piece on every $z^2$-th local edit.
+These choices make $sH$ times the group count and $sM$ both
+$\Ot(z^{15})$.
+
+Below a top piece ordinary DDGs are explicit. The next widths descend by factors of $z$ down to 1 in
+a fixed number of levels. At each top piece maintain the lower hierarchy twice, once for the true
+weights and once for the pointwise maxima seen since that piece's last restart. Repair the latter
+top DDG after one nondecreasing assignment (Sections~5--7). Compute the true top DDG implicitly via
+the history since restart (Section~8). A root query searches across all of these current DDGs,
+opening two endpoints. Only the owner of the edited dart needs a top-piece update. Restart ages
+count local assignments.
+
+\head{Example.} Consider three consecutive boundary sources $a,i,b$ with
+arcs into $t$ of lengths $1,2,3$. The path from $t$ to $v$ goes via $y$
+with lengths $10,1$, and a direct arc from $t$ to $v$ costs $8$.
+All three sources reach $v$ through $t$. The two extreme paths meet first
+at $t$. Both $t$ and $v$ have endpoint difference $-2$. In fact, once
+we know the vector $(1,2,3)$ into $t$, adding $8$ gives the entire vector
+into $v$. Here we show ordinary lengths. The implementation compares
+consistently perturbed prices, where the common suffix still cancels.
+
+Now edit $(t,y)$ twice within the same epoch. The private price stays at
+its maximum so far. The current query from $a$ uses the cheaper of the
+private distance and a route using the edited arc at its current price.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Event & Current & Private & Via $y$ from $a$ & Answer to $(a,v)$\\
+\midrule
+Start & 10 & 10 & 12 & 9\\
+Decrease & 2 & 10 & 4 & 4\\
+Increase & 6 & 10 & 8 & 8\\
+\bottomrule
+\end{tabular}
+\end{center}
+Using the previous discount after the increase would give the wrong answer.
+The list records which arcs were edited. Every occurrence reads the latest
+price, and a current suffix search accounts for any further edits. In
+contrast, a rise above the private maximum can require a repair.
+
+\section{From the input rotation to an exact searchable hierarchy}
+
+\subsection{Completion and arithmetic}
+
+We use combinatorial maps throughout. A dart is directed from its vertex
+to the vertex of its reverse. The next dart around a face is the successor
+of its reverse at that vertex. A corner remembers a position in this walk,
+so several corners may name the same vertex. We call the two opposite darts
+together a ribbon.
+
+Subdivide every ribbon into three. Insert a ring indexed by corners and a central cone inside every
+subdivided face. The rotation is constructed by following and inverting the input permutations. Each
+subdivided dart gives three triangular faces. For $r=m+k$ this gives $9r+2$ vertices, $N=54r$ darts
+and $18r$ faces. Indeed the subdivision adds $2r$ vertices, the rings
+add one per subdivided dart and the cones add $r+2-n$. Between an old side
+and the corresponding ring edge triangulate the quadrilateral with a fixed
+diagonal. The third triangle on this ring edge is on the cone side.
+Even a loop or a two-sided face now has distinct consecutive subdivision
+vertices and a ring of length at least three. Ring vertices are fresh for
+individual positions. Thus these triangles give a simple spherical
+triangulation even for repeated corners.
+
+For a genuine arc of length $a$, give its three forward darts primary lengths $0,a,0$. Charge every remaining dart
+\[
+T=(N+n+1)n^E+1.
+\]
+A shortest finite input distance is at most $n\,n^E$ by cycle deletion. Every input walk lifts at
+the same primary cost. A walk between original vertices costing less than $T$ consists entirely of
+complete forward triples, so projects at the same cost. In the completed graph all pairs have finite
+distance. Recover the input answer by returning infinity for primary cost at least $T$. Reassignment
+changes only the middle dart.
+
+For canonical paths direct one unit from every face to a fixed root in a dual tree. Let $D_e$ be the
+signed sum on the dual dart corresponding to $e$, with opposite signs on reversals. Put $p=2N+1$.
+The initial code of a primary price $a_e$ is
+\[
+(2N+1)p\,a_e+p+D_e.
+\]
+The low part is strictly between 0 and $2p$. A simple optimum uses at most $N$ darts, so division by
+the leading scale recovers the primary optimum. Positive encoded lengths handle zero primary cycles.
+
+\begin{lemma}[Uniqueness]
+All darts tight for any one vertex potential in the encoded metric lie on an undirected forest. In
+particular shortest paths are unique.
+\end{lemma}
+\begin{proof}
+For any vertex potential, edges agreeing with its gradient modulo $p$ in the drain coordinate lie in
+a forest. Indeed, a cycle would enclose a nonempty set of faces on the side away from the root. The
+gradient pairs to zero around the cycle, while twice the signed drain sum has magnitude twice the
+number of faces there, strictly between 0 and $p$. The discrete proof shows that every proper
+nonempty face set has a noncompliant edge on its boundary, by applying the doubled pairing to the
+set or its complement away from the root. The noncompliant edges therefore span the dual. Their dual
+spanning tree has a complementary primal tree containing every compliant edge. The rule survives
+restriction to submaps and reversal. Applied to tight distances it gives unique directed shortest
+paths.
+\end{proof}
+
+\subsection{Finding and representing balanced divisions}
+
+Use a piece with marked corners on designated hole faces and triangular ordinary faces. Add
+temporary fan spokes in the holes for splitting. The three phases balance piece darts, inherited
+marked corners and inherited holes in cyclic order. A vote is assigned to a triangle for each object
+of the current phase. No triangle has more than three votes. A cut is a bond in the dual, meaning
+that both sides are connected and nonempty. For $a$ piece darts let $u=2^{\lfloor(\lfloor\log_2
+a\rfloor+2)/2\rfloor}$. The cut needs at most $40u+2$ boundary incidences in the piece. Each side
+has at most $11/12$ of the original votes plus one.
+
+\begin{lemma}[Short division]
+When a piece needs splitting, a cut with the preceding bounds can be found in polynomial time by a fixed procedure.
+\end{lemma}
+\begin{proof}
+Use a primal breadth-first tree and its complementary dual tree. With each triangle of weight at
+most a quarter of the total, the dual tree of degree at most three has a subtree edge balancing both
+sides at a quarter or better. Follow a side heavier than three quarters if necessary. At a vertex
+with no such side, some incident side has weight at least one quarter by the bound on the vertex
+weight. If the current phase has fewer than 12 votes, use the dart phase to choose a cut. The
+additive slack already gives the desired balance for the current phase. A fundamental primal cycle
+for the edge follows two tree arms and the edge. To shorten it, consider components of triangles
+whose vertices all have breadth level at least $i$. Their complements are connected, and their
+boundary edges lie at level $i$ since adjacent levels differ by at most one and faces are triangles.
+The sum of horizontal counts over levels is at most the fan's dart count. For $t$ with $t^2$ at
+least that count take two levels with at most $t$ horizontal darts each, at most $2t$ apart,
+bracketing the disappearance of a component heavier than $11/12$. Level zero works at the lower
+extreme.
+
+If an upper component carries more than $1/12$ it gives the cut. Otherwise discard the light low
+exterior and, as needed, the light upper component containing the high part of the cycle. Inside the
+remaining band keep the subtree labels. On the two arms at most two edges run between each pair of
+consecutive levels. Together with the rims and the exceptional edge this gives the bound $10t+2$ in
+the triangulation. A bond with the same labels in the band is obtained by taking the component of a
+designated positive face and filling all complementary components except the one containing a
+designated negative face. The key detail is that a subcut changing on the band cannot be supported
+on the rims alone. A minimal separating subcut there would be connected and contained in just one
+rim, whose exterior or interior already connects the band. A subcut using an arm has to use both
+transitions at that level by cancellation across the level cut. It must continue up to the top of
+the arm in the band, since an earlier last transition would occur alone at a vertex. The possible
+horizontal closing edge is common to any closing subcut there. Thus two disjoint subcuts cannot both
+change in the band. Disagreement after filling would produce just such a pair by taking the filled
+cut and its difference from the trimmed labels. Discarding two light zones leaves at least
+$1/4-2/12=1/12$ of each side.
+
+For the size conversion, every fan triangle uses a boundary occurrence
+of a hole. The number of darts after adding the fans is at most $3a$.
+Thus we may take $t=4u$, since $u^2\ge a$. Enumerate one case bit, two bounded levels and four
+faces, evaluate the components and check the cut.
+\end{proof}
+
+In a split keep the edges incident to each side, with both directions.
+A seam edge is kept on both sides. Its two darts and adjacent corner
+records account for the duplication. Each dual side is connected,
+so the opposite region forms one new hole after restriction, in addition
+to surviving inherited holes. The program computes retained rotations by skipping deleted darts,
+reconstructs the face walks, marks the seam and records the unique owner of each dart. Duplicated
+vertices are marked at the interfaces. A child copy of a dart outside its owner pays $T$. Its walk
+therefore projects at no smaller cost than a parent walk. Conversely split a parent walk into
+maximal runs of equal owner. Each run lifts exactly and changes child at a marked vertex. This
+proves equality of the parent metric and the union of the child DDGs on visible vertices. It also
+proves locality of a reassignment.
+
+For the quantitative argument take $d=128(\lfloor\log_2 N\rfloor+9)$ and $c=(100000(d+1))^2$. Stop
+at width $t$ when both dart count $a\le ct^2$ and mark count $m_0\le ct$ hold. Each split adds at
+most one hole, and a hole phase gives at most $(11f_0+24)/12$ holes from $f_0$ holes. Phase caps 48,
+49, 50 suffice. The size phase contracts large pieces even after adding the boundary. For the depth
+estimate, in a nonterminal piece $a>ct$ because $m_0\le a$. Each child
+retains a subset of the darts. On the size phase a child has at most
+$11a/12+1+40u+2$ darts. Since $a>c$ and $u^2\le4a$, this is at most
+$15a/16$. Three consecutive splits therefore shrink size by this factor.
+The slack in $d$ covers the first and last incomplete rounds and the
+change in initial size across divisions. Write $\mu=a+t m_0$. A split occurs only if $\mu\ge ct^2$.
+Added mass is at most $4t(40u+2)$, at most $\mu/(2d)$ by the choice of $c$ and $u^2\le4a$. Thus
+frontier mass is at most $2\mu$. Charging each internal node at least $ct^2$ at its level yields,
+for $R$ children at the frontier and $M$ marked vertex occurrences there,
+\[
+ tM\le 2\mu,\qquad ct^2 R\le ct^2+2d\mu.
+\]
+At the root $\mu=N$. In a parent fitting width $zt$ we have $\mu\le 2c(zt)^2$. These give the scale
+table by substitution. For example, the root with
+$t=z^8$ gives $R=\Ot(z^7)$ and $M=\Ot(z^{15})$. In a top piece with
+$t=z^7$ the corresponding bounds are $\Ot(z^2)$ and $\Ot(z^9)$.
+Polynomial preparation covers enumeration of cuts, breadth-first trees,
+face records, owner indices and the directories routing marks and arbitrary
+vertices. Each finite enumeration uses only a fixed number of indices
+of polynomial range. Components can be determined by repeated scans until
+no additional vertex is reached.
+
+\subsection{Rectangles, scalar lookups and shortest-path search}
+
+A DDG is the matrix of local distances between marked vertices. For each vertex in a row or column
+list use a designated boundary occurrence. On one face, paths with interleaving endpoints meet.
+Exchanging suffixes proves the Monge inequality on separated lists with one order reversed. Split
+offsets into halves, output both off-diagonal rectangles and recurse on the two diagonal blocks,
+ending at single positions. Row plus column counts sum to a logarithmic factor times the number of
+positions.
+
+\begin{lemma}[Two boundary faces]
+For two face lists of total length $b$, the distance
+matrix admits a partition into Monge rectangles of total row plus column
+count $\Ot(b)$. Each position in either list appears in only
+$\Ot(1)$ rectangles. The partition can be built within the same total
+bound given probes for distances and path windings.
+\end{lemma}
+\begin{proof}
+Two different faces need a further partition. Use a unit current on a dual path between them. To fix
+origins in the two face walks correct twice the signed path integral by subtracting twice the source
+suffix pairing and adding twice the target suffix pairing. Here a suffix consists of the darts from
+the chosen corner to the end of the corresponding linear face list. The corrected integer is the
+winding. Along either coordinate it is monotone with at most one jump of two, so it has at most
+three values on the whole grid.
+
+For detail, take the two paths from ordered source corners to one target, cancel their common suffix
+and assign a bit to each source gap between the corners. Extend the bits across the dual complement
+of the shortest-path tree toward the target. The jump across primal edges is the signed difference
+of the two paths. This follows by telescoping at the vertices and uniqueness of a flow supported on
+a tree. Subtracting the source interval leaves a value constant on each face. Pair with the fixed
+dual path to obtain twice its bit on the opposite face as the winding difference. Reversal gives the
+column statement. For $i<j$, $k<l$ in facial order, equal windings at $(i,k),(j,l)$ make both
+differences through $(j,k)$ zero. Subtract the corresponding forward and reverse sectors. Across
+edges the middle path cancels. The positive part has jumps at $i,j$ on the source face and no others
+around faces. Its edge differences are supported by the two remaining paths. If the paths were
+disjoint, pairing those differences with the gradient of the first path's vertex indicator would
+give zero, yet the two jumps telescope to two. Thus the paths meet, giving Monge on each constant
+rectangle after reversing the target order.
+
+On a target interval output the rows constant there, grouped by winding. Pass mixed rows to both
+halves. A row stays mixed in at most one half. The total dimensions and construction work per level
+are linear up to logarithms, including empty rectangles. At a given depth a row can be output at
+most twice and a
+target appears in at most three output rectangles. Endpoint probes suffice
+to decide constancy, by monotonicity. The depth is logarithmic. Use a single row or column for each
+extra endpoint outside the lists.
+\end{proof}
+
+To compute these windings the algorithm carries one packed price. At each piece include $50^2$
+signed fields, using zeros in unused slots. With current pad $p$ and $a$ darts set $r_0=p(2a+1)+1$.
+Grow a coded edge value $b$ to $r_0 b+p\,\sigma_e$ for a sign field $\sigma$, and the pad to $p
+r_0$. The change is congruent to the old signal modulo $p$. On simple paths the added magnitude is
+at most $pa$, so path choices persist. Adding $pa$ to a new distance before division by $r_0$
+recovers the former distance. Successive divisions and differences therefore recover the path sums
+as well as the parent's packed distance. Fixed depth and fixed field count keep all magnitudes
+polynomial, with very large constants.
+
+\head{Search.} For rows $i<i'$ and columns $j<j'$ we use the convention
+$D_{ij}+D_{i'j'}\le D_{ij'}+D_{i'j}$. Adding constants to rows
+preserves this inequality. Choose earliest minimizers. If a row in a
+later block beats all rows of an earlier block at one column, it continues
+to do so at every later column, by applying the inequality to each earlier
+competitor. Thus the minimum of two contiguous blocks has just one switch
+between the blocks. The same property holds after transposition.
+
+The search settles a minimum available seed or offer from a settled row to an unsettled column. The
+usual first unsettled vertex on an optimal path proves each extraction exact. Maintain a binary tree
+of shifted row minima with one switch per merge, located by binary search using Monge order. A
+transposed tree gives minima over live columns. Inserting a row changes the winning row on an
+interval. Patch that interval in a cache of minima using whole subtrees of the column tree. Erasing
+a column changes one position. Each edit uses polylogarithmic work including scalar probes. A tree
+over all rectangle and seed minima supplies the next extraction. Notify every occurrence of the
+extracted vertex by a directory built from the actual lists. Each position is notified at most once.
+A rectangle tree has logarithmic height. Each
+binary search probes two child envelopes by descending their trees.
+A newly winning row beats earlier rows on a suffix and later rows on a
+prefix, giving precisely the interval to patch. On a covered subtree
+the minimum for this one row over live columns is one transposed probe
+plus its shift. Partial changes descend the two boundary paths and retain
+unchanged subtrees. This proves the polylogarithmic bounds, including
+removal of a live column. Summing notifications gives time linear up to
+logarithms in the total rectangle dimensions, seeds and number of
+extractions.
+
+Expose an unmarked endpoint by dispatching it to one incident child. Every other needed copy is
+marked. Repeat inside that child, computing extra rows and columns by forward and reverse solves.
+This also handles a fixed number of hidden vertices in local searches. At width $z^k$, $k\ge1$, a
+search costs $\widetilde O(z^{k+1})$ from the child dimensions and the constant number of smaller
+exposures. At width 1 the piece is polylogarithmic. Rebuilding a width-$z^k$ explicit table and
+descendants costs $\widetilde O(z^{2k+1})$ by computing the rows and summing the child costs. At the
+single repair level an ordinary edit changes one width-$z^7$ subtree per metric, costing $\widetilde
+O(z^{15})$. A whole top-piece start costs $\widetilde O(z^{17})$ including the repair state below.
+The root query uses $\widetilde O(z^{15}+z^9)$ work.
+
+\section{Which explicit labels can change?}
+
+Fix a top piece and one of its marked faces. Let $\delta$ denote the current private packed
+distances within that piece. Use the ordered marked positions of the face as sources. Partition them
+into $g$ consecutive disjoint groups of length at most $s$. The targets are $M$ occurrences, one per
+marked vertex in each child. The same vertex may have several occurrences. For a group with endpoint
+vertices $a,b$, give an occurrence at $v$ the key
+\[
+\kappa(v)=\delta(a,v)-\delta(b,v).
+\]
+The stored key has a common nonnegative shift. For each key select exactly
+$\min(H,\mathrm{multiplicity})$ occurrences. Maintain their full vectors of distances from the
+group, and maintain one-edge minima from those rows inside each child. The unselected records have
+the representation in Section~6.
+
+Three facts about the encoded metric suffice for the repair.
+
+\head{Circular comparisons.} For fixed $v,t$ and an arbitrary threshold, the sources $i$ satisfying
+$\delta(i,v)-\delta(i,t)\le c$ and their complement cannot alternate four times on a face. A
+preferred vertex retains its preference along a shortest path to its preferred site, by triangle
+inequalities. Both vertex sets are therefore connected whenever nonempty. On a sphere their cut is a
+bond, hence has at most two transitions on one facial walk by the tree and cotree argument. Three
+transitions already follow from four alternating positions in linear order. This works for either
+tie convention and in the reverse graph. For a fixed target, the sources whose shortest paths use a
+specified dart form a subtree of its reverse shortest-path tree, so the same conclusion applies to
+users versus nonusers.
+
+\head{Equal keys give the same first meeting.} The shortest paths from $a,b$ to $v$ meet and
+coincide from their first common vertex $x$. For all targets with key $k$ both paths are tight in
+the potential $\min(\delta(a,\cdot),\delta(b,\cdot)+k)$. Indeed a strict improvement at any
+intermediate vertex would improve the corresponding shifted bound at the tied endpoint. All these
+tight edges lie in one forest. Its unique undirected path from $a$ to $b$ gives the same arms and
+the same meeting for every such target. The coincident-source case gives that source.
+
+\head{At most one defective group for a target.} Call a group defective at $v$ if some source in it
+fails to go through the endpoint meeting on the way to $v$. In the reverse shortest-path tree toward
+$v$, the signed difference of the two endpoint paths consists of their two arms. Mark precisely the
+intervening half-open interval of gaps on the source face. Propagate the bits away from this face
+through the complementary dual tree. The difference across a dart and its reverse is the arm current
+by the same telescoping argument as for winding. Fix one incident probe at $v$. With bit zero there,
+an interior source cannot reach the probe while avoiding the arms. The bit is constant through any
+avoiding vertex rotation and across each avoiding edge, whereas the interior corner has bit one. A
+path hitting either arm follows it through the meeting by uniqueness. Endpoints already have this
+property. Thus a defect requires a one at the probe. For a fixed $v$ this probe inherits a single
+source gap independently of the group. Disjoint groups cannot both contain it.
+
+\subsection{The alarm}
+
+Suppose dart $e=(t,u)$ has old encoded weight $\lambda$ and its private weight can only rise. For
+each target $v$ let $F(i)=\delta(i,v)-\delta(i,t)$. Its upper bound is $\lambda+\delta(u,v)$,
+attained exactly when the old shortest path uses $e$. Let $p_v$ be the maximum of $F$ over the
+endpoints of \emph{all} groups. Warn a group at $v$ if any of these conditions holds.
+
+\begin{itemize}
+\item Either endpoint attains $\lambda+\delta(u,v)$.
+\item Its two endpoint values are different and their maximum is $p_v$.
+\item The group is defective at $t$.
+\end{itemize}
+
+\begin{lemma}[Loss bound]
+Remove every warned selected occurrence. Every remaining
+vector and its key are unchanged, and the number $\ell$ removed on one face
+is at most $5M+gH$.
+\end{lemma}
+\begin{proof}
+Every old user is caught. If only an interior source attains the upper bound, its value exceeds both
+endpoint values. A larger sample outside the group than the maximum of those two would violate
+circular comparisons at that maximum. Thus unequal endpoints trigger the second test. If the
+endpoints agree, $t,v$ have equal key. Let $x$ be their common endpoint meeting. In a group without
+a defect at $t$, every source $i$ satisfies
+\[
+F(i)\le \delta(i,x)+\delta(x,v)-\delta(i,x)-\delta(x,t)
+     =F(a).
+\]
+This precludes a strictly higher interior value.
+
+For each occurrence at most two groups mix users with nonusers. At most two groups satisfy the
+second test, by splitting the samples at $p_v$ using the strict threshold. At most one group is
+defective at $t$. In every remaining warned group both endpoints use $e$, so $\kappa(v)=\kappa(t)$
+by cancellation. The quota pays for at most $H$ selected occurrences of that key per group. With
+$\ell$ the number of selected occurrences removed over this face, including all false positives,
+\[
+\ell\le 5M+gH.
+\]
+Every surviving selected vector and its key are unchanged. Its old shortest paths still have the old
+length, and no path became cheaper.
+\end{proof}
+
+\subsection{Computing the tests}
+
+Endpoint keys, gap samples and usage tests use forward searches from the endpoints, reverse labels
+into the tail and forward labels out of the head. For each group the implementation can scan all $g$
+endpoint pairs for each target. Even $g^2M$ fits the budget. For a defect at the tail we need the
+first meeting and the distances into it. With $x$ that meeting, compare $\delta(i,t)+\delta(a,x)$
+with $\delta(i,x)+\delta(a,t)$ for every group member.
+
+To compute a meeting for sources $a,b$ and target $v$, expose those vertices. Two forward searches
+and one reverse search give the common tight visible vertices. Pick $y$ among them maximizing
+$\delta(y,v)$. If $y$ is a source it is the desired meeting. Otherwise find one strict tight
+incoming DDG arc on each arm at $y$ by scanning the eligible columns. If the desired meeting is
+hidden, it must lie on both incoming segments. A visible predecessor strictly before $y$ on one arm
+cannot be on their common suffix by maximality of $\delta(y,v)$. Different entering children can
+share only marked vertices, so different children force the meeting to be $y$. For a common child
+recurse with the two arc origins and $y$ inside that child. Tight projected subpaths and uniqueness
+preserve the first meeting under this recursion and under the extra price fields. Leaves have
+explicit darts. Just one chain is descended. The cost per meeting is $\widetilde O(z^9)$.
+
+\section{Filling slots and recovering missing vectors}
+
+Switch to the new private prices, denoting their metric again by $\delta$. Recompute keys from the
+endpoints. Fill the quota for each new key, first retaining every survivor. This is possible since
+the survivor keys persist. Let $f$ be the total number of newly filled slots. A key with more than
+$H$ occurrences is heavy. There are at most $M/H$ such keys per group. For each heavy key compute
+one representative meeting $x$. The equal-key lemma applies even to different target vertices.
+
+Let $C$ bound all local encoded distances. Compute labels to and from $x$ and run one
+simultaneous-source search with initial values $C-\delta(i,x)$ at the group sources. The resulting
+label at $v$ is
+\[
+\min_i\{C-\delta(i,x)+\delta(i,v)\}.
+\]
+Every term is at most $C+\delta(x,v)$. Equality of the minimum with this bound holds exactly when
+all paths go through $x$. Call a heavy occurrence \emph{covered} if this equality holds for its
+meeting. One can read its vector entry by adding two distances. The tests take $\widetilde
+O(z^{11})$ per group since there are $\widetilde O(z^2)$ meetings, each with a bounded number of
+searches.
+
+Store an explicit vector if the occurrence is selected \emph{or uncovered}. This includes heavy
+occurrences that failed the test and missed the quota. Only selected vectors participate in the
+permanent row minima. Let $p_0$ count uncovered nonsurvivors across the face. Every such occurrence
+of a light key is newly selected. Failure of the meeting property occurs for at most one group per
+occurrence by Section~5. Hence $p_0\le f+M$. An extra explicit copy of a covered entrant can be
+generated directly from its meeting.
+
+\subsection{Restricted shortest paths}
+
+For each group, classify the occurrences using the surviving selection and the new coverage test.
+Coverage is constant on copies of a vertex. If an uncovered vertex has a surviving copy, temporarily
+make \emph{all} its copies available as incoming rows at that exact price. Charge the additional
+copies to $p_0$. Use the term \emph{warm} for these and the surviving rows. For vertices without a
+survivor or coverage keep all their occurrences in a restricted search. Call those vertices
+\emph{cold}. Sorting or indexing by vertex prevents an arbitrary representative from losing an
+incoming edge in another child.
+
+Fix a source $i$. For each cold vertex $v$ seed the search with the minimum of the following, capped by $C$.
+
+\begin{itemize}
+\item Zero if $i=v$.
+\item $\delta(i,y)+\delta_j(y,v)$ over cold target occurrences in child $j$ and warm rows $y$ in
+that same child. Here $\delta_j$ has been decoded to the parent's metric units.
+\item $\delta(i,x)+\delta(x,v)$ over all the group's heavy meetings $x$.
+\end{itemize}
+
+\begin{lemma}[Recovery]
+The restricted search using just the cold vertices, the induced child rectangles and these seeds
+recovers every missing entry exactly.
+\end{lemma}
+\begin{proof}
+No seed underestimates the distance by the DDG projection and triangle inequalities. Take a shortest
+path in the full child union to a cold vertex. If it stays cold, it starts with the zero seed.
+Otherwise use its last edge from outside to inside. A warm origin supplies the direct offer in that
+child. At a covered origin $y$ use its heavy meeting $x$. The equality
+$\delta(i,y)=\delta(i,x)+\delta(x,y)$ and the bound $\delta(x,v)\le\delta(x,y)+\delta_j(y,v)$ give
+an offer no larger than the optimal prefix through that edge. The rest of the path is cold. This
+proves exact reconstruction by the restricted solve. Seeds and the restricted rectangles count every
+cold incidence, including repeated vertices.
+\end{proof}
+
+For direct offers maintain the binary row-minimum trees of Section~4 with shifts given by each
+selected source vector. Remove lost rows, patch temporary rows for the restricted solve and install
+newly selected rows in the permanent version. Each edited row has polylogarithmically many directory
+occurrences by the rectangle partition. For every source rebuild the owner child's trees, since its
+entry prices may change globally. All other children have unchanged prices and need only the row
+edits. The owner width is $\widetilde O(z^7)$, so full owner rebuilding for $\widetilde O(z^8)$
+sources fits $\widetilde O(z^{15})$.
+
+Restricting a rectangle to sorted sublists preserves Monge order.
+To avoid scanning a full matrix for a sparse restriction, index occurrences
+by child and rectangle. Build the sublists by visiting the cold occurrences
+and their directory entries, routing copies of a vertex to the same
+search label. Likewise, probes of the direct offers access only the
+trees for the rectangle occurrences of the target. Thus beyond the
+owner rebuild and the child list, work per source is linear up to logarithms
+in the affected incidences, once the meeting minima are available.
+
+\section{Counting comparisons without a curve assumption}
+
+The meeting offers require many minima with the same profiles and different shifts. For a source
+interval of length $a_0$ and a roster of $b_0$ sites let $d(i,x)$ be the distance to site $x$.
+Precompute one global minimizer of each ordered difference $d(i,y)-d(i,x)$ by scans, in $\widetilde
+O(1+(a_0+1)(b_0+1)^2)$ time. For a given target the additive shifts $c(x)$ are fixed. Construct a
+binary interval tree for the minimum of $d(i,x)+c(x)$.
+
+\begin{lemma}[Shifted minima]
+After the stated preparation, each choice of
+shifts takes $\Ot((1+b_0)^3)$ time to index and $\Ot(1)$ per lookup.
+\end{lemma}
+\begin{proof}
+On a nonempty interval choose a winner $x$ at the left endpoint. Against each $y$ check both
+endpoints and the precomputed minimizer for $y$ minus $x$ if it lies inside. These tests suffice.
+Any strict interior loss with both endpoints weakly won by $x$ would give a value of the difference
+strictly below both endpoints. A global minimizer outside would yield four alternating positions at
+this interior threshold. Thus a loss is detected even when several minimizers tie. If every test
+passes store the winning identifier. Otherwise split the interval in halves.
+
+Each split has some ordered pair with a weak win followed by a strict loss. Two disjoint intervals
+cannot witness this for the same pair by circular comparison at the shifted threshold. More
+precisely the number of witnessing pairs in the two children sums to at most the parent's count.
+With $k$ levels left and $t_0$ witnessing pairs, the construction charges at most $(1+2kt_0)(b_0+1)$
+candidate units. At a split $t_0\ge1$, which pays for both child roots. This gives $\widetilde
+O((1+b_0)^3)$ work per target and polylogarithmic lookup. An empty roster returns the cap. Repeated
+sites and ties are allowed.
+\end{proof}
+
+For a group, $a_0\le z^6$ and $b_0=\widetilde O(z^2)$, so preparation is $\widetilde O(z^{10})$ and
+a target costs $\widetilde O(z^6)$, chargeable to its missing vector. In particular the count uses
+only a
+four-position exclusion. No geometric arrangement bound is required.
+
+\section{General replacements and the amortized bound}
+
+\subsection{Current distances from a private increasing base}
+
+Within a local epoch let $w$ denote the true packed prices, $u$ the private packed prices and
+$\mathcal L$ the list of edited darts. Initially $u=w$ and the list is empty. Assign a new primary
+value to the true dart and its maximum with the old private value to the private dart. The packing
+has a fixed positive leading scale and a fixed low part for this piece, so $w\le u$ remains true.
+Outside $\mathcal L$ there is equality. On a nonrestart edit prepend the dart to the list, including
+repetitions. Use the current prices in every formula. For example a reversal $10\to2\to6$ leaves the
+private value 10 and current value 6 within an epoch.
+
+\begin{lemma}[Current distance]
+For a source $i$ and target $v$ the exact formula is
+\[
+d_w(i,v)=\min\left(d_u(i,v),\
+ \min_{e=(t,y)\in\mathcal L}
+     \{d_u(i,t)+w(e)+d_w(y,v)\}\right).
+\]
+\end{lemma}
+\begin{proof}
+The outer minimum includes the first term when the list is empty. Every candidate dominates a true
+walk cost. On a shortest true path either all darts avoid the list or its first listed dart has a
+prefix with unchanged prices. The corresponding term is then no larger than the optimum. This
+argument also works with a cap known to dominate the optimum. It handles arbitrarily many later
+discounted darts without replaying obsolete values.
+\end{proof}
+
+Use reverse private searches into listed tails and forward true searches from their heads, all in
+the maintained lower hierarchies. No search uses the top DDG being constructed. The list length is
+less than $z^2$ between restarts. For each source face use Section~7 with profiles $d_u(i,t)$,
+shifts $w(e)+d_w(y,v)$ and the whole facial list. This costs $\widetilde O(z^{11})$ for searches,
+$\widetilde O(z^{12})$ for the pair minima and $\widetilde O(z^{14})$ for the charts of all marked
+targets. A lookup compares a chart entry with the private entry. Extra endpoints are exposed in the
+current
+lower hierarchy. All distances seen at the root therefore refer to the
+same current prices. When a rectangle needs winding information the
+lookup returns the packed optimum, so the path fields are also current.
+
+\head{Cost of the reduction.} In a generic reduction from increase-only DDGs, a build of cost $P_r$
+every $\Delta$ edits contributes $P_r/\Delta$ per edit on average. A rebuild of an overlay by
+$\Delta$ searches of dimension $\widetilde O(\sqrt r)$ with entry cost $Q_r$ would contribute
+$\widetilde O(\Delta\sqrt r\,Q_r)$, subject to the required search and access interfaces. Balancing
+gives a term of order $\sqrt{P_r Q_r\sqrt r}$ in addition to the increasing-base update cost, with
+rounding and scale restrictions. The displayed averaging alone gives no worst-case schedule and a
+scalar lookup alone supplies no path or winding information. Theorem~D.1 of the arXiv version of Das et al.~\cite{DPW}
+states an \emph{amortized} update bound for the DDGs. The proof fixes one piece. If the starting
+charge $P_r$ is per piece, installing $O(n/r)$ copies can cost $O((n/r)P_r)$ before any edits. When
+$P_r<\sqrt r\,Q_r$, rounding the period up to one leaves a $\sqrt r\,Q_r$ term. A worst-case
+conversion, as contemplated in their Section~2, would also need a schedule for overlapping builds
+and replay with a worst-case increase procedure. Here the maxima
+refer only to past edits. Each restart rebuilds just one piece from the
+current prices and the fixed topology. Global preprocessing is never
+repeated.
+
+\subsection{Ledger}
+
+For a face write $a_1$ for the old selected count. The new count is $a_1-\ell+f$. Set
+$\phi=2(gM-a_1)$. The variable incidence work is $I=\ell+f+p_0$. Since $p_0\le f+M$,
+\[
+I+\phi'-\phi\le 3\ell+M\le 3(5M+gH)+M,\qquad I\le 3gM.
+\]
+This pays for a possible surge of entrants even when few slots were lost in the current edit. For
+the owner width $d_0$ the regular work parameter on a face is exactly
+\[
+U_0=g+z^{11}g+(s+1)(2R+d_0+1)g.
+\]
+The group computation over that face uses $U_0+(s+1)I$. Here $z^{11}$ per group pays for full
+incidence scans, alarms, key dictionaries, certificates and pair minima. The repeated term pays for
+both child-list traversals, the owner rebuild and the variable row changes, charts and restricted
+solves. Include a further $z^{11}$ per face for inspections and the face-list length once. These are
+parameters in uniform program bounds with polylogarithmic overhead. The separate recomputation of
+the common layout costs $\widetilde O(z^9)$.
+
+Multiplying $\phi$ by $s+1$ and summing over at most 50 faces gives a potential $\Phi$ per piece.
+Replacing $I$ by $3(5M+gH)+M$ gives a payment of $\widetilde O(z^{15})$ since $sM,sgH,sd_0g$ are
+each $\widetilde O(z^{15})$. The work on an individual edit is $\widetilde O(z^{17})$ since
+$sgM=\widetilde O(z^{17})$.
+
+Let $\Phi_{\max}$ be the potential with every selection empty. It depends only on the topology and
+scale and is $\widetilde O(z^{17})$. Put
+\[
+\rho=z^{15}+\lfloor\Phi_{\max}/z^2\rfloor+1,\qquad
+\Psi=\Phi+\rho|\mathcal L|.
+\]
+Normally take the work parameter $z^{15}$ plus the private repair work, covering both ordinary
+updates, the layout and the current overlay. On the assignment making the age reach $z^2$ update the
+current base and initialize the private structure afresh from it, with work parameter $z^{17}$.
+Initializing a face from no survivors uses $\widetilde O(gz^{11}+(s+1)g(M+R+1))$ work. Restart at
+age zero. Since $z^2\rho\ge z^{17}+\Phi_{\max}$, the saved age term plus one installment pays for
+resetting \emph{and} the new potential. This includes $z=1$. With the per-step payment equal to
+$\rho+z^{15}$ plus the private repair payment, both branches satisfy
+\[
+\mathrm{work}+\Psi'\le\mathrm{payment}+\Psi.
+\]
+In the ordinary case the age term rises by $\rho$ and the incidence
+bound pays for the change in $\Phi$. On a restart the old age is $z^2-1$
+and the new age is zero, so the available amount includes $z^2\rho$.
+Summing over the actual directory is valid because exactly one piece
+changes. Each piece contributes $\widetilde O(z^{17})$ to the potential, so its global bound is
+$\widetilde O(z^{24})$. This is also an upper bound for installing the dynamic tables given the plan
+and raw price data. The complete startup statement includes all earlier preparation and the heap
+arrays.
+
+\section{From the ledger to an online machine}
+
+\subsection{Uniformity and invariant}
+
+The proof first builds finite commands for strict immutable cells, then realizes their calls with
+explicit allocation and collection. A cell is null, a signed integer or a pair. Commands compose
+operations, evaluate two branches on the same input to create a pair, test a computed value, or
+perform a traversal whose entry supplies a frame and zero, one or two children and whose exit
+combines the results. The cell cost relation charges both evaluated subcommands of a pair, only the
+taken arm of a test in addition to the test itself, and every recursion frame. No operation tests
+equality of subtrees. Composition, pairing and tests add one to the sum of their
+evaluated costs. A traversal node adds six to entry, recursive calls
+and exit. A single child suffices to implement a loop with a computed
+stopping test.
+
+For $\beta(x)=\lfloor\log_2|x|\rfloor+2$, taking the logarithm of zero as zero, the price of a
+literal is $1+\beta(x)$. A binary scalar operation costs
+$1+(\beta(x)+\beta(y)+\mathrm{weight}(\mathrm{out}))^2$, with null weight zero and integer weight
+$\beta$. The operations are integer addition, subtraction, multiplication, division, remainder,
+comparison, equality, minimum and maximum. Other elementary operations cost one. These prices allow
+ordinary binary arithmetic, including schoolbook multiplication and long division, with no unit-cost
+operation on large scalars.
+
+For an indexed family of inputs the definition \file{Ctx.Paid} requires
+\[
+\exists\,p,e\quad\forall i\quad\exists k\quad
+  \mathrm{Run}(p,\mathrm{env}(i),X(i),k)
+   \ \land\ k\le L(i)^e(t(i)+1).
+\]
+The syntax $p$ is fixed before the instance $i$. The index describes the family in the proof. Only
+the environment is passed to the command. \file{Ctx.prepare} replaces the proof's size parameter by
+$2^n$, so the logarithmic factor becomes $n+2$ for polynomial preparation on the identical input.
+There is no materialization of a $2^n$ table. The update and query bounds use the original size
+parameter.
+
+\head{Implementing the bounds.}
+To see how this rule applies, encode a fixed tuple by nested pairs.
+Lists have null terminators. A traversal maps or folds a list by one
+recursive call on its tail. To combine results of two subproblems, place
+the saved input in the frame and the subproblems in the child list.
+Induction on a terminating traversal sums the node costs. In particular,
+a scan with $r$ iterations of costs bounded by $L^e(t_i+1)$ costs at
+most a fixed power of $L$ times $1+r+\sum_i t_i$.
+
+Keep indexed data in binary trees using the bits of a bounded index.
+A probe follows one path. A persistent write copies that path, sharing
+the sibling at each step. Traversing the bits by division and remainder
+takes polylogarithmic time for polynomial keys, even at the stated
+scalar prices. A list of records can thus be bucketed by keys and
+enumerated in key order by traversing the occupied trie. Ordered
+interval trees store subtree minima and the switch or pending assignment
+described in Section~4. All the fields used in the comparisons are
+polynomially bounded by the fixed number of scales and packed fields.
+Search sums can be capped above a simple-path bound, using another
+polynomial bound for sums with seed labels. Differences may be signed.
+Dictionaries for copies use actual list positions as keys, so repeated
+boundary vertices do not require an uncharged search.
+
+These constructions implement the scans, group operations, tree edits
+and nested searches in Sections~4--8 by composition. A fixed number of
+levels of calls multiplies their logarithmic factors. Balanced binary
+recursions use the sums of their local costs, as in the count in Section~7.
+During preprocessing a polynomial number of scans of polynomial lists
+also fits the preparation rule. Loops use counters and values from the
+tape or the store. In particular the decomposition is computed once
+by the initialization program.
+
+The invariant is a \file{Version} with legal genuine prices and one epoch per top child,
+synchronized with its owner's local prices. Each epoch is generated from a fresh state followed by
+the edits since its own last restart. The encoded data are the static plan and a trie of saved
+epochs. Each saved epoch holds the two ordinary bases, age and list, private group data, and current
+overlay. Selections obey the cap. Exact marked lookup either reads a vector or adds the certified
+distances, then applies the current overlay. The proofs of membership, synchronization and
+correctness do not appear in the stored cells.
+
+\file{Ctx.Replacing.run} produces the next data from the old data, edge and value.
+\file{Ctx.Serving.ask} produces the encoded answer from the data and two vertices. The uniform
+construction chooses single programs on the universal families. In particular if $m_1\le
+L^e(\mathrm{work}+1)$ is the measured edit time, then
+\[
+m_1+L^e\sum\Psi'\ \le\ L^e(\mathrm{payment}+1)+L^e\sum\Psi.
+\]
+The same coefficient scales both potentials. The reachable representation is polynomially bounded.
+Fresh creation and each individual change add at most polynomially many cells by the command cost. A
+saved piece has fewer than $z^2$ edits in its generation and there are polynomially many pieces.
+Thus this bound has no dependence on the total length of the history.
+
+\subsection{Physical heap, time and storage}
+
+For a fixed exponent $a$ chosen from those program bounds let $P_0=(n+2)^a$ and $K=64(P_0+1)$. Use
+address 0 for null and addresses 1 through $K$ for nodes. The seven tags are free, pair, integer
+zero and four sign/low-bit choices. A nonzero integer points to the representation of $\lfloor
+|x|/2\rfloor$. Its digit chain, including the zero, has length at most $\beta(x)$. A direct-address
+directory indexed by tag and two child addresses interns equal nodes. The stack of continuations
+holds code positions and at most two addresses per frame.
+
+Count every incoming child reference with multiplicity and one root reference. No node is reclaimed
+inside the command. Queue every creation, the old root on reassignment, and both children on
+deletion. A pending address may be stale. Delete only an occupied zero-reference node. Each pop from
+a nonempty stack decreases twice the occupied count plus the pending length by exactly one,
+including a skipped pop. If the stack empties, every occupied node is reachable from the root, since
+a nonroot node must then have a parent of strictly larger rank. Hence the load is bounded by twice
+the reachable representation bound. Otherwise enough pops to pay the current growth restore the
+previous bound. In detail, deleting a node decreases
+twice the occupied count by two and increases the pending length by one
+after the pop and two pushes. A skipped pop simply removes its entry.
+A live node cannot have a child reclaimed while the parent's reference
+is counted. At empty stack a chain of incoming references must end at
+the root because ranks strictly increase along it.
+
+The physical interpreter charges one per control transition, except
+that entry to a traversal costs six and an operation costs its scalar
+or elementary price. A composition or test uses two control transitions,
+pairing uses three and traversal adds at most three transitions after
+entry, apart from its subcomputations. Hence structural induction bounds
+the meter by three times the cell cost. Each fresh node adds at most
+three to the load, counting its pending entry, and each digit chain fits
+the scalar allowance. In particular the heap realization turns a command of cost $m_1$ into heap
+execution with load growth at most $6m_1$. \file{Exec.path} and \file{Trace.eval} connect it to the
+running interpreter with metered ticks $m_1\le c_1\le 3m_1$. Put
+$e_1=3\,\mathrm{weight}(\mathrm{tape})$ for startup or $3(2+\beta(x)+\beta(y))$ for an operation's
+arguments. The call publishes a new root, retaining the previous logical root for a query, and
+performs $e_1+6c_1+1$ collection steps. For returned scalar $v_0$ its bill is
+\[
+2e_1+7c_1+3+\beta(v_0)
+\ \le\ 2e_1+21m_1+3+\beta(v_0).
+\]
+Input and output for individual requests have polylogarithmic cost. \file{Scheme.service} scales the
+cell potential by 21 and absorbs the I/O overhead into the common logarithmic factor. Queries
+preserve this credit. Telescoping gives the two separate totals by \file{Service.correct}.
+
+The reserved word count is
+\[
+7(K+1)^2+75(K+1)+\mathrm{codeWords}+a+1.
+\]
+The first term reserves all tag and child combinations.
+The linear term covers three node fields, a count, free and pending
+stacks, five fields per control frame and 64 slots per index for
+registers, input and scalar scratch. Code uses two words per primitive
+plus literal bits, three per binary constructor and four per test. Startup pays this count plus its
+call bill, bounded by the count plus $K$. The proof gives finite representations of stores, control,
+every tick and collection prefixes, and bound operand and result space. The address range inequality
+of Section~2 holds with $w=b+h+D+E+8$ sufficient. Large integer values use multiple words. The
+storage is independent of stream length, even across repeated restarts.
+
+The machine counts bounded random-access record and stack operations and the specified scalar costs.
+Function updates in the mathematical store denote mutations at the addressed entries. In particular
+count updates touch at most two indices including the case of equal children. The proof concerns
+this explicit abstract machine. Lean's evaluator performance, a compilation to a flat instruction
+set and a bit-circuit implementation of the scalar primitives are outside the theorem. The finite
+program existence proof uses classical reasoning. It supplies no extracted graph-service binary or
+practical numerical values for the polynomial and logarithmic exponents.
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:main}]
+Use 50 hole slots. Choose a fixed exponent $a$ large enough to bound the
+persistent representation, individual run costs and input and output by
+$P_0$. The slack in $K$ covers the intermediate growth and sweep, including
+the argument and old root. The fixed program and exponent are chosen
+for the family with density and length bounds $D,E$. A polynomial $P$
+covers the reserved words and the startup bill. A common logarithmic
+factor covers the single-step bounds and the scaled initial potential.
+By $z^{23}\le n$ their powers $24,17,15,15$ of $z$ give the four budget
+inequalities in Section~2 after raising to the power 23.
+
+Starting from the initialized state, preserve the invariant by the owner
+update or the read-only logical query. Sections~4--8 prove the marked
+metric and the exposed endpoints exact at every step. Decoding at the
+root gives a shortest genuine walk or infinity by the threshold argument.
+The physical call returns the specified encoding. Summing the update
+inequality cancels intermediate credits, including across intervening
+queries. Dropping the final nonnegative credit proves the prefix bound.
+This induction works for every continuation of the same initialized store.
+\end{proof}
+
+\section{Formal verification and scope}
+
+The Lean 4.37.1 theorem \file{Planar.SCPU.Heap.exact_distances} in
+\file{Planar/HMain.lean} proves both the service invariant and the execution
+guarantee of Section~2. It constructs the plan and programs from the stated
+inputs, with no external certificate. Its axioms are \file{propext},
+\file{Classical.choice} and \file{Quot.sound}.
+
+Run {\small\texttt{bash lean/verify.sh -{}-full}} for the build, comparison
+with the standalone specification, axiom audit and kernel replay.
+Separately, \file{bash verification/test.sh} checks components against
+static distances, with zero weights, unreachable pairs and reversals.
+It also exercises the heap interpreter.
+
+The polynomial exponents may be large. The graph is fixed and lengths are bounded
+nonnegative integers. Improving both worst-case exponents remains open here.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{CMT}
+P.~Charalampopoulos, S.~Mozes and B.~Tebeka.
+Exact distance oracles for planar graphs with failing vertices.
+2018, revised 2021. \arx{1807.05968v3}.
+
+\bibitem{DPW}
+D.~Das, M.~Probst Gutenberg and C.~Wulff-Nilsen.
+A near-optimal offline algorithm for dynamic all-pairs shortest paths in planar digraphs.
+\emph{SODA}, 2022, pp.~3482--3495.
+\href{https://doi.org/10.1137/1.9781611977073.138}{doi:10.1137/1.9781611977073.138}.
+\arx{2606.01809v1}.
+
+\bibitem{FR}
+J.~Fakcharoenphol and S.~Rao.
+\href{https://theory.cpe.ku.ac.th/~jittat/papers/negcycle.pdf}{Planar graphs,
+negative weight edges, shortest paths, and near linear time}.
+\emph{FOCS}, 2001, pp.~232--241.
+
+\bibitem{GK}
+P.~Gawrychowski and A.~Karczmarz.
+Improved bounds for shortest paths in dense distance graphs.
+July 2016. \arx{1602.07013v2}.
+
+\bibitem{KW}
+A.~Karczmarz and M.~W{\l}odarczyk.
+Breaking two barriers for dynamic planar reachability.
+October 2026. \arx{2610.13473v1}.
+
+\bibitem{Klein}
+P.~N. Klein.
+\href{https://dl.acm.org/doi/10.5555/1070432.1070454}{Multiple-source shortest paths in planar graphs}.
+\emph{SODA}, 2005, pp.~146--155.
+
+\bibitem{MP}
+S.~Mozes and D.~Prigan.
+Distances in planar graphs are almost for free!
+March 2026. \arx{2603.26313v1}.
+
+\end{thebibliography}
+\endgroup
+\end{document}

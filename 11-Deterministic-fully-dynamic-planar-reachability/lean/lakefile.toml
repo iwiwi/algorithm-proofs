@@ -1,0 +1,17 @@
+name = "PlanarReach"
+version = "0.1.0"
+defaultTargets = ["Reach", "Solution"]
+
+[[lean_lib]]
+name = "Reach"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_exe]]
+name = "checkPoll"
+srcDir = "scripts"
+root = "LeanPoll"
