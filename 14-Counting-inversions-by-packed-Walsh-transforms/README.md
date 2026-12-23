@@ -1,5 +1,7 @@
 # Counting inversions by packed Walsh transforms
 
+[![Hexagon: 2612.06590v1](https://img.shields.io/badge/Hexagon-2612.06590v1-4F46A5)](https://hexagonmath.org/2612.06590v1)
+
 **A deterministic uniform word RAM counts inversions in $n\sqrt{\log n}\,(\log\log n)^{-1/4}2^{O((\log\log\log\log n)^2)}$ worst-case time and linear space.** All preprocessing is charged. It can return all counts of strictly larger earlier keys in the same time, including when keys tie.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorems](lean/Fast/Main.lean) · [Independent statement](lean/Challenge.lean) · [Verification guide](lean/README.md)

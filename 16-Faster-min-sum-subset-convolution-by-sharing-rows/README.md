@@ -1,5 +1,7 @@
 # Faster min-sum subset convolution by sharing rows
 
+[![Hexagon: 2612.06592v1](https://img.shields.io/badge/Hexagon-2612.06592v1-4F46A5)](https://hexagonmath.org/2612.06592v1)
+
 **All $2^n$ minima and their least witnesses take $O^*(2.80873497^n)$ time and $O^*(2.57998897^n)$ peak space.** A second algorithm uses $O^*(2^n)$ peak space and $O^*(2.851786^n)$ time. Both are deterministic worst-case bounds for arbitrary signed integer tables. The star hides a polynomial in the dimension $n$ and the input bit bound $b$.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorems](lean/Solution.lean) · [Formal statement](lean/Challenge.lean) · [Verification guide](lean/README.md)

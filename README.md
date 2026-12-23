@@ -124,7 +124,7 @@ With at most $n$ live intervals, we maintain the maximum number of intervals sch
 
 ### 13　[Exact two-dimensional range LIS lengths in almost-linear time](13-Exact-two-dimensional-range-LIS-lengths-in-almost-linear-time/)
 
-[PDF](13-Exact-two-dimensional-range-LIS-lengths-in-almost-linear-time/paper/main.pdf) · [Lean proof](13-Exact-two-dimensional-range-LIS-lengths-in-almost-linear-time/lean/Solution.lean)
+**[Hexagon](https://hexagonmath.org/2612.06589v1)** · [PDF](13-Exact-two-dimensional-range-LIS-lengths-in-almost-linear-time/paper/main.pdf) · [Lean proof](13-Exact-two-dimensional-range-LIS-lengths-in-almost-linear-time/lean/Solution.lean)
 
 For a permutation of length $n$, we compute the exact LIS lengths in $n$ rectangles in **$n^{1+o(1)}$ deterministic total time** and $O(n\log^3 n)$ words. A separate static index answers each length query in $O(\log^\ast n)$ worst-case time after $n^{1+o(1)}$ preprocessing.
 
@@ -134,7 +134,7 @@ For a permutation of length $n$, we compute the exact LIS lengths in $n$ rectang
 
 ### 14　[Counting inversions by packed Walsh transforms](14-Counting-inversions-by-packed-Walsh-transforms/)
 
-[PDF](14-Counting-inversions-by-packed-Walsh-transforms/paper/main.pdf) · [Lean proof](14-Counting-inversions-by-packed-Walsh-transforms/lean/Fast/Main.lean)
+**[Hexagon](https://hexagonmath.org/2612.06590v1)** · [PDF](14-Counting-inversions-by-packed-Walsh-transforms/paper/main.pdf) · [Lean proof](14-Counting-inversions-by-packed-Walsh-transforms/lean/Fast/Main.lean)
 
 A deterministic word RAM counts inversions in **$n\sqrt{\log n}\,(\log\log n)^{-1/4}2^{O((\log\log\log\log n)^2)}$ worst-case time** and linear space, including preprocessing. Within the same total time, it can count the larger keys to the left of every position.
 
@@ -144,7 +144,7 @@ A deterministic word RAM counts inversions in **$n\sqrt{\log n}\,(\log\log n)^{-
 
 ### 15　[Exact planar diameter below the three-halves exponent](15-Exact-planar-diameter-below-the-three-halves-exponent/)
 
-[PDF](15-Exact-planar-diameter-below-the-three-halves-exponent/paper/main.pdf) · [Lean proof](15-Exact-planar-diameter-below-the-three-halves-exponent/lean/Solution.lean)
+**[Hexagon](https://hexagonmath.org/2612.06591v1)** · [PDF](15-Exact-planar-diameter-below-the-three-halves-exponent/paper/main.pdf) · [Lean proof](15-Exact-planar-diameter-below-the-three-halves-exponent/lean/Solution.lean)
 
 Given a planar embedding of a connected simple unweighted graph, we compute its exact diameter and every vertex’s eccentricity in **$O(n^{3/2-1/2176})$ deterministic worst-case time**.
 
@@ -154,7 +154,7 @@ Given a planar embedding of a connected simple unweighted graph, we compute its 
 
 ### 16　[Faster min-sum subset convolution by sharing rows](16-Faster-min-sum-subset-convolution-by-sharing-rows/)
 
-[PDF](16-Faster-min-sum-subset-convolution-by-sharing-rows/paper/main.pdf) · [Lean proof](16-Faster-min-sum-subset-convolution-by-sharing-rows/lean/Solution.lean)
+**[Hexagon](https://hexagonmath.org/2612.06592v1)** · [PDF](16-Faster-min-sum-subset-convolution-by-sharing-rows/paper/main.pdf) · [Lean proof](16-Faster-min-sum-subset-convolution-by-sharing-rows/lean/Solution.lean)
 
 For two tables of signed integers, we compute all $2^n$ minima and the smallest minimizing submask for each in **$O^\ast(2.80873497^n)$ deterministic worst-case time** and $O^\ast(2.57998897^n)$ peak space.
 

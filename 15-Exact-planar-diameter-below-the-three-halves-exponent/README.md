@@ -1,5 +1,7 @@
 # Exact planar diameter below the three-halves exponent
 
+[![Hexagon: 2612.06591v1](https://img.shields.io/badge/Hexagon-2612.06591v1-4F46A5)](https://hexagonmath.org/2612.06591v1)
+
 **A deterministic algorithm computes the exact diameter and every eccentricity of a connected simple embedded unweighted planar graph in $O(n^{3/2-1/2176})$ worst-case time.** The bound includes preprocessing and output.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorems](lean/Solution.lean) · [Independent statements](lean/Challenge.lean) · [Verification guide](lean/README.md) · [Replay](verification/replay.sh)

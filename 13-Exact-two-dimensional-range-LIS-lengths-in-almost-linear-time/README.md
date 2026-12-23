@@ -1,5 +1,7 @@
 # Exact two-dimensional range LIS lengths in almost-linear time
 
+[![Hexagon: 2612.06589v1](https://img.shields.io/badge/Hexagon-2612.06589v1-4F46A5)](https://hexagonmath.org/2612.06589v1)
+
 **For a permutation of length $n$, the exact LIS lengths in $n$ closed rectangles take $n^{1+o(1)}$ deterministic total time, including preprocessing.** A static index with the same asymptotic construction time and space answers each rectangle in $O(\log^\ast n)$ worst-case time.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/Solution.lean#L19) · [Challenge](lean/Challenge.lean) · [Verification guide](lean/README.md#verify)
