@@ -1,0 +1,2604 @@
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Give the large Latin Modern delimiters their usual text equivalents.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Exact two-dimensional range LIS lengths in almost-linear time},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1.}\enspace}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\lid}{\operatorname{bits}}
+\newcommand{\LIS}{\operatorname{LIS}}
+\newcommand{\al}{\alpha}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\mass}{\operatorname{mass}}
+\newcommand{\soft}{\widetilde O}
+\newcommand{\arx}[1]{\mbox{\href{https://arxiv.org/abs/#1}{arXiv:#1}}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\texttt{#1}}}
+\newcommand{\ind}[1]{\mathbf{1}[#1]}
+\newcommand{\cut}{\mathcal C}
+\newcommand{\starred}{\mathcal W}
+\title{Exact two-dimensional range LIS lengths\\in almost-linear time}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For a permutation of length $n$ and $n$ closed rectangles in the
+index--value plane, we compute all longest increasing subsequence
+lengths in deterministic $n^{1+o(1)}$ total time and
+$O(n\log^3 n)$ words. This is independent of the sum of the lengths. A static index with
+$n^{1+o(1)}$ construction time and space answers a rectangle
+in $O(\log^* n)$ worst-case time. Allowing $O_\delta(n^{1+\delta})$
+preprocessing for any fixed $\delta>0$ gives constant query time.
+Both indexes can also report an attaining chain in time additive
+in its length.
+At a vertical cut we share strings of score increments across many
+endpoints. A block of competing splits wins on an interval of rows.
+A winner from its last such row directs searches on earlier rows.
+Grouping a decreasing number of tree levels at a time balances
+the cost of finding these witnesses against the cost of using them.
+For the fastest queries, two integer sums identify an entire vector
+of partial ranks for simultaneous comparisons. Lean proofs cover
+fixed word RAM programs, including preprocessing, memory usage
+and recovery after each query.
+\end{abstract}
+
+\section{Introduction}
+On an increasing permutation, $n$ full-grid queries ask for $n$
+numbers but listing the chains takes $n^2$ entries. Can we avoid
+paying for the intermediate lengths too, for arbitrary permutations
+and arbitrary overlap?
+
+Let $A[1..n]$ be a permutation of $1,\ldots,n$. A query
+$q=[l,r]\times[a,b]$ has integer endpoints with
+$1\le l\le r\le n$ and $1\le a\le b\le n$. We seek the largest $s$
+for which there exist
+\[
+ l\le i_1<\dots<i_s\le r,\qquad
+ a\le A[i_1]<\dots<A[i_s]\le b.
+\]
+The empty chain is allowed. Write $\lid(z)=1+\floor{\log_2(z+1)}$ and put
+\[
+ H=\lid(n),\qquad L=\lid(H),\qquad J=\lid(L).
+\]
+
+\begin{theorem}\label{thm:batch}
+One deterministic word RAM program answers any list of up to $n$
+queries in order, including all preprocessing, in
+\[
+ O\!\left(n\log^8 n\,2^{\sqrt{2\log_2 n}}\right)
+       =n^{1+o(1)}
+\]
+time and at most as many words up to a constant factor.
+An offline version achieves the same time bound with
+$O(n\log^3 n)$ peak words.
+\end{theorem}
+
+\begin{theorem}\label{thm:static}
+There are deterministic static indexes with the following bounds.
+Construction uses the permutation alone and includes all workspace.
+Any number of queries may be issued adaptively.
+\[
+\begin{array}{lll}
+\text{Index}&\text{Construction time and peak words}
+                  &\text{Worst-case time per query}\\
+\text{Uniform}& n^{1+o(1)}&O(\log^* n)\\
+\text{For fixed integer } d\ge1&
+ O_d(n^{1+1/d})&O_d(1)
+\end{array}
+\]
+In the second row the programs and constants may depend on $d$.
+\end{theorem}
+
+The batch guarantee includes the empty input. Its factor above linear
+grows more slowly than any positive power of $n$. For instance
+the total is $O(n^{5/4})$. The program is independent of which
+power estimate we use. The same uniformity holds for the first
+row of Theorem~\ref{thm:static}. For fixed $\delta>0$, taking
+$d=\ceil{1/\delta}$ in the second row gives the tradeoff in the
+abstract. A separate reporting version in Section~\ref{sec:report}
+achieves both rows with $O(1+\ell)$ extra query time for an
+answer of length $\ell$.
+
+We also give intermediate tradeoffs with smaller explicit construction
+bounds. In particular the batch construction itself answers
+independent queries in $O(H^4\,2^{\floor{\sqrt{2H}}})$ time each. The large constants throughout
+reflect an emphasis on asymptotic bounds and verification.
+
+\head{Model}
+The input contains the size, query count, permutation and four words
+per rectangle. In the static version the initial count is zero.
+A later query supplies just four words and returns one.
+The optional reporting program also emits a sequence of values. There is no
+randomness, advice or table supplied with the program. Words are
+unsigned with $2(K+cH+4)$ bits, with $c=2$ or $104$ and a fixed
+program-dependent constant $K$. Unit operations include word reads and writes, branching, comparisons,
+addition, truncated subtraction, multiplication, integer division and
+remainder. The bounds are worst-case, including all storage reserved
+for a question and its rollback. Section~\ref{sec:machine} specifies
+the implementation and its accounting.
+
+\subsection{Comparison with previous work}
+Write $\ell$ for a query's answer, $T$ for the sum of the answers,
+and $\soft$ for suppression of logarithmic factors. Table~\ref{tab:prior}
+uses $n$ queries. The first two results produce actual chains.
+
+\begin{table}[ht]
+\centering\small
+\caption{Total time on $n$ rectangles, including preprocessing.
+$T$ can reach $n^2$.}\label{tab:prior}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Method & Task and guarantee & Total time\\
+\midrule
+Karthik C.~S. and Rahul~\cite[Thm.~1]{KR} &
+ Reporting, high probability & $\soft(n^{3/2})+O(T)$\\
+di Gravina and Di Gregorio~\cite[Thm.~2.1]{DG} &
+ Reporting, deterministic & $O((n+T)H^3)$\\
+Their Theorem~5.2, specialized &
+ Length, deterministic & $\soft(n^{3/2})$\\
+Theorem~\ref{thm:batch} & Length, deterministic & $n^{1+o(1)}$\\
+Proposition~\ref{prop:report} & Reporting, deterministic & $n^{1+o(1)}+O(T)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Karthik C.~S. and Rahul give an offline reporting bound with high
+probability for both time and correctness. Their conditional lower
+bound in Theorem~3 concerns \emph{colored} chains, all of whose points
+must have the same color. The choice of the best color is absent here.
+The November 2026 preprint of di Gravina and Di Gregorio gives an
+index with $O(nH^3)$ construction and $O((1+\ell)H^3)$ reporting
+time. Its frontier construction in Section~2 searches for endpoints
+at all intermediate lengths before traceback. Omitting traceback alone
+leaves length-dependent work. Their weighted colored algorithm in
+Section~5.2 gives a separate deterministic $\soft(n\sqrt{Q}+Q)$
+score bound for $Q$ queries. Use one color and weight one. For
+$Q=n$ and $n>\lceil\sqrt n\rceil$, their heavy-color construction
+also works with unknown endpoints, using $\soft(n^{3/2})$
+preprocessing and $\soft(\sqrt n)$ time per question.
+
+Index intervals with no value filter are a different problem.
+For instance, Gawrychowski, Gorbachev and Kociumaka~\cite[Lemma~B.14]{GGK}
+give $O(nH^2)$ preprocessing and $O(H)$ length queries in one dimension.
+Their Theorem~1.3 gives reporting tradeoffs. Korogi~\cite[Thm.~1.1]{Ko}
+achieves $O(nH^2)$ preprocessing and $O(H)$ score queries even with
+positive weights, assuming constant-time exact weight operations.
+Koo and Moschetti~\cite[Cor.~8]{KM} obtain the same times through
+weighted red--blue interval queries. We use a single-crossing
+principle related to Korogi's. Our first-letter profiles build on
+the sweep in Sections~3--4 of the dynamic LIS manuscript~\cite{Dynamic}.
+
+The point-location methods for alignment oracles of
+Charalampopoulos, Gawrychowski, Mozes and Weimann~\cite{CGMW}
+motivate our use of ordered sites and witnesses. Their size parameter
+is the product of the string lengths. Theorem~1.1 of Mozes and
+Prigan~\cite{MP} likewise measures a planar distance oracle in the
+number of graph vertices. A direct alignment grid of the permutation
+against $1,\ldots,n$ has $\Theta(n^2)$ vertices despite having just
+$n$ matches. Our construction works with the changes at those matches.
+
+\subsection{Idea of the construction}
+Cut the index interval into two pieces. Every chain crosses at some
+value $t$. We could try all splits by adding two scores, one for a
+left chain ending at most at $t$ and one for a right chain starting
+above $t$. This is an entry of a max-plus matrix product. Both the row
+and the column of the product are specified by \emph{two} endpoints.
+
+We store changes of the left score on a tree of aligned value intervals.
+After subtracting its initial value on such an interval, the same
+function can be used for many choices of left endpoints. For each
+distinct function at that place, we build a search structure called
+a \emph{guide}. Its purpose is to find the best split against any
+right endpoint pair. Right scores are also stored by their changes.
+
+The principal difficulty is to construct guides without enumerating
+either all the right profiles or all their interactions with the left
+profiles. A block of splits is active on a row if it wins for at least
+one right value bound on that row. We show how to find its first
+and last active rows using two smaller guides. A winner at the last
+row then directs searches throughout that interval. In one descent
+we reduce many blocks to at most two possibilities. Reducing to two
+at \emph{every} binary level would be too expensive. We instead
+take groups of levels and use a decreasing group size to pay for
+the more expensive searches higher in the tree.
+
+For very fast queries we combine many direction tests. Their
+outcomes form a monotone Boolean sequence. We compare partial
+ranks in parallel by a table lookup, repeating on a smaller
+list if two ranks collide. In general the table of all possible
+rank vectors would be far too large. Here two query vectors can
+exchange order at most once. Their sums and first moments suffice
+to distinguish them.
+
+Sections~\ref{sec:profiles}--\ref{sec:bill} prove the batch
+bound and give the first set of static tradeoffs.
+Section~\ref{sec:fast} accelerates individual comparisons.
+Sections~\ref{sec:blocks}--\ref{sec:moments} develop the simultaneous
+search for Theorem~\ref{thm:static}. The word implementation and the
+Lean theorems follow in Sections~\ref{sec:machine} and~\ref{sec:lean}.
+Sections~\ref{sec:report} and~\ref{sec:slabs} give the reporting
+and reduced-space variants, respectively.
+
+\section{Profiles and a persistent sweep}\label{sec:profiles}
+For now count ordinary arithmetic, pair construction and access, and a
+lookup or insertion in an exact dictionary as elementary operations.
+A reference to an immutable object takes one word. We account for the
+dictionary implementation in the final bounds.
+
+For a word $W$ of positive integers, let $S_W(a,t)$ be the length of
+a longest strictly increasing subsequence with letters in $(a,t]$.
+This is zero for $t\le a$. For fixed $a$ call this function of the cap
+$t$ a \emph{profile}. It is nondecreasing, with all jumps in
+$\{0,1\}$. Raising the floor $a$ by one can remove at most one member
+of any chain. These facts use unit contributions and strict increase.
+
+\subsection{Comparing profiles with a common suffix}
+Call an integer-valued function a \emph{valley} on an integer interval
+if each sublevel set is an interval, allowing the empty set.
+Equivalently, at three ordered arguments its middle value is at most
+the maximum of the other two. In particular, a strict increase cannot
+be followed later by a strict decrease. Indeed, over the portion
+starting just before the increase and ending just after the decrease,
+the maximum would exceed both endpoint values.
+
+\begin{lemma}\label{lem:valley}
+For any words $U,W$ and floors $a,b$, the difference
+\[
+ S_{UW}(a,t)-S_W(b,t)
+\]
+is a valley on $t\ge\max(a,b)$. If $a\ge b$, it is nondecreasing there.
+\end{lemma}
+
+\begin{proof}
+Start with $W$ empty and append its letters one by one. Initially the
+difference is nondecreasing. Appending $z$ above a profile's floor
+changes that profile $f$ by
+\[
+ f'(t)=
+ \begin{cases}
+ f(t),&t<z,\\
+ \max\{f(t),1+f(z-1)\},&t\ge z .
+ \end{cases}
+\]
+A chain using the new last letter has the indicated best length.
+Appending a letter at or below the floor has no effect.
+
+Write $f,g$ for the current first and second profiles. For any integer
+$c$ consider the set $I=\{t:f(t)\le g(t)+c\}$ in the claimed domain.
+We will preserve intervals, and in the case $a\ge b$ preserve initial
+intervals. If $z>\max(a,b)$, both profiles change by the rule. Put
+$A=1+f(z-1)$ and $B=1+g(z-1)$. Below $z$ the set is unchanged.
+\begin{itemize}
+\item If $z-1\in I$ then $A\le B+c$. At $t\ge z$ the new condition
+is membership in $I$ or $f(t)\le B+c$. The added initial interval
+of the tail joins $I$ at $z-1$.
+\item If $z-1\notin I$ then $A>B+c$. At $t\ge z$ we now need both
+membership in $I$ and $g(t)+c\ge A$. Thus only a suffix of the old
+tail can remain. The old interval could not have points on both sides
+of $z-1$. An old initial interval has no points at all in this tail.
+\end{itemize}
+When just $f$ changes we have $a<z\le b$. Throughout the domain we
+intersect $I$ with the suffix $g(t)+c\ge 1+f(z-1)$. When just $g$
+changes we have $b<z\le a$ and take the union of the old initial
+interval with $f(t)\le 1+g(z-1)+c$, another initial interval.
+This proves both assertions for every $c$.
+\end{proof}
+
+We will compare right profiles even at caps below their floors.
+Use the continuation
+\begin{equation}\label{eq:pad}
+ G_W(a,t)=\min(a,t)+S_W(a,t).
+\end{equation}
+It agrees with $t$ through the floor, then continues with the ordinary
+jumps. In particular $G_W(a,t)\le t$. Increasing $a$ by one increases
+each entry by zero or one, by the single-letter loss bound above.
+
+\begin{corollary}\label{cor:padded}
+The difference $G_{UW}(a,t)-G_W(b,t)$ is a valley on \emph{all} caps
+$t\ge 0$, and is nondecreasing if $a\ge b$.
+\end{corollary}
+\begin{proof}
+Above both floors, use Lemma~\ref{lem:valley} and a constant shift.
+For $a\ge b$ the first function has unit jumps up to $a$, so the
+difference is nondecreasing there too. For $a<b$ the second has unit
+jumps up to $b$, so the difference is nonincreasing up to $b$.
+This initial portion followed by a valley at the common endpoint
+is a valley.
+\end{proof}
+
+\subsection{First letters and splicing}
+Set $N=2^H$, so $n+1<N\le 2(n+1)$. Use complete binary trees over
+the same $N$ possible keys. For an occurrence $z$ with suffix $V$
+strictly after it, the best score starting at that occurrence, also
+allowing the empty chain, is
+\begin{equation}\label{eq:start}
+ E_{z,V}(t)=
+ \begin{cases}
+ 0,&t<z,\\
+ 1+S_V(z,t),&t\ge z.
+ \end{cases}
+\end{equation}
+For a band $(p,q]$ of first letters let $F_{W,p,q}$ be the pointwise
+maximum of these functions for starts in the band, with zero included.
+Only the first letter must be in the band. This envelope too has
+jumps of zero or one. In particular $F_{W,a,N}(t)=S_W(a,t)$.
+
+\begin{lemma}\label{lem:splice}
+For two consecutive bands in a word, let $f$ be the lower band's
+envelope and $g$ the higher one's. The caps where $g>f$ form a suffix.
+\end{lemma}
+\begin{proof}
+First consider two starts $z<z'$. The higher start cannot win below
+$z'$. If the lower start occurs earlier, its position can precede
+every chain from the higher start. Otherwise the suffix after $z'$
+has the suffix after $z$ as a suffix. On the common domain the two
+scores both include one for the start. Lemma~\ref{lem:valley} with
+higher floor $z'$ for the longer suffix shows that the higher score
+minus the lower is nondecreasing there. For bands, fix a higher start
+attaining a strict victory. It continues to beat each lower start
+and zero at all later caps.
+\end{proof}
+
+A \emph{jump tree} stores the increments
+$\Delta f(t)=f(t)-f(t-1)$, $1\le t\le N$.
+Each internal node stores the sum of its leaves, its \emph{mass}.
+At a node for $(s,s+2^d]$ the tree represents exactly the normalized
+profile $f(t)-f(s)$ there. We assign identical trees identical
+handles by interning ordered pairs, including the mass as a field.
+All-zero and all-one trees can share the same child twice.
+Reading a prefix sum, changing a single jump and replacing a prefix
+of jumps by ones each cost $O(H+1)$, copying just the affected path
+and reusing any whole subtrees.
+
+To splice $f$ and $g$ into $\max(f,g)$, descend with the lead
+$\delta=f(s)-g(s)\ge0$ at the start of the current interval.
+At the root $\delta=0$. If the mass of $g$ is at most the mass of
+$f$ plus $\delta$, the higher band fails to win at the end and hence
+throughout. Return the first tree. Otherwise at a leaf store the
+winning second jump minus $\delta$. At an internal node let $a,b$
+be the two left masses.
+\begin{itemize}
+\item For $b>\delta+a$, splice the left children with lead
+$\delta$ and take the right child of $g$.
+\item For $b\le\delta+a$, take the left child of $f$ and splice
+the right children with lead $\delta+a-b$.
+\end{itemize}
+Lemma~\ref{lem:splice} justifies the unchanged child in each case.
+At the crossing leaf the lead adjustment gives the increment over
+the previous maximum. This proves the rule by induction and bounds
+the time and the number of new nodes by $O(H+1)$.
+
+\subsection{Building a history}\label{sec:history}
+Keep an outer tree indexed by first letter, with the envelope for its
+interval of possible starts at each node. In the empty version all
+intervals of a given height share one node. To gather the envelope
+above a floor, follow its boundary path and splice the selected whole
+subtrees in value order. To prepend $z$ to a word $W$, gather above
+$z$, add the jump at $z$ in~\eqref{eq:start} and replace that leaf.
+Rebuild the ancestors by splicing. The old positions retain all their
+old continuations. Thus the invariant follows by induction. Save every
+version, sharing all untouched nodes. We call this sequence of
+versions a \emph{history}.
+
+An \emph{absolute label} consists of the location $(s,d)$ of a jump
+subtree and its handle. In particular it carries no score offset or
+version number. We only charge positive-mass labels. The descendants
+of a newly linked subtree that were copied from an older tree retain
+their locations. Interning a subtree at one location cannot by itself
+pay for all its other locations, which is why the alignment in the
+splice matters.
+
+\begin{lemma}\label{lem:history}
+A history of $D$ letters takes $O((D+1)(H+2)^2)$ elementary operations
+and at most this many positive absolute labels, including all their
+positive descendants. It has $O((D+1)(H+2))$ distinct outer nodes.
+Any one version and floor give an ordinary or continued profile in
+$O((H+2)^2)$ operations.
+\end{lemma}
+\begin{proof}
+Each insertion rebuilds one outer path, with $O(H+1)$ splices in
+total including the gather. A splice or a single-jump update creates
+at most one new label per height and reuses all other positive labels
+at their old locations. The empty version needs only one zero tree
+per height. Retrieving a saved root can use a binary array or a
+previously evaluated suffix call as in Section~\ref{sec:machine}.
+Gathering takes $O((H+2)^2)$ work and the optional prefix of ones
+costs another $O(H+1)$. Counting the labels in such a continuation
+separately, we exempt the constant all-one subtrees as well.
+\end{proof}
+
+\section{What must cross a cut}\label{sec:cuts}
+Write a query as $(l_0,r]\times(a_0,b]$, with $l_0=l-1$ and
+$a_0=a-1$. A second complete binary tree covers the $N$ index
+positions. A node $(s,s+w]$ uses cut
+\[
+ X=\min(n,s+\ceil{w/2}).
+\]
+Clamp its ends to $P=\min(n,s)$ and $R=\min(n,s+w)$. Store a left
+history from $X$ back to $P+1$ and a right history from $X+1$ up to
+$R$, reversing both orders on the right. More explicitly, the left
+version for $l_0$ represents $U=A[l_0+1..X]$. The right version
+with row number $x\in[0,N)$ represents the word $V_x$ obtained by
+reversing $A[X+1..\min(R,X+x)]$ and replacing each letter $z$ by
+$N+1-z$. Thus $V_{x'}$ is a word prepended to $V_x$ whenever $x'\ge x$.
+All intervals of coordinates below contain integers only.
+
+From the index root descend until $l_0<X\le r$. If $r<X$, go left.
+If $X\le l_0$, go right. The query interval stays inside the chosen
+node and at a singleton the test succeeds. Descent uses the true
+unclamped midpoints to name the two children. Preprocess all nodes,
+including singletons and empty padded nodes. At any one depth,
+$\sum(R-P)=n$. Counting one extra unit per node, the sum over the
+tree is $O(nH)$.
+
+For the selected cut use $x=r-X$ and $y=N-b$. At a split value $t$
+a right chain in $(t,b]$ corresponds bijectively, by reflection, to
+one in $(y,N-t]$. Consequently the answer is
+\begin{equation}\label{eq:split}
+ \max_{a_0\le t\le b}
+     \bigl(S_U(a_0,t)+S_{V_x}(y,N-t)\bigr).
+\end{equation}
+For one direction concatenate the chains. For the other take the
+last left value in an optimal chain, or $a_0$ when its left part is
+empty. This also handles a query ending at the cut.
+
+\subsection{Grouping eligible starts}
+We want to use only left profiles prepared in advance. In the outer
+tree for $U$, follow the path to $a_0+1$. The right siblings on left
+turns, together with the final leaf, partition $(a_0,N]$. Group
+consecutive runs of $u\ge1$ decisions, allowing a shorter last run
+and including the leaf in that run. The selected first letters within
+one run form a band, possibly empty. In fact the accumulated siblings
+fill the interval from just above the current node to the initial
+upper endpoint of the run. The last leaf extends the band by one.
+There are at most $1+\floor{H/u}$ groups.
+
+For each distinct outer node, explore all paths of up to $u$ levels
+below it. Start with a zero accumulator. On a left turn, splice in
+the right sibling below the accumulated band. On a right turn keep
+the accumulator. At a leaf splice in the leaf and finish. At an
+internal node reached after $u$ decisions finish with the accumulator.
+Prepare a guide for each finished envelope. A query repeats just
+the selected path, resetting at the end of each run. The calls to
+obtain guides are now exact dictionary hits.
+
+For $D=R-P$ the two histories and this branching on the left cost
+\begin{equation}\label{eq:labels}
+ O\!\left((D+1)(H+2)^2 2^u\right)
+\end{equation}
+elementary operations and positive absolute labels before constructing
+the guides. Indeed, Lemma~\ref{lem:history} bounds the number of
+outer nodes. Visit the roots of the saved versions and traverse each
+node's children just once using a dictionary. From a visited node
+the exploration has fewer than $2^{u+1}$ vertices, each paying for
+at most one splice. The additional labels from a splice lie on one
+path in the jump tree. A zero subtree needs no guide. At a query
+we can afford $O((H+2)^2)$ work outside the group lookups, even if
+each of the selected splices is charged again.
+
+\subsection{One unrestricted set of sites}
+Take the maximum in~\eqref{eq:split} separately for every group,
+using its envelope $f=F_{U,p,q}$ in place of $S_U(a_0,\cdot)$.
+This is exact because every nonempty left chain has a first letter.
+We have $p\ge a_0$. Write $g_{x,y}(v)=G_{V_x}(y,v)$, including for
+artificial columns $0\le y\le N$. For sites $t=1,\ldots,N$ use
+\begin{equation}\label{eq:contest}
+ P_{x,y}(t)=f(t)+N\ind{\Delta f(t)=1}+g_{x,y}(N-t).
+\end{equation}
+On any consecutive set of sites the \emph{winner} is the smallest
+site maximizing this score. The formula has the same domain for
+every query.
+
+\begin{lemma}\label{lem:decode}
+If $M$ is the winning score over all sites, the answer for this
+group, allowing an empty left chain, is
+\[
+ \max\{g_{x,y}(N-a_0)-y,\ M-N-y\}.
+\]
+The second difference may be truncated at zero.
+\end{lemma}
+\begin{proof}
+The first term is the right-only answer. For $t\le a_0$, $f(t)=0$
+and the bonus is absent, so $P_{x,y}(t)\le N$. For $a_0<t\le b$
+the decoded score at $t$ is at most the legal score there. For
+$t>b$ we have $g_{x,y}(N-t)=N-t$ and $f(t)-f(b)\le t-b$.
+The decoded score then cannot exceed $f(b)$.
+
+Conversely, a legal split with zero left score is covered by the
+first term. If its left score is positive, move back to the last
+positive jump on or before it. The new split is above $a_0$ with
+the same left score, no smaller right score and the full bonus.
+Its decoded score attains at least the value of the original split.
+\end{proof}
+
+A guide for $(s,s+2^d]$ can use $f(t)-f(s)$
+in~\eqref{eq:contest}. The winning site is unchanged. Thus two
+profiles with the same absolute label at this cut share the entire
+guide, including the guides for all their children. A score comparison
+uses two left prefix reads and one right prefix read per site.
+At zero mass the smallest site wins since the right contribution
+is nonincreasing. A singleton simply returns itself.
+
+\subsection{Example}\label{sec:example}
+Take the permutation
+\[
+ (3,4,11,12,\ 1,5,8,9\mid 10,7,2,6)
+\]
+and the rectangle $[5,11]\times[1,8]$. Here $H=4$, $N=16$ and
+the first index cut is $X=8$. For a left chain required to start
+with $1$, the envelope has jumps at $1,5,8,9$. The right word before
+reflection is $(10,7,2)$. At legal split $5$ the left length is two
+and the right length is one. Split $8$ ties it with three on the
+left. The bonus and continuation also give the same decoded value
+at $9$, where the extra left unit cancels the unit lost on the right.
+Site $5$ wins. The rectangle has answer three, attained for instance
+by $(1,5,7)$. Starting at another left letter cannot improve the score
+since the initial $1$ could precede it.
+
+\begin{table}[ht]
+\centering\small
+\caption{Winning sites for the first-letter group $\{1\}$ in
+Section~\ref{sec:example}. The columns show the cap $b=N-y$, so
+$y$ increases from right to left.}\label{tab:example}
+\begin{tabular}{@{}crrrrr@{}}
+\toprule
+Row $x$ & $0\le b\le4$ & $5\le b\le6$ & $b=7$ & $b=8$ & $9\le b\le16$\\
+\midrule
+$0,1$ & 1 & 5 & 5 & 8 & 9\\
+$2$ & 1 & 5 & 5 & 5 & 9\\
+$3$ & 1 & 1 & 5 & 5 & 9\\
+$4,\ldots,15$ & 1 & 1 & 1 & 1 & 9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In Table~\ref{tab:example}, sites $5$ through $8$ win somewhere in
+rows $0$ through $3$. Site $8$ alone disappears sooner. We next
+prove that the rows where a block wins somewhere always form an
+interval, and show how to use a witness from the last such row.
+
+\section{Finding and using the last active row}\label{sec:active}
+Fix a nonempty interval $I$ of sites in one left profile and write
+$w(x,y)$ for its winner. Every activity test below is relative to this
+same $I$, even when the block tested is a strict subinterval.
+
+\begin{lemma}\label{lem:drift}
+The winner is nonincreasing in both $x$ and $y$. Suppose $i<j<k$
+are in $I$ and at some $(x,y)$
+\begin{equation}\label{eq:lost}
+ P_{x,y}(j)\le P_{x,y}(i),\qquad P_{x,y}(j)<P_{x,y}(k).
+\end{equation}
+Then $j$ cannot win at any $(x',y')$ with $x'\ge x$, even with
+$y'<y$.
+\end{lemma}
+\begin{proof}
+Let $x'\ge x$ and set
+\[
+ D(v)=g_{x',y'}(v)-g_{x,y}(v).
+\]
+By Corollary~\ref{cor:padded} this is a valley. The change of score
+at site $t$ is $D(N-t)$. If $y'\ge y$, $D$ is nondecreasing, so every
+smaller site gains at least as much as every larger one. A tie goes
+to the smaller site, proving the monotonicity.
+
+For arbitrary $y'$, to overcome~\eqref{eq:lost} the site $j$ needs
+to beat $i$ strictly and at least tie $k$. It would have to gain
+strictly more than both of them. This is impossible by the valley
+inequality at $N-k<N-j<N-i$.
+\end{proof}
+
+\begin{lemma}\label{lem:skip}
+If $w(x,y+1)<j<w(x,y)$, then $j$ never wins in row $x$ or any later
+row, in any column.
+\end{lemma}
+\begin{proof}
+Write $i=w(x,y+1)$, $k=w(x,y)$. In column $y$ the score at $k$
+strictly exceeds the one at $j$. If $i$ already ties or beats $j$,
+apply Lemma~\ref{lem:drift}. Otherwise $i$ trails $j$ by at least
+one. Passing to $y+1$ can increase any score by zero or one, by
+\eqref{eq:pad}. Since $i$ takes the lead, $j$ could not have gained.
+So $k$ still strictly beats $j$ and now $i$ ties or beats $j$.
+Apply Lemma~\ref{lem:drift} in column $y+1$.
+\end{proof}
+
+\begin{proposition}[Activity interval]\label{prop:active}
+For any block $B=[a,c]\subseteq I$, the rows $x$ where some $w(x,y)$
+lies in $B$ form a possibly empty interval. Both endpoints can be
+found with $O((H+2)^2)$ probes of $w$.
+\end{proposition}
+\begin{proof}
+First find by bisection the first row $e$ with $w(e,N)\le c$, using
+$N$ if there is none. No earlier row can be active. At each
+$x\ge e$ with $x<N$, find by bisection the first $y$ with
+$w(x,y)\le c$. There is such a column, possibly $N$. The block is
+active exactly if $w(x,y)\ge a$.
+
+If this test fails at $y=0$, monotonicity rules out all later rows.
+If it fails at $y>0$, the consecutive winners at $y-1,y$ pass over
+every site of $B$. Lemma~\ref{lem:skip} rules out all later rows
+again. Thus we can bisect starting at $e$ for the first failed row
+$f$, using $N$ if none fails. The interval is $[e,f)$ and may have
+$e=f$. There are $O(H+2)$ row tests and each uses $O(H+2)$ probes.
+\end{proof}
+
+For $e<f$, run the column search on row $x'=f-1$. Store its winner
+$t$ and the jump tree for $g'=g_{x',y'}$, where $y'$ is the column
+found. This pair is the block's \emph{witness}. The row and column
+are needed only when building it. A query at an active row satisfies
+$x\le x'$. No ordering of $y$ and $y'$ is required.
+
+\begin{lemma}[Direction test]\label{lem:aim}
+Put $v_0=N-t$ and $g=g_{x,y}$. Compare the jumps of $g'$ and $g$
+at $v_0+1,\ldots,N$, in this order. If the first differing jump of
+$g'$ is smaller, then $w(x,y)\le t$. In all other cases, including
+equality throughout, $w(x,y)\ge t$.
+\end{lemma}
+\begin{proof}
+The difference $D=g'-g$ is a valley. In the first case there is
+a $v>v_0$ with $D(v)<D(v_0)$. Every $z\le v_0$ must have
+$D(z)\ge D(v_0)$, since otherwise the sublevel property would fail
+at $v_0$. Hence every site to the right of $t$ gained at least as
+much as $t$ going from the query to the witness. None beat $t$
+at the witness and therefore none beats $t$ at the query.
+
+In the other case $D(z)\ge D(v_0)$ for all $z\ge v_0$. Indeed, a
+first increase cannot be followed by a decrease. Now every smaller
+site gained at least as much as $t$, and every such site lost to
+$t$ \emph{strictly} at the witness. The strict loss persists at
+the query. This proves the test with the prescribed tie rule.
+\end{proof}
+
+The comparison takes $O(H+1)$ operations. Visit the clipped suffix
+of two aligned trees in left-to-right order. Skip intervals outside
+it and pairs of equal handles. If the search reaches unequal leaves,
+return their order immediately. Every node opened is on the path
+containing the initial boundary or on the path to the first mismatch.
+Indeed a full interval with different handles has a mismatch in
+it. The two paths and their children give the claimed cost. Exact
+interning is used here, so equal masses alone never justify skipping.
+
+In Table~\ref{tab:example} a witness for $[5,8]$ is $t=5$ at row
+$3$ and $b=8$. Its continued right profile has jumps at $1,\ldots,8$
+and $10$. For row $2$ and $b=4$ the new profile has a jump at $12$
+while the witness does not. This is the first comparison after
+$N-t=11$. It directs the search to sites at most $5$, and the winner
+is $1$. For row $2$ and $b=9$ the suffixes are equal, and the
+winner is $9$.
+
+\section{Guides for a group of levels}\label{sec:guide}
+
+A \emph{solver} for a site interval returns its winning site for a
+supplied row and continued right profile. Access to the normalized
+left tree of an enclosing interval suffices for all comparisons.
+Subtracting a constant from the left scores does not affect either
+jumps inside the interval or winners. In particular there is no need
+to reconstruct the left prefix that precedes a subproblem.
+
+\subsection{Structure and lookup}
+At a positive nonsingleton label with interval $I$, fix a stride
+$h\ge1$. Form a guide by bisecting $I$ recursively for $h$ levels,
+stopping early at a singleton or zero subtree. For \emph{every} node
+of this guide store its activity interval in the contest on $I$.
+Every terminal has a link to its own solver. A terminal active on at
+least one row also gets its witness from that contest on $I$.
+
+Here is the search within a guide. Maintain a current node and one
+pending solver. Initially the node is the guide root, and the pending
+solver always returns the first site of $I$.
+\begin{enumerate}
+\item At an internal node, if the left child is inactive on the
+query row $x$, descend right, keeping the pending solver.
+\item Otherwise, find the rightmost active terminal of the left
+child. For this purpose, within the left child repeatedly take the
+right child when active and the left one otherwise. Apply
+Lemma~\ref{lem:aim} to the terminal's witness.
+\item On the outcome $w(x,y)\le t$ descend left, keeping the
+pending solver. On the other outcome $w(x,y)\ge t$ descend right,
+replacing the pending solver by the one at that rightmost active
+terminal.
+\item At the final terminal, run its solver and the pending solver.
+Compare their two sites by~\eqref{eq:contest}, preferring the
+smaller site on a tie.
+\end{enumerate}
+The first three steps are repeated until a terminal is reached.
+The outcome when the winner is exactly $t$ is whichever one the
+direction test returns.
+
+\begin{lemma}\label{lem:two}
+The search returns the winner on $I$. It makes two solver calls
+below the group, counting the constant initial alternative as a
+call if retained. Its other work is $O((h+1)(h+H+2))$.
+\end{lemma}
+\begin{proof}
+The pending solver returns a site at or before the start of the
+current interval. The winner is this site or belongs to the current
+interval. These assertions initially hold. An inactive child cannot
+contain the winner. In the leftward case the witness belongs to the
+left child and no site in the right child is needed. In the
+rightward case any earlier pending site can be discarded, with
+equality at $t$ covered by the new pending terminal. Every terminal
+strictly after that terminal within the left child is inactive.
+Every terminal before it ends before $t$. Thus the only possible
+winner remaining in the left child is in the new pending terminal.
+If a global winner lies in a subinterval it wins there too, including
+the tie rule. This proves the invariant. It also explains why the
+walk is allowed to reach an inactive node.
+
+At termination the winner is among the two returned sites, so the
+comparison is exact. Finding the rightmost active terminal costs at
+most $h$ descents, since a parent is active exactly when at least one
+child is active. There are at most $h$ turns and each direction test
+takes $O(H+1)$ operations. The final score comparison costs $O(H+1)$.
+\end{proof}
+
+\subsection{Construction without an oracle}\label{sec:construct}
+Construct the solver for a positive nonsingleton by first constructing
+both immediate child solvers. Keep child links for later traversal.
+A \emph{probe} for any row and column builds the continued right
+profile from its history, asks the two immediate children and compares
+their answers using the current label's left tree. By induction the
+child answers are exact, so the resulting winner is the one for $I$.
+No guide at $I$ or above it is needed by a probe.
+
+Traverse the existing child links for the prescribed stride, stopping
+also at trivial solvers. At each visited node run the searches in
+Proposition~\ref{prop:active} with this same probe. At a nonempty
+terminal activity interval also find and store the witness. The
+right tree for a witness can be rebuilt with one additional profile
+lookup. The number of guide nodes is less than $2^{h+1}$. Thus the
+cost per new guide, apart from constructing the two children, is
+\begin{equation}\label{eq:build}
+ O\!\left(2^h(H+2)^2\big((H+2)^2+Q_{\rm child}\big)\right),
+\end{equation}
+where $Q_{\rm child}$ bounds a lookup in either child with the right
+profile already supplied. This includes searches for blocks that
+never win, the extra column search, all right profiles, and a second
+evaluation of an activity interval if needed. Selecting the stride
+by scanning through the height groups takes $O(H+2)$ work and fits
+the bound.
+
+For one cut, use a dictionary keyed by the absolute label, with the
+right history and tuning fixed. The recursive construction is acyclic
+because immediate children have smaller height. A call on an existing
+key returns the stored result. All finished envelopes from the
+first-letter groups are actually processed before any question is
+asked. The upper bound~\eqref{eq:labels} counts the labels that might
+be needed, and requires no advance enumeration of the argument pairs
+to which probes will be applied.
+
+\subsection{Decreasing strides}
+Put $R_H=H+2$. Choose an integer $m\ge1$ and let
+\[
+ k=\floor{H/m}+\floor{m/2}+1.
+\]
+Use groups of heights of sizes $k,k-1,k-2,\ldots$, starting at
+height $1$ and stopping when they cover height $H$. For all our
+choices $k\le H+1$. Group $j$ is numbered from zero and prescribes
+stride $h=k-j$ for \emph{each} height in it. For example, with
+$H=10$ and $m=5$ we get $k=5$. Heights $1$ to $5$ have stride $5$,
+heights $6$ to $9$ have stride $4$, and height $10$ has stride $3$.
+The descent from $10$ goes to $7$ unless it stops earlier.
+
+At most $m$ groups suffice. Indeed
+\[
+ H < m(\floor{H/m}+1)
+ \le m(2k+1-m)/2 \le k(k+1)/2 .
+\]
+The middle expression on the right counts the first $m$ terms of
+the arithmetic progression, even if some of its last terms would
+be nonpositive. Discarding these only increases the available sum.
+
+\begin{proposition}\label{prop:price}
+For a label at height in group $j$, a lookup costs
+$O(R_H^2\,2^j)$ elementary operations. Its guide can be built in
+$O(R_H^4\,2^k)$ elementary operations in addition to the two
+immediate child constructions.
+\end{proposition}
+\begin{proof}
+The two calls in Lemma~\ref{lem:two} reach trivial solvers or
+drop at least $k-j$ heights, entering strictly earlier groups.
+The lookup recursion therefore has at most $2^{j+1}-1$ nontrivial
+nodes each with $O(R_H^2)$ work, plus the constant leaves. In
+construction the immediate children may still belong to group $j$.
+Their lookups satisfy the just-proved bound. Thus~\eqref{eq:build}
+costs at most a constant times
+\[
+ 2^{k-j}R_H^2(R_H^2+R_H^2\,2^j)=O(R_H^4\,2^k).
+\]
+The two exponents add to $k$ even for guides very high in the tree.
+\end{proof}
+
+\head{Tracing the pending solver}
+Return to the example in Table~\ref{tab:example}, on row $3$ with
+$b=8$. Take $m=3$ and $u=1$, as in the batch algorithm. The last
+group contains first letters $1,2$. Only $1$ occurs in the left word.
+Here $H=4$ and $k=3$, so the root guide has stride two. Its four
+terminals have width four.
+\begin{itemize}
+\item The rightmost active terminal under the left child is $[5,8]$.
+Its witness at $5$ uses the very profile being queried. Equality
+directs the walk right, leaving $[5,8]$ pending.
+\item Now the left child is $[9,12]$. Its witness is at $9$ on the
+last padded row $15$ with $b=16$. The reflected word is $(11,15,10,7)$
+and the witness jumps are at $7,15$. Just after $N-9=7$ the query
+profile jumps and the witness does not. The walk turns left.
+\end{itemize}
+The two solvers return $5$ and $9$, both with score $27$. The
+pending site wins the tie. Subtracting $N+y=24$ gives three.
+
+\section{Total work and the choice of strides}\label{sec:bill}
+At a cut of length $D=R-P$, combining~\eqref{eq:labels} with
+Proposition~\ref{prop:price} gives
+\[
+ O\!\left((D+1)R_H^6\,2^{u+k}\right)
+\]
+elementary operations, counting even the creation of temporary
+structures during probes. There are $O((D+1)R_H^2 2^u)$ guide
+roots and at most $O(2^k)$ nodes per guide. Each link to a previously
+built solver or witness tree takes a constant number of words.
+The work bound also covers the creation of all their substructures.
+
+To answer a question, find its cut, build one continued right profile
+and apply the already prepared solvers for at most $1+\floor{H/u}$
+left groups. Take the maximum of the decoded answers. This is exact
+by~\eqref{eq:split}, Lemma~\ref{lem:decode} and the solver construction.
+Summing over the index tree bounds the elementary operations in
+preprocessing and in a single question, respectively, by
+\begin{equation}\label{eq:units}
+ O\!\left(nR_H^7\,2^{u+k}\right),
+ \qquad
+ O\!\left(R_H^2(1+\floor{H/u})\,2^m\right).
+\end{equation}
+No term multiplies the two numbers of versions across a cut. Even
+if all questions use the root, or all lie in a single small subtree,
+only the second bound repeats for each question. There is no minimum
+width, height, density or answer size required. In particular the
+same histories handle the single-column and single-value cases.
+
+\subsection{From elementary operations to word bounds}
+We state here the dictionary costs proved in Section~\ref{sec:machine}.
+With $w=2(K+2H+4)$, choose a digit width $e\ge1$, radix $B=2^e$
+and depth $\delta=\ceil{w/e}$. An elementary operation costs
+$O(\delta)$ transitions. All auxiliary space, including the
+initialization of reserved cells, costs at most $O(B)$ words
+and time per transition on construction. Setup must reserve space
+also for the largest permitted single question. The second expression
+in~\eqref{eq:units} fits the first for the parameters below. Each
+later question pays just $O(\delta)$ time per elementary operation,
+including rollback. For a cold batch, charge the full $O(B\delta)$
+factor to every operation.
+
+\begin{table}[ht]
+\centering\small
+\caption{Four static schedules. Construction costs
+$O(nR_H^8\,2^E)$ time and words. The last column gives time
+per independent query, up to constants. Write
+$h=\floor{\sqrt H}$, $s=\floor{\sqrt{2H}}$ and
+$K_z=\floor{H/z}+\floor{z/2}$.}\label{tab:schedules}
+\begin{tabular}{@{}lcccll@{}}
+\toprule
+Setting & $m$ & $u$ & $e$ & $E$ & Query\\
+\midrule
+Batch  & $s+1$ & 1 & 1 & $s$ & $R_H^4\,2^s$\\
+Middle & $h+1$ & 1 & 1 & $h+\ceil{h/2}$ & $R_H^4\,2^h$\\
+Quick  & $L$ & 1 & 1 & $K_L$ & $R_H^5$\\
+Wide   & $J$ & $\floor{k/2}+1$ & $\floor{H/(2J)}+1$ &
+ $2K_J$ & $R_H^2(L+2)(J+2)^2$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In all four rows of Table~\ref{tab:schedules}, $1\le m\le H+1$,
+so $k\le H+1$ by considering $m=1$ and $m\ge2$ separately.
+For the first row $H/(s+1)<(s+1)/2$, giving $k\le s+1$.
+For the second $H/(h+1)<h+1$, giving $k\le h+\ceil{h/2}+1$.
+For the last two, $k=K_m+1$. In the wide setting,
+$u+e\le k+2$, $\delta=O(J+2)$ and $H/u\le 2J$.
+Use $2^L\le2(H+1)$ and $2^J\le2(L+1)$. Substitution in
+\eqref{eq:units} gives every row of the table, using
+$\delta=O(R_H)$ for construction. In the batch setting the setup
+and all $n$ questions together cost $O(nR_H^8\,2^s)$. Since
+$H=\log_2 n+O(1)$, we have $s=\sqrt{2\log_2 n}+O(1)$,
+giving Theorem~\ref{thm:batch}.
+
+\head{Uniformity of the exponents}
+All four exponents $E$ are $o(H)$ since $L,J$ tend to infinity
+and are $o(H)$. For any fixed $d\ge1$, eventually
+$d(E+8\log_2 R_H)\le H-1\le\log_2(n+1)$.
+Enlarging a constant to cover the finite initial range proves that
+the $d$th power of the construction cost is at most
+$D_d(n+1)^{d+1}$. The $d$th power of the query cost is bounded by
+$D_d(n+1)$, with a possibly larger $D_d$. There is no dependence
+on $d$ in the programs. The formal proof uses integer inequalities
+for these statements.
+
+\subsection{Wide settings}\label{sec:wide}
+We will also use a slower growing choice of $m$. Write $\sigma(H)$
+for the number of applications of $\lid$ needed to reach a value
+at most three, starting at $H$. This is unbounded and
+$O(\log^* n)$. Indeed $\lid(x)<x$ for integers $x\ge4$ and,
+for $x\ge256$, $\lid(\lid(x))\le\log_2 x$. For the latter use
+$\lid(x)\le\log_2 x+2$ and
+$\log_2(z+2)+2\le z$ for $z\ge8$.
+Every fixed number of applications still gives an unbounded
+function of the initial size. Use
+\begin{equation}\label{eq:wide}
+ \begin{aligned}
+ m_{\rm reg}&=J,&
+ m_*&=\min\{J,\max\{4,\floor{\lid(\sigma(H))/5}\}\},\\
+ k&=K_m+1,& u&=\floor{k/2}+1,\qquad e=\floor{H/(2m)}+1 .
+ \end{aligned}
+\end{equation}
+The last line applies for either choice of $m$. Both give $k=o(H)$,
+$\delta=O(m+2)$ and $H/u\le 2m$. In the wide row of
+Table~\ref{tab:schedules} we can take $m=m_*$ too, replacing
+$J$ by $m$ in the last four columns. For this choice,
+\begin{equation}\label{eq:star}
+ (m+2)^5\,2^m = O(\sigma(H))=O(\log^* n).
+\end{equation}
+In fact put $z=\lid(\sigma(H))$. For $z\ge20$ use $m\le z/5$,
+$(z/5+2)^5=O(2^{4z/5})$ and $2^z\le2(\sigma(H)+1)$.
+Smaller $z$ give bounded $m$. The iteration in the program stops
+after at most $H$ iterations. The total cost of the bit length
+loops is $O(R_H)$, since above a fixed threshold each new length
+is at most half the previous one.
+
+\section{A faster static index}\label{sec:fast}
+Use either wide setting from~\eqref{eq:wide}, and write $Z=2^u$. Then
+$2^k\le Z^2$, $B\le Z$ and $1+\floor{H/u}=O(m+2)$.
+A guide search makes up to $k=\Theta(H/m)$ turns before the two
+recursive calls. Allowing a binary tree path at every turn
+contributes another factor of order $H$ to the bound. We remove that factor
+by tabulating two operations. The first locates a terminal from
+the row. The second compares a witness to a piece of a right
+profile. All needed pieces come from a small catalog.
+
+\subsection{Enumerating groups and guides}
+At each cut, make a list for each history by following the insertion
+path in each new version, also listing a path in the empty version.
+Every outer node occurs on the list, possibly many times. Indeed
+an untouched node was already present and all empty nodes of equal
+height coincide. There are at most $(D+1)(H+1)$ entries per list.
+
+At an outer node of height $d$, write
+$\lambda=2^{\max(d-u,0)}$. There are $2^d/\lambda\le Z$ paths to
+consider, named by their offsets $0,\lambda,\dots,2^d-\lambda$.
+For each one compute the group's envelope and the outer node
+reached, including the final leaf in the band exactly when
+$\lambda=1$. One can descend first and add siblings on the way
+back. This uses at most $u$ splices and costs $O((u+1)R_H)$.
+Store the results under the outer handle, widths and offset.
+A query rounds its relative offset down to a multiple of $\lambda$,
+looks up the group, subtracts the rounded offset and continues at
+the returned node. It takes $O(m+2)$ operations to retrieve the
+whole sequence on either side.
+
+For clarity we give the list bounds used to justify construction,
+including sorting and auxiliary integer sizes. Put
+\[
+ \begin{aligned}
+ C&=(D+1)(H+1)Z, & A&=C(u+1)R_H,\\
+ V&=(D+1)\big(2R_H(H+1)+2(H+1)+1\big),&
+ U&=C+2(A+V).
+ \end{aligned}
+\]
+On either side the number of groups is at most $C$, the number
+of additional positive labels is at most $A$ and the history
+contributes at most $V$ by the insertion count in
+Lemma~\ref{lem:history}. Here the two terms $R_H(H+1)$ in $V$
+allow for the gather and rebuilding the path, and the other terms
+cover the leaf update and empty structures. In particular
+$U\le 13(D+1)R_H^3Z$.
+
+Build the ordinary solvers from the left groups, with sharing as
+in Section~\ref{sec:construct}. To access \emph{every} nontrivial
+guide during further preprocessing, start with the list of left
+roots. At each positive height sort by location and then
+lexicographically by the jump string. Discard duplicates, save
+the resulting list and pass down both children of each
+positive-mass entry. Zero subtrees stop here. Each level has input
+size at most $U$, even including duplicates and zero entries, as
+the preceding level expands at most $A+V$ distinct positive
+labels. The keys in this traversal are the same absolute labels
+as in solver construction. Each nontrivial solver reachable from
+a group, even by following several guide terminals, has its own
+entry.
+
+\subsection{Finding a rightmost active terminal}
+Fix any subtree $T$ within a single guide. Its activity intervals
+still refer to the contest of the guide root. For a row cell
+$[a,c)\subseteq[0,N)$, simulate the descent to the rightmost
+active terminal, testing the right child's activity at $a$.
+If either endpoint of any right-child interval tested lies
+strictly between $a$ and $c$, return a request to refine the cell.
+Otherwise store the terminal reached. In the latter case the same
+sequence of decisions holds throughout the cell. Whenever $T$ is
+active at the query row, the stored terminal is therefore correct,
+even if $T$ was inactive at $a$.
+
+Store this result on $[0,N)$. For every activity endpoint $p<N$
+in $T$ and every binary height $d=0,\dots,H$, take the aligned
+cell of width $2^d$ containing $p$. Prepare results for \emph{all}
+its subcells of width $2^{\max(d-u,0)}$. Any request to refine
+has such an endpoint in the interior, so the next lookup for the
+query row is covered. There is no refinement at width one.
+A search takes $O(m+2)$ elementary operations.
+
+Each $T$ has $O(2^k)$ endpoints. There are $O(2^k)$ choices of
+$T$ per guide. Even preparing the cells with repetitions, each
+by an independent $O(k+1)$ simulation, costs
+$O(R_H^2 2^{2k}Z)=O(R_H^2 Z^5)$ operations per guide. This
+also pays for walking the trees and concatenating endpoint and
+witness lists. We collect at most
+\begin{equation}\label{eq:stamps}
+ W=HU\,2^k\le 13(D+1)R_H^4Z^3
+\end{equation}
+witness profiles from all the guide terminals at this cut. We
+stop collecting at a terminal and process any solver linked
+there through its own list entry. With the sorting cost justified
+below, all work through this step is bounded by
+\[
+ O\!\left(UR_H^4 2^k+HU(R_H^2+R_H^2 Z^5)\right)
+     =O\!\left((D+1)R_H^7 Z^6\right).
+\]
+
+\subsection{Ranking intervals in the right catalog}\label{sec:ranks}
+The initial list consists of the continued witness profiles in
+\eqref{eq:stamps}, the right group envelopes and the all-one jump
+string. From now on only strings of jumps matter. Within each
+height we can forget absolute locations.
+
+\begin{lemma}\label{lem:books}
+One can preprocess the catalog in $O((D+1)R_H^9Z^6)$ elementary
+operations to compare two initial strings lexicographically
+on any common interval of coordinates in $O(m+2)$ operations.
+\end{lemma}
+\begin{proof}
+\emph{Expansion.}
+At a layer of height $d$, divide a string of length $2^d$ into at
+most $Z$ children of length $\lambda=2^{\max(d-u,0)}$. If $\lambda>1$,
+sort the input list by the whole string and coalesce equal strings
+before passing the children to the next layer. Prepare the operation
+of retrieving each child by the parent handle, widths and offset,
+paying $O(u+1)$ per child. Equal parents have identical ordered
+children. Thus a child of any input string can be retrieved by one
+dictionary lookup and belongs to the next list.
+
+At any height, except for zero and one strings, the number of
+distinct handles needed is at most
+\[
+ S=W\big(H+R_H(H+1)\big)+U.
+\]
+Indeed right groups and history labels together use at most $U$.
+An ordinary gather for one witness creates at most $R_H(H+1)$
+labels and the continuation creates at most $H$ new mixed nodes
+along one path. All other descendants are already accounted for.
+The initial size and all subsequent list sizes before coalescing
+are bounded by
+\[
+ M=W+U+1+(S+2)Z \le 68(D+1)R_H^6 Z^4.
+\]
+Expanding without coalescing would lose this bound.
+
+\emph{Ranks.}
+At each layer use the list \emph{before} coalescing. For each
+ordered pair of child boundaries in nondecreasing order, rank the
+strings on the interval between them, ties receiving the same
+integer. This includes the whole string and empty intervals. There
+are at most $(Z+1)^2$ pairs. To compare strings for a sort, zero
+their jumps beyond the upper endpoint, then compare the suffix
+starting just beyond the lower endpoint as in Lemma~\ref{lem:aim}.
+Zeroing replaces whole subtrees along one boundary path. Thus
+the cost per comparison, including any new nodes, is $O(R_H)$.
+
+Use mergesort, dropping duplicate keys during a merge. Split lists
+by alternating elements. From a sorted list of representatives
+build a search tree with a rank at each leaf in order, starting
+at zero. Split into two contiguous halves by advancing two cursors
+at rates one and two. Use the first key of the right half as pivot,
+turning left for a strictly smaller key. Searching with \emph{each
+original entry} assigns it the right rank, since a representative
+with its key must exist. Store all these searches in the dictionary.
+A later rank lookup pays only for supplying the same interval,
+context and handle. Handles of contexts and of the next layer are
+passed directly, without traversing the lists.
+
+Here are explicit size checks so that ranks do not require an
+unbounded integer primitive. Since $N\ge2$, adding two quantities
+bounded by $N^p,N^q$ gives at most $N^{1+\max(p,q)}$.
+Use $H+1\le N$, $D\le N$, $u,k\le H+1$ and $Z,2^k\le N^2$.
+In the expressions above we can take the following exponents.
+\[
+\begin{array}{c|rrrrrrrr}
+ &C&A&V&U&W&H+R_H(H+1)&S&M\\ \hline
+ p&5&9&9&12&15&4&20&24
+\end{array}
+\]
+Thus $32$ base-$N$ digits suffice, including an increment after
+the last rank. Increasing or comparing these digit lists takes
+constant work. The list operations do not need a single-word
+length counter. Each sort and search tree has depth at most $32H$,
+by halving with rounding up. At each depth, merging or splitting
+uses linear total work apart from key comparisons. For a list of
+length $z$, a sort, construction of the search tree and searches
+for all original entries cost $O((z+1)R_H^2)$ in total. This
+justifies the earlier cost for sorting absolute labels as well.
+The rank work over all layers is $O(R_H^3 M Z^2)$, covering also
+whole-string sorting, expansion and storage. Substituting the
+bound on $M$ proves the construction estimate.
+
+\emph{Comparison.}
+An empty interval gives equality. A whole string or any interval
+at the last layer takes one rank comparison. Otherwise find the
+first and last children intersecting the interval. When they
+coincide, recurse only once. When they differ, compare in order
+the part in the first child, the whole intervening children by
+one rank comparison, and the part in the last child. Return at
+the first inequality. This is lexicographic comparison by
+concatenation. Every nontrivial recursive call below the root
+contains an original endpoint. Full children stop immediately,
+so each layer has only constantly many calls. The number of
+layers is at most $1+\floor{H/u}$.
+\end{proof}
+
+\subsection{Splicing a query from ranked strings}
+Retrieve the right groups for floor $y$. Assemble them from the
+deepest group upward, in order of increasing first letters. Keep
+the ordinary tree of the growing envelope. Also represent the
+\emph{continued} profile by a stack of suffix replacements, with
+the all-one string at the bottom. For the first group replace the
+suffix after $y$ by that group's jumps. This gives the continuation
+because the envelope is zero through $y$.
+
+Suppose the ordinary envelope $f$ so far is extended by a higher
+group $g$. Splice the ordinary trees to get $z=\max(f,g)$. Find the
+largest $i\le N$ through which $f$ and $z$ agree, using the first
+unequal jump of their trees or taking $i=N$ if there is none.
+This takes $O(R_H)$ by handle equality and one descent.
+Push the instruction to replace all jumps strictly after $i$ by
+those of $g$. To verify it, if $i<N$ then
+\[
+ g(i)\le f(i),\qquad g(i+1)> f(i+1).
+\]
+The jumps are zero or one, so $g(i)=f(i)$. By
+Lemma~\ref{lem:splice} the new envelope uses $g$ from $i+1$ onward,
+and even the first changed jump is exactly the jump of $g$.
+Also $i\ge y$. Consequently the prefix of ones is preserved and
+the stack represents the required continuation. A later replacement
+can partly or entirely supersede an earlier one.
+
+After the last splice also form the usual continued tree for use
+in numerical score comparisons. Building both representations takes
+$O(R_H(m+2))$ elementary operations. For a direction test compare
+the witness string to the stack on the requested suffix. Split the
+comparison at the newest replacement, recursively comparing the
+earlier part against the older stack and then comparing the later
+part against the replacing string. Clip both parts to the requested
+interval, omitting empty parts. At most one call continues to an
+older stack per level. Each direct comparison is covered by
+Lemma~\ref{lem:books}, since it uses a witness against a right
+group or the all-one string. Thus the cost per turn, including
+finding the terminal, is $O((m+2)^2)$.
+
+\begin{proposition}\label{prop:swift}
+With the parameters~\eqref{eq:wide}, the accelerated index takes
+$O(nR_H^{11}\,2^{7u})$ construction time and words. The
+query time is $O(R_H(m+2)^4\,2^m)$, in particular
+$O(HLJ^4)$ for $m_{\rm reg}$ and
+$O(H\log^* n)$ for $m_*$.
+\end{proposition}
+\begin{proof}
+The search makes exactly the decisions proved correct in
+Lemma~\ref{lem:two}. Each guide visit now costs
+$O(R_H(m+2)^2)$ excluding recursive calls, including the numerical
+comparison. There are $O(2^m)$ visits per left group and $O(m+2)$
+groups. Finding the cut, obtaining the histories, forming the
+right profile and decoding all answers fit in
+$O(R_H(m+2)^3\,2^m)$ elementary operations per query.
+Multiply by the dictionary depth $O(m+2)$ and use
+$2^J\le2(L+1)$ or~\eqref{eq:star}. Construction at one cut
+costs $O((D+1)R_H^9 Z^6)$ elementary operations from the two
+catalogs and guide construction. Sum over the index tree and
+charge $O(R_H Z)$ for dictionary operations and reservation,
+including the space for one question. This gives
+$O(nR_H^{11} Z^7)$ time and words.
+Since $u=o(H)$ the setup factor is subpolynomial.
+The query factor beyond $R_H$ is $(H+2)^{o(1)}$.
+\end{proof}
+
+\section{Searching many boundaries at once}\label{sec:blocks}
+A remaining factor of order $H$ comes from binary decisions in
+each guide. To remove it we arrange that several levels of the
+search reduce to \emph{one} monotone threshold problem. The
+right input to this problem must already be in a catalog. A
+new stack of replacements at query time would not suffice.
+We first explain how to dispense with this stack.
+
+We use $m=m_{\rm reg}$ or $m=m_*$ as in~\eqref{eq:wide}, or
+$m=\min\{J,b_0\}$ with a fixed power of two $b_0\ge4$.
+Keep $k,u,e,Z$ as before. Put
+\begin{equation}\label{eq:window}
+ \beta=\max\{4,m\},\quad
+ \Delta=1+\floor{H/\beta^2},\quad
+ \mu=1+\floor{H/\beta},\quad
+ \rho=1+\floor{32H/\mu},\quad A_0=2^\Delta .
+\end{equation}
+We will search up to $\Delta$ levels in one step. The two rank
+parameters $\mu,\rho$ are used in Section~\ref{sec:moments}.
+In particular $\Delta\le\mu\le k$ and $\rho\le32\beta+1$.
+
+\subsection{Replacing a band by a genuine profile}
+For the right groups of Section~\ref{sec:fast} we have retained
+the jump trees, without the original row or band endpoints.
+A positive group can be used directly, by recovering a compatible
+row and a floor from the tree.
+
+\begin{lemma}\label{lem:restore}
+Let $F=F_{V_x,p,q}$ have positive mass. Let $y'$ be one less
+than the first positive jump position, and $r'$ the first row
+with $S_{V_{r'}}(y',N)\ge F(N)$. Then
+\[
+ p\le y'<N,\qquad r'\le x,\qquad S_{V_{r'}}(y',v)=F(v)
+ \quad(0\le v\le N).
+\]
+\end{lemma}
+\begin{proof}
+Take the suffix starting at the earliest occurrence $z$ in
+the band. It is some $V_j$ with $j\le x$. In this suffix a
+chain beginning above $q$ can be lengthened by prepending $z$.
+So $F=S_{V_j}(p,\cdot)$. There is no letter of this suffix in
+$(p,y']$, since even one would give a positive score there.
+We can raise the floor to $y'$. Thus $r'\le j$. With fixed
+floor these scores are nondecreasing in the row at every cap.
+At $N$ the scores for $j$ and $r'$ agree. Their difference is
+nonnegative and nondecreasing above the floor by
+Lemma~\ref{lem:valley}, so they agree everywhere.
+\end{proof}
+
+For each right group perform both searches by bisection, using
+the right history. This costs $O(R_H^3)$ per group, including
+forming the continued profile $g_{r',y'}$. Retain the recovery
+by tree handle. If the same tree represents several bands,
+Lemma~\ref{lem:restore} applies to each one.
+
+A query tries every pair of left and right groups, at most
+$O((m+2)^2)$ pairs. In~\eqref{eq:split} each of the two scores is
+the maximum over its groups, so this exchange of maxima is exact.
+For a left group $f$ always consider $f(b)$. If the right group
+has zero mass, or $N-y'\le a_0$, this suffices. Otherwise call
+the solver against $(r',y')$ and apply Lemma~\ref{lem:decode}
+with cap $N-y'\le b$. This accounts for splits up to the
+recovered cap, including the right-only choice. Beyond it
+the ordinary right score is zero, so the remaining splits are
+covered by $f(b)$.
+
+\subsection{One row shared by all comparisons}
+For the rest of the search, let $(x,y)$ denote the \emph{recovered}
+pair. Fix a positive label of height $d>0$ on the left.
+From here on we number a site $t$ by its \emph{offset} $t-1$.
+Thus a contest on $I=[p,p+2^d)$ uses~\eqref{eq:contest} at
+sites $i+1$ for $i\in I$. Write $w(x,y)$ for the winning offset.
+In particular the right contribution at $i$ is $g_{x,y}(N-1-i)$.
+The ordinary solver is already built, so preprocessing may use its
+probes.
+
+If the stride at this height is $h_0$, put
+$d_0=\max\{d-h_0,0\}$. Subdivide $I$ into \emph{atoms} of length
+$2^{d_0}$, even in zero subtrees. Compute each atom's activity
+interval $[e',f')$ by Proposition~\ref{prop:active} and list the
+row $f'-1$ for it, using zero for a negative result. The entries
+from empty intervals are harmless. For row $x$ choose the least
+listed $X\ge x$. Such an entry exists. In fact the atom containing
+$w=w(x,y)$ has an interval containing $x$, so its last row is
+at least $X$. Consequently
+\begin{equation}\label{eq:twin}
+ \text{some winner on row $X$ belongs to the same atom as $w$.}
+\end{equation}
+This is all the search needs. Other atoms can have different
+activity on the two rows.
+
+We can find $X$ in $O(m+2)$ elementary operations. For every
+listed position and every height, consider its aligned cell.
+For each subcell $[l,r)$ obtained by going down $u$ levels or to
+unit width, store the least listed entry at least $l$, allowing
+an absent marker. Use the same rule on the whole row range.
+If the stored number is at least $x$, it is the answer for $x$
+in that cell. Otherwise the cell contains a listed position
+and we may descend. An eligible answer exists and descent
+cannot continue at unit width. Even scanning the entire list
+to compute each stored result costs only $O(R_H Z\,2^{2k})$
+per label.
+
+At every listed $X$, for every boundary $t$ of atoms, including
+the two ends of $I$, let
+\[
+ Y_t=\min\bigl(\{y:w(X,y)<t\}\cup\{N\}\bigr),\qquad
+ L_t=w(X,Y_t),\qquad R_t=w(X,Y'_t),
+\]
+where $Y'_t=\max(0,Y_t-1)$ if $L_t<t$, and $Y'_t=Y_t$
+otherwise. Store $L_t,R_t$ and the tree $g_t=g_{X,Y_t}$.
+If there is any winner below $t$, $L_t$ is the greatest such
+winner. If there is one at least $t$, $R_t$ is the least such
+winner. Both assertions follow from monotonicity in the column.
+In particular, by~\eqref{eq:twin}, for aligned atom boundaries
+$a\le t$,
+\begin{align}
+ a\le w<t &\ \Longrightarrow\ a\le L_t<t
+   \text{ and }L_t\text{ is in or after the atom of }w,\label{eq:lt}\\
+ w\ge t &\ \Longrightarrow\ R_t\ge t
+   \text{ and }R_t\text{ is in or before the atom of }w.\label{eq:rt}
+\end{align}
+
+\subsection{The threshold and two exact tests}
+Suppose $[a,c)\subseteq I$ is a current aligned interval, called
+a window. For a boundary $a\le t\le c$, put $g=g_{x,y}$ and define
+$D_t(v)=g_t(v)-g(v)$. Use the predicate
+\begin{equation}\label{eq:drop}
+ \mathcal D(t):\quad
+ \exists v\in[N-t,N-a]\quad D_t(v)<D_t(N-t).
+\end{equation}
+By the valley property, this is equivalent to the jumps of $g_t$
+being lexicographically smaller than those of $g$ on
+$(N-t,N-a]$. Equivalently, some jump of $g$ there is absent
+from $g_t$. Indeed any decrease is preceded by no strict increase.
+The predicate is false at $a$ and monotone in $t$. The comparison
+interval grows, the column $Y_t$ is nonincreasing, and the jumps
+of $g_t$ can only be lost, by Corollary~\ref{cor:padded} for a
+fixed row.
+
+\begin{lemma}\label{lem:trim}
+With the rows and columns above,
+\[
+\begin{aligned}
+ \neg\mathcal D(t),\qquad w\ge a,\quad L_t<t
+ &\quad\Longrightarrow\quad w\ge L_t,\\
+ \mathcal D(t),\qquad R_t\ge t
+ &\quad\Longrightarrow\quad w\le R_t .
+\end{aligned}
+\]
+\end{lemma}
+\begin{proof}
+When the predicate fails, $D_t$ is nondecreasing on $[N-t,N-a]$.
+If $a\le w<L_t<t$, the smaller offset $w$ gained at least as
+much as $L_t$ on going to the stored profile. It could not have
+lost strictly, contrary to $L_t$ winning there.
+
+When the predicate holds it still holds with the column $Y'_t$
+in place of $Y_t$, since $Y'_t\le Y_t$. The difference with that
+replacement is nonincreasing on $[0,N-t]$ by the valley property
+and a strict decrease after $N-t$. If $w>R_t\ge t$, the larger
+offset $w$ gained at least as much as $R_t$ on going to this
+profile. But it started strictly ahead of $R_t$ and the latter
+wins there. This is impossible.
+\end{proof}
+
+Keep a window $[a,c)$ of width $2^h$ and a pending offset $p'$ in
+$I$. The invariant says that $w$ is in the window, or $w<a$
+and $p'$ is in its atom. Start with $I$ and its first offset.
+If $h=d_0$, return $p'$ and $a$ as representatives of the two
+possible atoms. Otherwise let $v=\max(d_0,h-\Delta)$ and divide
+the window into $2^{h-v}$ children of width $2^v$. Find the last
+child whose left endpoint fails~\eqref{eq:drop}. Denote that
+child by $[l,r)$. If $r<c$, then $\mathcal D(r)$ holds.
+
+We have exact directions from Lemma~\ref{lem:aim} at $L_l,L_r$
+using the corresponding stored columns. A left direction at
+$L_t$ certifies $w\le L_t$, a right direction $w\ge L_t$.
+The following rules use at most two of these comparisons.
+A return of two offsets means that one is in the winning atom.
+
+\begin{enumerate}
+\item If $L_l\in[a,l)$, on a left direction return $p',L_l$.
+On a right direction replace $p'$ by $L_l$. Otherwise leave
+$p'$ unchanged. We may now take $l$ for the new lower endpoint.
+
+Indeed if $a\le w<l$, then $L_l\in[a,l)$ by~\eqref{eq:lt}.
+Lemma~\ref{lem:trim} gives $w\ge L_l$, so the two are in the
+same atom. A left direction here excludes $w\ge l$.
+A right direction excludes $w<a$ and permits the replacement.
+\item If $r<c$ and $L_r\notin[l,r)$, return $p',R_r$.
+If $r<c$ and $L_r\in[l,r)$, on a right direction return
+$L_r,R_r$. In the other cases continue in $[l,r)$ with the
+current $p'$.
+
+For $w\ge r$,~\eqref{eq:rt} and Lemma~\ref{lem:trim} put
+$R_r$ in its atom. For $l\le w<r$,~\eqref{eq:lt} gives
+$L_r\in[l,r)$, and $w\ge L_r$ would put $L_r$ in its atom.
+A right direction at such an $L_r$ also excludes $w<l$.
+A left direction makes it safe to continue by excluding $w\ge r$.
+\end{enumerate}
+These arguments prove the invariant and the validity of all
+early returns. Since each window step removes $\Delta$ levels
+or reaches an atom, there are at most $\ceil{k/\Delta}=O(m+2)$
+steps. For this estimate use $\beta=O(m)$ and
+$H/(m\Delta)\le\beta^2/m$. Recurse on the two returned atoms,
+and choose the better of the two sites as before, with the same
+tie rule. A zero subtree simply uses its first offset. This is
+another implementation of a solver, with the same bound $O(2^m)$
+on visits, once we have a fast threshold search.
+
+\head{Example}
+Use the contest of Table~\ref{tab:example} on row $2$ with $b=8$
+and four atoms of width four. Their last active rows for the
+first three atoms are $15,3,15$. The fourth is never active.
+Thus the stored row is $X=3$, on which the winner at $b=8$ is
+in the correct atom. With $\Delta=1$ the first
+window tests the middle boundary $t=8$. The largest cap with
+winning site at most eight on row $3$ is eight. Both right
+profiles jump at $1,\ldots,8$ and $10$, so the predicate is
+false. We get $[l,r)=[8,16)$. The exact direction at $L_8=4$
+keeps offset four pending.
+
+In this second window the middle boundary is $t=12$. The stored
+cap here is $16$ and the only stored jump is at seven. The query
+has an extra jump at five in the comparison range $(4,8]$, so
+the predicate is true. We get $[l,r)=[8,12)$. The exact direction
+at $L_{12}=8$ is left, since the query jumps at eight. At the
+atom the returned representatives are four and eight, for sites
+five and nine. This agrees with the earlier walk.
+
+\section{Two moments for simultaneous comparisons}\label{sec:moments}
+Each threshold search has two inputs. One depends on the guide,
+its stored row and the window. The other depends on the actual
+right input and the window. We can afford to store the two
+sets separately. How can we avoid tabulating their Cartesian
+product?
+
+\subsection{Lists of comparison keys}
+For a window $[a,c)$ and child width $2^v$, use positions
+$i=0,\ldots,A_0-1$. Position $i$ tests
+\[
+ t_i=a+2^v\min\{i,(c-a)/2^v-1\}.
+\]
+Thus short windows repeat the last left endpoint. A \emph{panel}
+is an object with one comparison key at each position.
+Use the primary key $(N-c,c-a,2^v)$ at every position, so panels
+for different locations or scales are ordered consistently.
+For equal primary keys compare the jump strings on
+$(N-t_i,N-a]$ lexicographically, then break ties by a side bit.
+A guide panel takes its jumps from $g_{t_i}$ with bit one.
+A query panel takes its jumps from $g$ with bit zero.
+For a matching pair the guide key is smaller exactly when
+$\mathcal D(t_i)$ holds. The threshold is the largest $i$ for
+which the guide key is larger. It always exists and repeated
+positions map back to the correct child.
+
+The panel names use trees for the whole aligned window and
+indices for the comparison intervals. The interval lengths and
+offsets are fixed by the primary key and $i$. A comparison need
+only traverse the list to the $i$th entry, then compare suffixes
+of two aligned trees. This takes $O(A_0+R_H)$ elementary
+operations. We will charge it only in construction.
+
+\begin{lemma}\label{lem:turn}
+For two query panels, the strict order of their keys as $i$
+increases can change at most once, ignoring ties. This also holds
+if at each position the keys are replaced by any nondecreasing
+function of the key at that position.
+\end{lemma}
+\begin{proof}
+Only equal primary keys need attention. The two continued profiles
+are from the same right history. Order them by row.
+Their difference in one orientation is a valley. On the growing
+suffixes of the aligned window a strict lexicographic inequality
+in this orientation says there is a decrease of the difference.
+It persists on every larger suffix. This proves the first assertion.
+We can also include all-zero and all-one jump strings since their
+comparisons with any jump string have a fixed weak order.
+A strict inequality after a nondecreasing map requires the original
+strict inequality in that direction, proving the second assertion.
+\end{proof}
+
+\subsection{A partial rank and a short identifier}
+Start with one joint list of the panels at a cut. A state of
+the search is a nonempty sublist with at most $2^h$ entries,
+initially with $h=32H$. We justify this bound below.
+At each position sort this list by the key there, retaining
+multiplicities. Form a balanced search tree down to $\mu$
+levels, stopping also at singletons. At a split use two
+contiguous halves differing in size by at most one, pivoting
+on the first entry of the right half.
+
+For a search key define a \emph{partial rank}. A leaf returns
+zero. With $j>0$ levels left, a key strictly below the pivot takes
+its left rank, equality returns $2^j-1$, and a strictly greater key
+takes $2^j$ plus its right rank. These numbers are nondecreasing
+in the key and lie between $0$ and $2^{j+1}-2$, by induction.
+At the root they are less than $M_0'=2^{\mu+1}$.
+Two unequal keys with equal partial ranks must follow the
+same path to a leaf, since the three rank ranges are disjoint.
+If both are present, this leaf contains both objects and has
+size at most $2^{\max(h-\mu,0)}$. A singleton never causes
+such a collision.
+
+\begin{lemma}\label{lem:moment}
+For query panels in a state, the vector of partial ranks
+$(z_0,\ldots,z_{A_0-1})$ is identified by the pair
+\[
+ \left(\sum_i z_i,\quad \sum_i (2i+1)z_i\right).
+\]
+Consequently there are at most $(A_0^2 M_0'+1)^2$ different
+query rank vectors.
+\end{lemma}
+\begin{proof}
+Suppose the pairs agree for two vectors and subtract
+coordinatewise. By Lemma~\ref{lem:turn} we may orient the
+difference $d_i$ and choose $p$ so that $d_i\ge0$ for $i<p$
+and $d_i\le0$ thereafter. Subtract $2p$ times the first equality
+from the second to get
+\[
+ \sum_i(2i+1-2p)d_i=0.
+\]
+All terms are nonpositive and every nonzero difference would
+give a negative term. Thus the vectors are equal. Both sums are
+nonnegative and bounded by $A_0^2 M_0'$.
+\end{proof}
+
+For example, the arbitrary rank vectors $(1,0,1)$ and $(0,2,0)$
+would give the same two sums. Their order changes twice, which
+is why they cannot occur together on the query side. No
+restriction is needed on the relative orders of guide panels.
+
+\subsection{A prepared bisection}
+In a state, ordinary bisection for the last false test maintains
+a closed index range $[l,r]$ starting with $[0,A_0-1]$.
+At $i=\ceil{(l+r)/2}$ a strictly smaller guide rank sends
+the search to $[l,i-1]$, a strictly greater one to $[i,r]$.
+On a collision return the unresolved index $i$. With no
+collision this yields the answer in at most $\Delta$ decisions.
+Represent the ranks for such a bisection by a complete binary
+tree of depth $\Delta$, labelled at each internal node by the
+rank at its midpoint. A comparison of two such trees descends
+their corresponding children and returns either the final
+interval or an unresolved index.
+
+Prepare this computation as follows.
+\begin{enumerate}
+\item Store the partial rank and reached leaf list for every
+object at every position, using an empty list for pivot equality.
+Also prepare each object's labelled bisection tree. The program
+allows every initial pair of bounds and pays for all $A_0^2$ pairs.
+It uses only $[0,A_0-1]$ for the full bisection.
+\item Sort the query panels by the pair of sums and discard
+duplicates. Compare each object against each retained query
+representative by the bisection above, storing the result by
+the pair of labelled trees and the initial bounds. By
+Lemma~\ref{lem:moment}, any other query with the same sums
+supplies the exact same labelled tree. Interning makes these
+lookups exact. This step need never enumerate all rank vectors
+over the alphabet $[0,M_0')$.
+\item At every position recursively prepare each leaf list with
+at least two members, replacing $h$ by $\max(h-\mu,0)$.
+\end{enumerate}
+
+To look up an answer, use the two tree handles in the current
+state. If the result is a collision at $i$, the distinct side
+bits ensure that the actual keys are unequal. Use the stored
+leaf list at $i$ to go to its prepared state and restart the
+full bisection. The same threshold is sought in every state and
+the invariant that both panels belong to the list is preserved.
+Each collision reduces $h$ by $\mu$ or reaches zero. Thus at
+most $\rho+2=O(m+2)$ constant-cost lookups, up to a constant
+factor, suffice. The computations preparing the lookups are
+described by their call keys in Section~\ref{sec:machine}.
+
+\begin{lemma}\label{lem:prep}
+For a joint list of size $q\le 2^{32H}$ all states together
+cost $O(1+q R_H^3 Z^{16} 2^{(\Delta+1)\rho})$ elementary
+operations to prepare.
+\end{lemma}
+\begin{proof}
+Here $A_0\le Z^2$ and $M_0'\le2Z^2$. In one state of size $z$,
+sorting by all $A_0$ keys and halving costs
+$O(z A_0 R_H(A_0+R_H))$, including the cost of comparisons.
+An individual partial rank can be found in $O(R_H^2 Z^2)$
+operations including finding the tree on a list and making at
+most $\mu$ comparisons. Allow $O(R_H^2 Z^4)$ operations per
+labelled tree, even recomputing its partial ranks. This covers
+the sums as well. Sorting by the sums costs $O(z R_H)$.
+Each object pays for at most $A_0^2$ trees and at most
+$(A_0^2 M_0'+1)^2=O(Z^{12})$ comparisons of pairs of trees,
+including rebuilding both trees each time. Bisection itself takes
+$O(\Delta+1)$ steps. Thus $O(z R_H^3 Z^{16})$ suffices, including
+the traversal of all leaf lists.
+
+At one position the leaf lists partition the entries, even if
+some keys would have stopped at pivots. Thus the sum of child
+sizes is at most $A_0z$. Count all repetitions. There are at
+most $\rho$ descents from the initial state, so the total
+size is at most
+$q\sum_{j=0}^{\rho}A_0^j\le q(A_0+1)^\rho\le q2^{(\Delta+1)\rho}$.
+The empty initial list takes constant work.
+\end{proof}
+
+\subsection{Building the actual lists}
+We give details of enumeration and storage. At a cut of length
+$D$, use the left and right groups and the list of left guide
+roots of Section~\ref{sec:fast}. Use the same $U$, which satisfies
+$U=O((D+1)R_H^3 Z)$ and $U\le N^{12}$. The following upper
+bounds on list sizes will be useful.
+\[
+\begin{aligned}
+ G_0 &= HU\,2^k(2^k+1),\\
+ S_0 &= (G_0+U+1+U) +
+ \big((G_0+U)(H+R_H(H+1))+2U+2\big)Z,\\
+ Q_0 &= 3G_0+S_0(H+1)^2 .
+\end{aligned}
+\]
+
+\head{Guide panels}
+At most $HU$ positive nonsingletons require a row list.
+There are at most $2^k$ atoms per label, hence at most $2^k$
+listed rows, counting repetitions. On each listed row store
+one sample at each of the at most $2^k+1$ atom boundaries.
+Generate every possible nonterminal window of the search on
+that row by visiting the binary tree down to the atoms.
+It has fewer internal nodes than atoms. Both sample count
+and guide panel count are bounded by
+$G_0=O((D+1)R_H^4 Z^5)$. Computing the panels from the samples
+prepares their retrieval by row, position and width.
+
+The cost per ordinary probe is $O(R_H^2 2^k)$, by
+Proposition~\ref{prop:price} and the history bound. Computing
+all activity intervals for the atoms takes at most
+$O(R_H^4\,2^{2k})$ operations per label. Each boundary sample
+takes $O(R_H^3 2^k)$ by column bisection. Even allowing one such
+sample cost per position of a panel and a factor $O(R_H)$ for
+the tree traversals gives $O(R_H^4 Z^8)$ per label, since
+$A_0\,2^{3k}\le Z^8$. This also covers row selection tables.
+The total per cut through this stage including the ordinary
+solvers, the sorting of labels and all right group recoveries
+is $O((D+1)R_H^8 Z^9)$.
+
+\head{Catalog and access}
+For the exact comparisons in the two trimming steps, run
+Lemma~\ref{lem:books} on the stored sample profiles and
+the continued profiles from right group recovery, with a
+constant string included. For numerical reads and restrictions
+also keep a catalog of the left group trees and the recovered
+right trees. In the two procedures the size of every layer list,
+even before coalescing, is bounded by $S_0$. Indeed we have
+at most $G_0+U$ continued profiles, each adding at most
+$H+R_H(H+1)$ mixed nodes to the history and group labels.
+The extra $2U$ covers the initial labels of both sides, and
+expansion after coalescing costs at most $Z$ per distinct
+parent including constant strings. For the numerical catalog
+expand one binary level at a time.
+
+For every distinct tree handle in the numerical catalog, prepare
+the following calls down to each depth of at most $u$ further
+binary levels. For each position at that depth, store the subtree
+handle and the mass strictly to its left in this tree. This takes
+$O(R_H^2 Z)$ work per handle by independent descents.
+A prefix read or retrieval of an arbitrary aligned subtree now
+takes $O(m+2)$ operations by grouping levels. In score comparisons
+we use the original left group tree, so we can read an unnormalized
+score at any offset. To recurse on an atom, round its representative
+down to the aligned boundary, retrieve the left subtree there
+from the original group tree and use its absolute label with
+the same cut context.
+
+\head{Query panels}
+A query needs the recovered right tree only on the reflected
+window for a threshold test. Enumerate the mixed absolute labels
+of the continued right inputs, where mixed means the mass is
+strictly between zero and the width. For each binary height,
+sort by absolute position and jump string, coalesce equal keys
+and send the two children of each remaining mixed label down
+one level. Neither constant kind has a mixed descendant.
+The preceding count of mixed nodes was by absolute label, so
+$S_0$ bounds each level here too. For every mixed label include
+a query panel for each possible power of two child width. For
+the two constant kinds include two query panels per guide panel
+at its location and scale. Thus $Q_0$ bounds the joint list size.
+The numerical catalog also prepares the untagged panel
+computations for all these widths. A query can consequently
+obtain its panel by a restriction and a prepared call, adding
+the three primary fields. Absolute positions in the comparison
+keys are essential in applying Lemma~\ref{lem:turn}.
+
+The two further sizes are
+$S_0=O((D+1)R_H^6 Z^6)$ and $Q_0=O((D+1)R_H^8 Z^6)$.
+Using the same exponent rules as in Section~\ref{sec:ranks}
+gives $G_0\le N^{18}$, $S_0\le N^{29}$ and $Q_0\le N^{32}$.
+For example $H+R_H(H+1)\le N^4$, and before multiplication
+by $Z$ the parenthesis in $S_0$ is at most $N^{26}$.
+All list operations therefore use at most $32H$ levels of
+halving. The two sums in Lemma~\ref{lem:moment} fit ordinary
+source numbers since $2\Delta+\mu+1\le3H/8+4$ gives
+$A_0^2 M_0'\le16N$.
+
+Sorting the extra lists, building access tables, making the
+query panels and ranking all intervals for exact comparisons
+cost $O(S_0 R_H^3 Z^2+G_0 R_H^2 Z^2)$ by the layer bounds above.
+The final simultaneous search preparation of Lemma~\ref{lem:prep}
+dominates. All operations at the cut together cost
+\begin{equation}\label{eq:cut-final}
+ O\!\left((D+1) R_H^{11} Z^{22}\, 2^{(\Delta+1)\rho}\right).
+\end{equation}
+
+\subsection{Finishing the fast lookup}
+The walk to a cut also needs to be fast. Use the smallest aligned
+index interval containing $(l_0,r]$, and use its usual clamped
+cut. At width one this is the left point, and at greater width
+the query straddles the midpoint. Compute the height as follows.
+Precompute the minimum containing height for every $(0,i+1]$
+and for every $(\max(0,i-1),i+1]$, $0\le i<N$. Use bisection
+on height and prepare the powers by doubling, for $O(N R_H)$
+operations in all. First use the length $r-l_0$ to get the
+smallest power of two at least this length, say $w_0$.
+The aligned block of that width starting at
+$w_0\floor{l_0/w_0}$ works if its upper end $b'$ is at least $r$.
+Otherwise $l_0<b'<r$, and we take the containing height for
+$(b'-1,b'+1]$. Indeed any containing block for the original
+query contains those two positions. Conversely, their smallest
+common block contains both neighboring blocks of width $w_0$,
+which cover the query. These table lookups, including retrieving
+a power, take a constant number of elementary operations.
+In a padded part we still need only histories at the prepared,
+clamped endpoints.
+
+\begin{proposition}\label{prop:two}
+With~\eqref{eq:wide} and~\eqref{eq:window}, also allowing
+the fixed cap $b_0$ on $J$, the two-moment index has bounds
+\[
+\begin{array}{ll}
+ \text{Construction time and peak words}&
+ O\!\left(nR_H^{13}\,2^{23u+(\Delta+1)\rho}\right),\\
+ \text{Worst-case time per query}& O((m+2)^5\,2^m).
+\end{array}
+\]
+For the capped version the constants may depend on the fixed cap.
+\end{proposition}
+\begin{proof}
+Sum~\eqref{eq:cut-final} over the index tree, and charge
+$O(R_H Z)$ for dictionaries, address arithmetic and initialization
+as in Section~\ref{sec:bill}. The setup bound includes a reserve
+for a full question.
+
+For each pair of groups we have $O(2^m)$ solver visits. At a
+nontrivial visit use $O(m+2)$ operations to get the stored row.
+There are $O(m+2)$ windows, each taking $O(m+2)$ elementary
+operations for tree access, threshold lookup and the two exact
+directions. Finding the two recursive arguments and reading
+the numerical scores cost $O(m+2)$ more per visit.
+All group pairs, the cut and the initial data retrieval together
+therefore cost $O((m+2)^4 2^m)$ elementary operations, well within
+the setup bound even after reserving workspace. The dictionary
+depth is $O(m+2)$, also with $2(K+104H+4)$-bit words.
+Correctness follows from the window invariant, the comparison
+lemma, the band recovery and the cut formula.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:static}]
+First use $m=m_*$. Put $K_m=\floor{H/m}+\floor{m/2}$ as in
+Table~\ref{tab:schedules}. We have $m\ge2$, $u\le 2K_m$,
+$\rho\le33\beta$ and
+\[
+ (\Delta+1)\rho
+ \le 33\bigl(\floor{H/m}+2\beta\bigr)
+ \le 264K_m .
+\]
+For the first inequality use
+$\beta\floor{H/\beta^2}\le\floor{H/m}$, and for the
+second $\beta\le4\floor{m/2}$. In particular the setup factor
+beyond $n$ in Proposition~\ref{prop:two} is at most
+$(R_H^8 2^{2K_m})^{160}$. Since $K_m=o(H)$ we have uniform
+almost-linear setup. Apply~\eqref{eq:star} to the lookup bound.
+
+For a fixed $d\ge1$ take $b_0=2^{\lid(640d)+2}$
+and $m=\min(J,b_0)$. Eventually $m=b_0$. Now
+$K_m/H\to1/b_0$ and $320d/b_0<1$. Thus the $d$th power
+of the setup factor is at most $2^{H-1}\le n+1$ for all
+sufficiently large $n$. Absorb the initial range in a constant.
+The query bound is at most a constant depending only on $d$.
+All indexes include the recovery of the prepared state described
+next.
+\end{proof}
+
+For the regular choice $m=J$ the same argument gives uniform
+almost-linear construction, a smaller explicit setup factor
+asymptotically than for $m_*$, and $O(LJ^5)$ lookup.
+For both growing choices and every fixed $d\ge1$ the $d$th
+power of the query bound is $O_d(L^{d+1})$.
+
+\section{Implementation on words}\label{sec:machine}
+
+We detail the conversion to a deterministic RAM because both
+constant-time comparison of identifiers and predictable costs on
+previously unseen questions are important. No preprocessing is
+shared between different input permutations.
+
+\subsection{Uniform source programs}
+Use a finite, first-order language with numbers and immutable pairs.
+The available constructs are primitive operations, composition,
+pairing the results of two expressions on the same argument, a
+conditional, and calls. A function body may call itself. In a
+call the key is the body together with the argument. The argument
+contains any context that can affect the result. A projection,
+a tag test, equality and arithmetic are primitive. The result of
+each expression is a single handle, even for a whole tree or list.
+
+Here are some details of the implementation.
+\begin{itemize}
+\item Encode the input in linked lists. Compute $H,N$ by doubling
+until the power exceeds $n+1$. Use the same routine on smaller
+inputs for iterated logarithms. Where needed, find the first
+integer with square exceeding $H$ or $2H$ by successive trials.
+For the star schedule iterate the length routine as in
+Section~\ref{sec:wide}. For $b_0=2^z$ the fixed source code
+computes $\min(J,2^z)$ by doubling $z$ times with clipping at
+$J$. Powers used as widths come from doubling or halving.
+All tuning takes $O(R_H)$ elementary operations, allowing fixed
+code constants.
+\item Fill a persistent binary array of width $N$ by $n$ single
+writes. A read, including a reflected read using reversed offsets,
+takes $O(R_H)$. A call for a version recursively obtains the next
+shorter version and prepends one letter. This pays for one array
+read per insertion, covered by Lemma~\ref{lem:history}. The key of
+a version includes the reader and the two boundaries. The call
+for the longest version prepares every one of these keys.
+\item Use an encoding of a jump node by the pair of its mass and
+its two children, with a numeric end marker at a leaf. A solver
+call for construction takes the width, absolute starting offset,
+jump tree, stride parameter and right history context. In
+particular, no list of the ancestral calls, enclosing left profile
+or original score offset is part of its key.
+\item An index setup visits all cuts, forces the indicated
+computations and returns zero. During lookup a call on the size
+and saved permutation handle recovers the array and configuration.
+The same cut computation and group and guide keys used on setup
+give access to the results. In the batch variant, evaluate the
+setup before the loop over the query list. Return a linked list
+of answers and emit it in order.
+\end{itemize}
+Source numbers are capped at $1024(n+1)$. This covers all required
+values. In particular widths and offsets are $O(N)$ and the
+contest scores are at most $3N$. The tested squares are at most
+$(H+1)^2\le 4N$ by induction on $H$. Rank digits use numbers up
+to $N$ including carry, and a layer's boundary indices use at most
+$2^{H+1}+1$. Large counts of calls, steps and labels are bounds
+in the analysis. They are never computed as source numbers.
+
+\head{Why repeated calls can be charged once}
+Consider a complete finite evaluation with no reuse, treating
+calls as entering their bodies, and a list containing all its call
+keys. Determinism gives uniqueness of the value and size of any
+such finite evaluation by induction. In particular no key repeats
+strictly inside its own evaluation, since that would give a
+strictly smaller evaluation for the same body and input.
+Now execute with a dictionary of completed results, entering on a
+miss and inserting on return. A hit skips an evaluation with the
+same result. Starting empty, each key therefore incurs at most
+one miss. If the list has length $z$ and the program has $p$
+syntax nodes, execution visits at most $(z+1)p$ expression nodes.
+Indeed one activation sees at most $p$ nodes outside its nested
+activations. This bound counts the calls that hit too. Repetitions
+in the charging list only make it larger.
+
+On setup, even an activation skipped by a hit has had all the
+keys inside its evaluation prepared. This follows inductively at
+the time of insertion and remains true as entries are retained.
+Thus for a question one can omit all these keys from the charging
+list. This argument also permits using an auxiliary bound on a
+subcomputation and paying for a list of shared keys once over
+several such bounds. It explains the use of the label counts
+without a dictionary supplied by an oracle.
+
+\subsection{Two dictionaries and the word interpreter}
+The concrete machine has two banks of append-only two-word
+records and five word registers. A record number starts at one.
+The first bank stores pairs. A number $x$ has handle $2x$ and
+a pair in record $p$ has handle $2p-1$. The dictionary of pairs
+maps two child handles to the record number. On a miss, append
+one record and store its number. By induction on construction,
+each handle has a unique interpretation and equal values have
+identical handles. Thus one word comparison suffices for structural
+equality. The call dictionary maps a body identifier and argument
+handle to the result handle plus one. Zero denotes absence in
+both dictionaries. Give structurally equal bodies the same
+identifier by their first position in the fixed program listing,
+using a common listing for setup and lookup. This naming is part
+of generating the fixed code.
+
+The second bank implements both dictionaries, with disjoint roots.
+Each record there also has a row of $B$ words. Traverse a key
+$(x,y)$ for $2\delta$ levels, at each step taking column
+$x\bmod B$ and replacing $(x,y)$ by $(y,\floor{x/B})$.
+This consumes all digits since $B^\delta\ge 2^w$.
+A missing record reads as zero. The payload is in the first
+fixed field at the final level. To insert, descend with the same
+rule, allocate the payload record, then work back up installing
+child links and allocating missing rows. Different children of a
+record have disjoint descendants. An update changes just the
+selected key since the new records are fresh and each step writes
+only the selected column. A lookup or insertion takes
+$O(\delta)$ word operations, excluding initialization of rows
+which is charged separately.
+
+The five registers keep the two dictionary roots, numeric cap,
+input size and saved permutation handle. The machine reads the
+size, computes $e$, $B$ and $2\delta$ by bit-length loops, doubling
+and division using the word width, and configures the empty second
+bank. For the fixed cap on $J$ the digit-width code computes
+$\min(x,2^j)$ recursively, starting at $(J,z)$. Return $x$ if
+$x\le1$, or one for $j=0$ and positive $x$. Otherwise recurse
+on $(\ceil{x/2},j-1)$, double and clip at $x$. Even when the cap
+is very large this stops within $O(R_H)$ steps of the routine
+and uses only small literals. The machine reads the query count, permutation and queries, interning
+the pairs for their encodings. A question on the prepared state
+just reads four words and constructs the corresponding singleton
+input using the retained handles.
+
+Each instruction is a node of a fixed expression tree with
+constant-time access to its operands in the code. A local stack
+holds words and a control stack holds frames of at most four
+words. Entering an operation schedules its operands. Returning
+from an operand runs a primitive or continues to the next operand.
+A binding saves a local at a fixed stack offset and drops it on
+return. A scope changes the recursion address, and a recursive
+call enters that address. Tests enter only the chosen branch.
+Each transition accesses constantly many words. Evaluating $j$
+instruction nodes takes exactly $2j-1$ transitions, counting one
+entry per node and one return to its parent for each nonroot node.
+
+Compile a source operation by decoding or constructing handles,
+a sequence by a binding, a fork by two evaluations and interning
+a pair, a test by testing the numeric result, and a call by the
+dictionary code around the translated body. Induction on execution
+gives the same results, with each source node paying for constantly
+many dictionary traversals. More explicitly, let
+\[
+ \Gamma(i)=1024(\delta+1)i.
+\]
+The instruction-node bound for $i$ executed source nodes is
+$\Gamma(i)$ before input and output. An individual directory
+walk with $2\delta$ digits uses at most $56(2\delta+1)$ nodes.
+The factor $1024$ covers the probes, insertions and fixed
+instructions surrounding one source node. Including conversions,
+the bounds are $\Gamma(40(n+1)+i)$ for a batch,
+$\Gamma(20(n+1)+i+1)$ for setup and $\Gamma(20+i)$ for
+one question. In these bounds $i$ refers to the corresponding
+source run. The detailed counts follow the instruction trees
+in the accompanying proof.
+
+\subsection{Space, recovery and addressability}
+Let $M_0$ be the mass of the fixed word code, counting eight units
+per instruction plus the values of literals and slot indices.
+Count both programs of an index. For a cold run of $j$ transitions
+the charge for time and the bound on peak words are
+\begin{equation}\label{eq:cpu}
+ M_0+(32+B)(n+1+j).
+\end{equation}
+For an index let $t_q$ be the proved upper bound on executed source
+nodes of a question, namely one plus the call bound, multiplied by
+the question program's syntax size. Use
+$r=2\Gamma(20+t_q)-1$ for the question reserve. Charge setup
+\eqref{eq:cpu} with $j$ replaced by $j+r$. This reserves the
+workspace before any question is supplied. Neither the reserve
+nor the call bounds are inputs. The charge for a question of $i$
+transitions, including restoration, is $32(1+i)\le32(1+r)$.
+
+Save the two bank sizes, row width, digit count, column register,
+edit stack pointer and five general registers, eleven words in all.
+Each row write logs its row, column and old word. On return, keep
+the answer and undo the writes in reverse order to the saved log
+pointer. There is at most one edit per transition. The two fixed
+fields of all old records were immutable. Reset the two allocation
+frontiers, the settings and registers. This restores the prepared
+state exactly, since both control stacks are empty at halt and the
+question input has been consumed. New records on a future question
+have both fields written at allocation and their rows start at
+zero again.
+
+For the space bound count the whole input, code, fixed registers
+and cursors, two words per record, the auxiliary rows, three words
+per logged edit, one per local and output, and four per control
+frame. A transition increases the space excluding rows by at most
+eight words and adds at most one row. Every nonzero row entry
+and logged edit lies inside the allocated rectangle of rows.
+In particular the zero-based address of column $i$ in row $p$ is
+$(p-1)B+i$, less than the charged row volume. These counts fit
+\eqref{eq:cpu} throughout execution. The bound on added words
+during a question is $O((1+B)(1+i))$, within the initialized
+reserve.
+
+We use initially zero memory and charge even for zeroing all the
+rows in the bound. For an ordinary RAM with arbitrary initial
+contents the zero convention can also be implemented at constant
+cost per access. Keep a dense list of initialized addresses and
+a candidate inverse index per address, initially with list length
+zero. Validate an index by checking its range and the address at
+that list position. On a first write append the address and set
+the inverse index. This uses linear space, and a saved list length
+suffices to drop new entries after undo. A constant number of
+additional address bits covers separate arrays in this simulation.
+
+\head{Fitting everything in a word}
+Here are details to exclude a circular choice of width. Write
+$v=n+1$ and let $t$ bound executed source nodes for a cold batch
+or setup plus one question, using the same reserve computation
+as above. The source estimates with the digit radix included give
+\[
+ (20v+t)HB\le C v F,
+\]
+where $F$ is the factor multiplying $n$ in
+Table~\ref{tab:schedules}, Proposition~\ref{prop:swift} or
+Proposition~\ref{prop:two}, as applicable. The constant $C$ is
+independent of $w$.
+
+For all ordinary settings $F\le 2^{64}v$. To see this, each
+of their exponents including the power of $R_H$ is bounded above by
+\[
+ 9L+\max\{2\floor{\sqrt H},2\floor{H/m'}\}.
+\]
+Here $m'=m$ in the wide settings and $m'=J$ otherwise.
+Use $R_H\le 2^L$, $m'\le J\le L$, and
+$\floor{\sqrt{2H}}\le 2\floor{\sqrt H}$.
+Now $36L\le 2^L+180\le 2H+182$, where the first inequality
+follows by checking $L\le6$ and then doubling.
+Also $4\floor{H/m'}\le H+24$. This is immediate for $m'\ge4$,
+and if $m'<4$ then $m'=J$. For $J=3$ use $H\le62$, while $J\le2$ gives $H\le6$.
+Finally $4\sqrt H\le H+4$. The displayed exponent is at most
+$H+63$, as required. For the acceleration
+$7u\le 10+4K_m$, so its factor is at most $2^{10}$ times the
+square of the ordinary wide factor and hence at most $2^{138}v^2$.
+
+For these programs $(20v+t)B\le C'v^3$ for an absolute constant
+$C'$. The total word budget including code, the largest possible
+source multiplication before capping, and the doubled encodings
+of all handles are together bounded by
+\[
+ (w+1)S v^3
+\]
+for an absolute $S$. Indeed the multiplication takes at most
+$(1024v)^2$ as its result, each source node adds at most one
+pair, and $j+r$ in the setup charge is bounded by
+$2\cdot1024(w+1)(64v+t)$, since $\delta\le w$. The same bound
+holds for a cold batch. It suffices to take
+$S=M_0+M_1+2000000+301000C'$, where $M_1$ counts source syntax
+nodes plus source literals by value. Here one can use
+$(32+B)(v+2\cdot1024(w+1)(64v+t))\le
+300000(w+1)(20v+t)B$ for $B\ge2$.
+
+Take $K=\lid(S)$ and $w=2(K+2H+4)$. We have
+$w+1\le2^{K+H+4}$ and $Sv^3<2^{K+3H+4}$, so the budget is
+strictly less than $2^w$.
+
+For Proposition~\ref{prop:two}, first bound the new exponent.
+We have $\mu\rho\le 32H+\mu\le33H$ and $\Delta\le\mu$,
+so $(\Delta+1)\rho\le66H$. Since $u,L\le H+1$, this gives
+\[
+ F\le 2^{13L+23u+66H}\le 2^{36+102H}.
+\]
+Consequently we can use $(20v+t)B\le C'2^{102H}v^2$
+with $C'=2^{36}C$. Form $S$ by the same formula as before,
+take $K=\lid(S)$ and let $w=2(K+104H+4)$. The corresponding
+total budget is at most
+$(w+1)S2^{102H}v^2<2^w$, since $w+1\le2^{w/2}$ and
+$S2^{102H}v^2<2^{w/2}$.
+
+In all cases arithmetic, addresses, stack offsets and code
+pointers fit at every step, with $w=O(H)$. For orientation,
+the supplied programs have $K=121$ for the batch and ordinary
+schedules, $K=203$ in Proposition~\ref{prop:swift}, $K=109$
+in the growing schedules of Proposition~\ref{prop:two} and
+$K=111$ for those of Proposition~\ref{prop:report}.
+These are conservative constants.
+
+\section{Formalization and scope}\label{sec:lean}
+
+\head{Statements}
+The Lean development uses Lean 4.37.0 and its standard library.
+The statement file \file{Challenge.lean} defines the input,
+output, machine and accounting independently of the construction.
+The proof is rooted at \file{Solution.lean}. In namespace
+\file{RangeLIS} the eight comparison targets are as follows.
+\begin{itemize}
+\item \file{range_lis} proves Theorem~\ref{thm:batch}, with an
+explicit bound using the square root in the exponent.
+The separate \file{range_lis_space} uses the same time bound
+and proves the peak space guarantee of Proposition~\ref{prop:space}.
+\item \file{static_range_lis} proves the four rows of
+Table~\ref{tab:schedules}, including the reserve and recovery law.
+\item \file{accelerated_range_lis} proves the regular and star
+bounds of Proposition~\ref{prop:swift}. For each natural $d$ it bounds the $d$th powers of setup and
+question costs by $D_d(n+1)^{d+1}$ and $D_d(H+2)^{d+1}$.
+\item \file{packet_range_lis} gives the explicit two-moment
+bounds of Proposition~\ref{prop:two} for both growing settings,
+including the uniform row of Theorem~\ref{thm:static} with the
+integer iteration $\sigma$. It also proves the query charge is
+$o(H)$, and that its $d$th power is at most $D_d(L+2)^{d+1}$.
+\item \file{constant_range_lis} gives the second row of
+Theorem~\ref{thm:static}. The $d$th power of preparation cost
+is at most $D_d(n+1)^{d+1}$ and the query charge is at most
+a constant $C_d$.
+\item \file{reporting_range_lis} and \file{output_linear_range_lis}
+prove the corresponding two results for the reporting programs
+of Proposition~\ref{prop:report}. The bounds on the query
+reserve apply before the additional expansion charge.
+\end{itemize}
+Only the constant-time and output-linear variants put $d$ before
+the programs, word-width offset and query reserve. In every case
+the programs are closed expressions chosen before the instance. Halting is required and the
+bounds apply to every halting run. The output predicate
+\file{Exact} requires a sublist attaining the result and an upper
+bound for every admissible sublist. The list of points uses the
+original indices, starting at one. The implementation uses site
+index $i=t-1$ to address the jump at $t$. The predicate
+\file{Reports} additionally requires that the emitted values
+are exactly the values of an attaining sublist in order. The
+machine's output stack has the latest word on top.
+
+\head{Proof structure}
+The development proves the score recurrences from the sublist
+specification. The local correctness proofs build finite evaluation
+trees with bounds on the lists of call keys, as described in
+Section~\ref{sec:machine}. They include the calls used to populate
+the tables. Tree size, arithmetic fit and cost bounds are proved
+with integer inequalities. The word translation simulates these
+evaluations with a representation invariant relating values,
+records and directories. The machine theorems use iteration of
+a deterministic single-step function. Safety quantifies over
+every prefix of the run, including both stacks, valid code
+pointers, row addresses and log entries. The verification guide
+gives the module correspondence and replay commands.
+
+\head{Independent checks}
+An implementation of the basic guides was compared with a direct algorithm
+on all $56\,553\,235$ choices of a permutation and a legal rectangle
+through $n=8$, including $16\,202\,212$ empty intersections.
+The direct algorithm filters in index order, then computes the
+best length ending at each retained letter by scanning all
+earlier smaller letters. The tests also cover overlapping
+rectangles, thin rectangles and sizes around powers of two.
+A separate implementation of the two-moment method, also tested with
+chain recovery, passed
+all $4\,298\,515$ cases through $n=7$. Additional interpreters run exported source and word programs
+on smaller cases. These experiments check the interpretation of
+the problem and the implementations. The proofs do not use the
+test outputs.
+
+\head{Scope}
+The six length results concern programs that return only lengths. Their cost bounds
+are independent of the answer length. The examples in
+Appendix~\ref{sec:obstacles} are outside the Lean statements.
+The proofs use the unit jumps and the loss of at most one point
+when a floor moves by one. They give no corresponding weighted or
+colored guarantee. Nor do they handle updates of the permutation.
+The constants in the implementation are large. Deterministic
+$n\log^{O(1)} n$ construction with polylogarithmic query time
+would be a further improvement.
+
+\section{Recovering a chain}\label{sec:report}
+Suppose we want the points of an optimal chain as well as its
+length. The group interface of Section~\ref{sec:blocks} is
+particularly useful here. It identifies two groups that contain
+all the needed information about the chosen chain. We can keep
+different chains for identical score profiles without multiplying
+the number of guides.
+
+\begin{proposition}\label{prop:report}
+With the construction time and peak space of
+Proposition~\ref{prop:two}, a static index returns the length
+$\ell$ and emits the values of one optimal chain in order in
+$O((m+2)^5 2^m+\ell)$ worst-case time. In particular the two
+settings in Theorem~\ref{thm:static} give $O(\log^* n+\ell)$
+and $O_d(1+\ell)$ time respectively.
+\end{proposition}
+
+\begin{proof}
+\head{A string at every cap}
+Build auxiliary versions of both histories. The right side
+uses reflected letters as before. Alongside each uncontinued
+envelope $f$ store a tree with one conceptual leaf for each cap
+$t=1,\ldots,N$. It represents an attaining string of length $f(t)$
+from the indicated word, with letters above the band's lower
+bound and at most $t$. Cap zero always gives the empty string.
+The guide computation continues to use only unadorned jump
+trees.
+
+Represent a string by zero for empty, a positive letter, or
+a pair of two nonempty strings. Concatenation tests for emptiness
+and takes at most one new pair. Store a string as a prefix at
+each node of the cap tree, including its leaves. Read all
+prefixes down a path in root-to-leaf order. To descend through
+a node during modification, copy its children and concatenate
+its prefix in front of each child's prefix. This leaves all
+represented strings unchanged. The empty tree shares both
+children at each height.
+
+We need only a splice at a given cap, keeping a prefix of the
+leaves of one tree and the rest of another. Follow the boundary
+path, promoting prefixes as above and making new parents with
+empty prefixes. Below each off-path child keep the old body.
+A splice creates $O(R_H)$ nodes. To merge first-letter bands,
+find by bisection the first cap at which the higher band wins
+strictly, or use the end of the tree if none exists. The
+single-crossing property from Section~\ref{sec:profiles} makes
+this a suffix. The $O(R_H)$ comparisons cost $O(R_H^2)$ elementary
+operations with ordinary prefix sums. Keep the higher band's
+strings exactly on that suffix. Since the lengths there equal
+the new scores, the invariant is preserved even on long plateaus
+between jumps.
+
+To prepend $z$ as in~\eqref{eq:start}, gather above $z$.
+Keep this tree for caps below $z$, where its strings are already
+empty. For caps at least $z$ take the same tree with a single $z$
+prepended at its root. The old strings have letters strictly above
+$z$ in the old word. The splice therefore gives legal chains of
+the required lengths. Replace the outer leaf for $z$ and update
+its ancestors. Unmodified strings are still subsequences of the
+new word.
+
+\head{Making the paths short}
+At every new internal cap node tabulate all descents through
+$u$ levels or to leaves, whichever comes first. For each of at
+most $Z$ choices store the destination body with the concatenated
+prefixes along the path, excluding the starting node's prefix
+and including the destination's. The key uses the child pair,
+the two widths and the aligned offset. Thus changing only the
+starting prefix preserves the table. It takes $O(R_H Z)$ work
+to construct a table by independent descents. Read a cap by
+taking these steps in succession and concatenating the returned
+strings, accounting for the root prefix once. This takes
+$O(1+\floor{H/u})$ operations.
+
+One merge including all new tables now costs $O(R_H^2 Z)$.
+The outer tree at a cut of length $D=R-P$ has $O((D+1)R_H)$ newly
+constructed nodes over all versions, since each change replaces
+only a root-to-leaf path. At each new outer node prepare the same
+at most $Z$ first-letter groups as in the unadorned index.
+For each choice save the descendant and gather the suffix of
+starts belonging to that group within the node. This uses
+$O(R_H)$ merges per choice. Charging also the ordinary gathers
+on insertion and the empty versions gives
+$O((D+1)R_H^4 Z^2)$ extra elementary operations at the cut.
+Even the more conservative allowance $O((D+1)R_H^5 Z^2)$ in
+the formal proof fits~\eqref{eq:cut-final}. This count uses no
+sharing between equal-score trees with different strings.
+
+\head{An attaining split}
+For a pair of groups write $f,g$ for their original uncontinued
+profiles. Let $k$ be their optimum. If $f(b)=k$ take $t=b$.
+Otherwise $g(N-a_0)>0$ by monotonicity, so the right group's
+recovered profile with parameters $(r',y')$ is available.
+Test $g(N-a_0)=k$ using the continued score minus $y'$.
+If equal, take $t=a_0$. Both endpoint choices are valid since
+$g(N-b)=f(a_0)=0$.
+
+In the remaining case take the winning site $t$ in the solver
+against $(r',y')$. Indeed some optimal split has both scores
+positive. Move it back to the last left jump as in
+Lemma~\ref{lem:decode}. This shows that the winning score with
+bonus is at least $k+N+y'$. A site at most $a_0$ cannot score
+this much. For $t>N-y'$ the continued right score is $N-t$,
+so even with bonus the decoded score is at most $f(N-y')\le f(b)$
+by the unit slope bound. Hence $a_0<t\le N-y'\le b$.
+At this site subtracting $N+y'$ yields at most $f(t)+g(N-t)$
+by Lemma~\ref{lem:restore}. Thus $t$ attains $k$.
+
+Read both original strings at caps $t$ and $N-t$, including
+in the endpoint cases. The right string comes from the actual
+query row even if the recovered row was earlier. Keep both handles
+with the larger score at every maximum, breaking ties arbitrarily.
+The extra search and reads cost at most a constant multiple of the
+length-query bound. For instance, in Section~\ref{sec:example}
+the all-left string $(1,5,8)$ is as good as the mixed choice
+$(1,5,7)$.
+
+\head{Expansion and charge}
+Emit the left string in order, then visit the right string
+backwards and emit $N+1-z$ at a letter $z$. This gives a legal
+chain by~\eqref{eq:split}. These are direct record reads with a
+stack, with no dictionary calls. Expanding a nonempty string
+of length $j$ visits exactly $2j-1$ nodes since both children
+of every internal node are nonempty. Sharing does not alter this
+count of visits. An empty string takes one visit. An inverse array,
+if desired, translates values to indices in constant time each
+after one linear pass over the permutation.
+
+In the word program allow $192(\ell+1)$ additional instruction
+nodes, covering $40$ per visit and the fixed work of decoding
+the result. Thus the question takes at most $r+384(\ell+1)$
+transitions with the length-independent reserve $r$ computed
+for this program as in Section~\ref{sec:machine}. Charge setup
+with $384(n+1)$ further reserved transitions, which fit the
+same address estimate since $\Gamma(n+1)\ge192(n+1)$ and
+$21(n+1)+21\le64(n+1)$. The output is retained by the caller
+before restoration. There is no charge proportional to any
+previous answer.
+\end{proof}
+
+\section{A smaller workspace for offline queries}\label{sec:slabs}
+There is an asymmetry in the cost at a cut. The right history
+serves every guide on the left. If the left side is short, we
+can afford to rebuild that history from scratch many times.
+
+\begin{proposition}\label{prop:space}
+The offline length problem admits the total time of
+Theorem~\ref{thm:batch} using $O(n\log^3 n)$ peak words,
+including the input and the answers.
+\end{proposition}
+
+\begin{proof}
+Write $s=\floor{\sqrt{2H}}$, $v=n+1$, $F=R_H^8 2^s$ and put
+\[
+ h=\max\{\min\{H,2\},H-(s+1+5L)\},\qquad
+ D=2^h,\qquad P=2^{H-h}.
+\]
+Thus $PD=N=2^H$. We will use
+\begin{equation}\label{eq:slab-cost}
+ D F=O(vR_H^3),\qquad P R_H^3=O(F).
+\end{equation}
+If $h>2$, use $D2^s R_H^5\le 2^H$ by $R_H\le2^L$.
+If $h\le2$, use $D\le4$ and $F\le2^{64}v$ from
+Section~\ref{sec:machine}. The second estimate follows from
+$P\le 2^{s+1}(2^L)^5$ and $2^L\le 2R_H$.
+
+\head{One job}
+A job contains one to $D$ questions with left index $l$ in
+a common slab $(u,u+D]$, where $u$ is a multiple of $D$.
+Use the batch setting. From the original input construct
+the ordinary tree of cuts just for this slab, padded as before,
+and one additional cut with left side $(u,\min\{u+D,n\}]$ and
+right side $(\min\{u+D,n\},n]$. If $r<u+D$, use the tree.
+Otherwise the additional cut applies, even at $r=u+D$,
+where the queried right prefix is empty. The bound $l\le n$
+ensures that $u<n$, and $D$ divides $N$ so $u+D\le N$.
+All value trees still have height $H$. The split and decoding
+proofs apply unchanged.
+
+For the ordinary tree use the first estimate in~\eqref{eq:units}
+with $D$ leaves, retaining $H$ as an upper bound on the depth.
+At the additional cut only the right history can have more than
+$D$ insertions. It costs $O(vR_H^2)$ elementary operations by the
+persistent history construction. All the guides, probes, tests and
+storage of left roots are charged to the left history and its
+labels. In particular building one guide uses access to specified
+rows in the right history, with no loop through those rows.
+The left costs therefore fit the same bound as the tree of $D$
+positions. Initializing the input representation takes
+$O(vR_H^2)$ elementary operations or less.
+Charging the binary dictionary and at most $D$ independent
+lookups, a cold job costs
+\[
+ O\bigl(vR_H^3+D F\bigr)=O(vR_H^3)
+\]
+in time and words. Discard its entire workspace on return.
+
+\head{Dispatch}
+Use the same worker on a tape with no questions to obtain $D$.
+It computes bit lengths by division, the integer square root by
+successive tests and the power of two by repeated doubling.
+On a nonempty job it repeats this calculation and obtains $u$
+from the first left index. No scale parameter is supplied as advice.
+
+For each $i=0,\ldots,\floor{n/D}$, scan the original list,
+taking the questions with $\floor{(l-1)/D}=i$. Keep their
+original array positions. Cut the resulting buffer into consecutive
+chunks of size $D$ and one shorter chunk if needed. Each nonempty
+chunk is a job. Store the returned answers at the saved positions.
+Every position occurs once, even when questions coincide.
+There are at most $P$ scans, since $n<N$. With $q_i$ entries
+accepted on scan $i$, the number of jobs is at most
+$\sum_i(q_i/D+1)\le 2P$. This bound includes batches in which
+all the left endpoints coincide.
+
+\head{Accounting}
+The formal controller in \file{SweepLaw} charges $256v$ for
+each scan and adds $256v$ to the word charge of every worker call,
+including the first. To implement the scan, read four words, test
+the slab by subtraction, division and comparison, and conditionally
+append five words. Keep a count of accepted entries and iterate in
+steps of $D$ with a final truncated length. For a call, copy
+$n$ and the count, the permutation, and four words per accepted
+question. Read the output stack backwards against the saved
+positions, writing one word per result. With array cursors, each
+scan entry, copied word or result needs fewer than a dozen word
+operations, with at most $5n+2$ words copied per call.
+The original input, one five-word-per-entry buffer, one tape,
+the answer array and the loop variables fit within $256v$
+additional words. Use the same array bounds throughout, initializing
+and reading the answer array in linear time. The list of calls and
+their charges in the specification describes the execution, with
+no need to retain old workspaces or even to sum the charges at run
+time. The extra words fit the address bound of
+Section~\ref{sec:machine} by using $40v+t$ for the cold execution
+and $64v+t$ for the address estimate. The worker has $K=187$.
+The maximum charge of a single call covers peak space, and the sum
+including the scans is $O(PvR_H^3)=O(vF)$ by~\eqref{eq:slab-cost}.
+\end{proof}
+
+\appendix
+\section{Three costs of explicit enumeration}\label{sec:obstacles}
+The following examples explain three pitfalls in trying to tabulate
+the product at a cut. They concern particular representations.
+They are independent of the formal upper bounds.
+
+\head{Quadratically many right restrictions}
+Concatenate the following increasing blocks on $7p$ letters, in
+the order shown.
+\[
+ (5p,7p],\quad (2p,3p],\quad (4p,5p],\quad (0,2p],\quad (3p,4p].
+\]
+Use the prefix of length $6p+x$ and upper cap $6p+j$, for
+$0\le x,j\le p$. As the lower cutoff $t$ varies from $0$ to $3p$,
+the best length in the right part is
+\[
+ \max\{p+j,\ p+\min(p,3p-t),\ x+\max(0,2p-t)\}.
+\]
+The first block stands alone. The second can use the entire third
+block, which is at least as long as the available part of the
+fifth. The fourth can use the $x$ available letters of the fifth.
+This exhausts the possible best starts. The drops occur at
+$1,\ldots,x$ and at $2p+1,\ldots,3p-j$. Thus $(p+1)^2$
+distinct jump restrictions occur even on this common band.
+For powers of two $p\ge2$ one may put $8p$ larger letters on the
+left, making $8p$ the root cut. The drops determine distinct
+restrictions of the continued reflected profiles on one aligned
+band of width $4p$.
+
+\head{Many adjacent winners at a single cut}
+Let $p\ge2$ be a power of two and put $q=p^2$. In increasing order
+of value, take $q-p$ filler letters, then a block $B_j$ of
+$p-j+1$ letters followed by one letter $L_j$ for each
+$j=1,\dots,p$, and finally three blocks $M,T,Z$ of $q$ letters
+each. Within every block keep increasing order. The permutation is
+\[
+ Z,\ M,\ T,\ \text{fillers},\ L_1,\ldots,L_p
+ \ \mid\ B_p,\ldots,B_1 .
+\]
+Its length is $4q+p(p+1)/2$ and the indicated root cut is $4q$.
+
+For $k=1,\ldots,q$ take the left suffix starting on the last $k$
+letters of $M$, with lower floor zero. Consider its full left
+profile, before grouping. It is the maximum of the profiles of
+two increasing runs, the first consisting of those $k$ letters and
+$T$, the second of the fillers and the $L_j$. All first-run letters
+exceed the second-run letters. Thus its jumps are at the fillers,
+the $L_j$ and the last $k$ letters of $T$. Let $u$ be the first
+of those $k$ letters of $T$.
+
+Extend the right prefix by $h$ whole blocks for $0\le h\le p$,
+and put $j=p-h$. Both caps $u-1$ and $u$ include all these right
+letters. As the split increases, the right length drops at the
+first letter of each included block. Indeed one can use only
+one block, and in increasing order of value the available blocks
+have sizes $h,h-1,\ldots,1$. Losing the first letter of the
+largest makes it tie the next block until that next block also
+loses a letter.
+
+For cap $u-1$ the first maximum among legal splits is at
+$v=L_j$ if $j>0$ and the last filler otherwise. There the two
+scores sum to $q$, earlier splits give less, and every subsequent
+$L_i$ trades one right drop for one left jump. At cap $u$ the
+unique best legal split is $u$, with sum $q+1$. Both indicated
+splits are left jumps. The bonus in~\eqref{eq:contest} preserves
+the first maximum in each case and sites beyond the cap cannot
+move it earlier, by the bound in Lemma~\ref{lem:decode}.
+The two caps are consecutive. Varying $k,h$ therefore produces
+$q(p+1)=\Omega(n^{3/2})$ distinct adjacent pairs $(v,u)$.
+Even listing only these adjacencies over all versions could
+consume the entire time one is trying to improve.
+
+\head{Quadratically many thresholds at one boundary}
+As a final example consider storing, for each row, the smallest
+cap $b$ for which the winner is in the upper half of a particular
+site interval. Even if an entry is stored only when this cap
+changes, there can be a quadratic number of entries at one cut
+and one boundary, over the different left versions.
+
+Let $p\ge2$ be a power of two, $n=5p-1$ and $N=8p$. Write $z=2p+1$
+and $T_i=3p+i$ for $1\le i\le p$. Put the unused letters in increasing
+order at the very beginning. The permutation is
+\[
+ \text{unused},\ T_1,\ldots,T_p,\ z
+ \ \mid\ z+1,\ldots,3p .
+\]
+The indicated root cut is at $4p$. Use floor zero and $u=1$.
+The band $(2p,4p]$ is a right sibling on the path to the first
+letter. For each $1\le i<p$ start the left suffix at $T_i$.
+Its profile for this band has jumps at $z,T_{i+1},\ldots,T_p$,
+since a chain in the left suffix chooses between the increasing
+run and the singleton $z$.
+
+Take the aligned site interval $(2p,4p]$ with midpoint $3p$.
+For $0\le x<p-i$ the first cap giving an upper-half winner is
+\[
+ b=3p+i+x+1 .
+\]
+Indeed, all right letters exceed $z$ and are below every $T_j$.
+Until the first high jump fits under the cap, $z$ wins. This also
+holds for $b<z$, by the continuation and the tie rule. Thereafter
+the split at $z$ gives $1+x$, while the split at $T_j\le b$,
+$j>i$, gives $j-i+1$. The upper half needs a strict victory.
+Later jumps above the cap cannot improve on the value there.
+This proves the formula. The pairs $(x,b)$ are distinct and number
+$p(p-1)/2$. Even omitting the initial row of each version leaves
+$(p-1)(p-2)/2$ changes. The formula itself compresses this example,
+so the count applies only to explicit enumeration.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+
+\bibitem{CGMW}
+P.~Charalampopoulos, P.~Gawrychowski, S.~Mozes and O.~Weimann.
+An almost optimal edit distance oracle.
+\arx{2103.03294v1}, 4 March 2021.
+
+\bibitem{DG}
+F.~di Gravina and F.~D.~Di Gregorio.
+Deterministic algorithms for range LIS and its relatives.
+\arx{2611.40031v1}, 29 November 2026.
+
+\bibitem{Dynamic}
+\emph{Fully dynamic longest increasing subsequences with near-square-root
+update time}. Manuscript, December 2026.
+
+\bibitem{GGK}
+P.~Gawrychowski, E.~Gorbachev and T.~Kociumaka.
+Core-sparse Monge matrix multiplication: Improved algorithm and applications.
+In \emph{ESA 2025}, LIPIcs 351, 74:1--74:17.
+\doi{10.4230/LIPIcs.ESA.2025.74}.
+Numbering follows \arx{2408.04613v2}.
+
+\bibitem{KR}
+Karthik C.~S. and S.~Rahul.
+Range longest increasing subsequence and its relatives.
+In \emph{ITCS 2026}, article 87, 23 January 2026.
+\doi{10.4230/LIPIcs.ITCS.2026.87}.
+
+\bibitem{KM}
+J.~Koo and D.~Moschetti.
+Near-linear time maximum weight clique for objects inscribed in a circle.
+\arx{2611.37563v1}, 27 November 2026.
+
+\bibitem{Ko}
+K.~Korogi.
+Near-linear preprocessing for range weighted longest increasing subsequence queries.
+\arx{2610.20983v1}, 14 October 2026.
+
+\bibitem{MP}
+S.~Mozes and D.~Prigan.
+Distances in planar graphs are almost for free!
+\arx{2603.26313v1}, 27 March 2026.
+
+\end{thebibliography}
+\endgroup
+\end{document}

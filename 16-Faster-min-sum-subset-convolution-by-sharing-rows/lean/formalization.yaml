@@ -1,0 +1,167 @@
+version: v0.4
+
+project:
+  name: Faster min-sum subset convolution by sharing rows
+  description: >-
+    Given two explicit signed integer tables on subsets of an n-element set,
+    compute for each subset the minimum sum over complementary parts and
+    the least index attaining it. A fixed deterministic program takes
+    2.80873497^n work and 2.57998897^n peak space up to polynomial factors
+    in n and the bit bound b, with no restriction on magnitudes. A second
+    program uses 2.851786^n work and 2^n peak space up to the same kinds of
+    factors. The proof includes conversions, cumulative allocation bounds
+    for local programs and storage reuse.
+    The algorithm prescribes the ranks of three colors on part of the
+    ground set. On the remaining coordinates, flipping left and outside
+    positions lets many rows share an ordinary subset convolution. Matching
+    two lists removes unwanted terms. Sums of squared residuals certify
+    exact counts for bit refinement.
+    Digit algorithms sharpen the precision dependence. At work and storage
+    bases 2.808735 and 2.579989 the record machine needs only a linear factor
+    b+1 and a polynomial in n. A variable split retains this dependence at
+    bases 2.858890 and 2. Another bound separates the work and cumulative
+    allocation into 2^n*(b+1) plus 2^(c*n) for a constant c, up to a
+    polynomial in n.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS, math.CO]
+  msc2020: [68W40, 68Q25]
+
+sources:
+  - title: Faster min-sum subset convolution by sharing rows
+    type: paper
+    relationship: formalizes
+    location: >-
+      16-Faster-min-sum-subset-convolution-by-sharing-rows/paper/main.pdf
+      in the same revision, Theorems 1.1, 1.2, 1.4, 1.5, 1.6, 1.7 and 1.8,
+      Corollary 1.3, Propositions 11.1 and 13.1 and the meters in Sections 10 and 11
+    note: >-
+      The construction, proof, and manuscript were developed together.
+      The paper specifies the rank-dependent split, the action on rows,
+      the correction by matching keys, and the finite exponent inequalities.
+  - title: Truly Sub-3^n Min-Sum Subset Convolution and Join Ordering
+    type: paper
+    authors: [Mihail Stoian]
+    id: https://arxiv.org/abs/2610.10282v2
+    relationship: background
+    note: >-
+      Corollary 2 gives earlier Las Vegas and deterministic bounds
+      using min-plus matrix multiplication. The present proof uses
+      a different algorithm.
+  - title: 'Fourier Meets Möbius: Fast Subset Convolution'
+    type: paper
+    authors: [Andreas Björklund, Thore Husfeldt, Petteri Kaski, Mikko Koivisto]
+    id: https://arxiv.org/abs/cs/0611101
+    relationship: adapts
+    note: >-
+      Ranked union convolution is implemented recursively with cyclic
+      integer coefficients, with a separate work proof for the multiplier.
+  - title: Fast polynomial transform algorithms for digital convolution
+    type: paper
+    authors: [Henri J. Nussbaumer]
+    id: https://ieeexplore.ieee.org/document/1163372
+    relationship: background
+    note: >-
+      The proof uses a recursive integer polynomial transform with
+      cyclic rotations, subtraction of opposite slots, exact division
+      and carry accumulation. All operations have explicit work bounds.
+  - title: Min-plus products via sparse modular listing
+    type: paper
+    authors: [Yilin Liu]
+    id: https://hexagonmath.org/2612.01673v1
+    relationship: adapts
+    note: >-
+      The ideas of bit refinement, searching over short congruences and
+      sharing product rows inform the algorithm. Here the shared product
+      is an ordinary subset convolution. A binary action on prefix rows
+      gives a different means of sharing and removing interference.
+  - title: 3SUM in O(n^1.921) Time via Selected-Entries Subset Convolution
+    type: paper
+    authors: [Amir Carmel]
+    id: https://arxiv.org/abs/2612.10907v1
+    relationship: adapts
+    note: >-
+      The squared-error certificate is used across all cells of
+      prescribed ranks. A deterministic search halves the unresolved set.
+  - title: Truly Subquadratic 3SUM and Truly Subcubic APSP via Triangles in Sparse Lopsided Graphs
+    type: paper
+    authors: [Josh Alman, Virginia Vassilevska Williams]
+    id: https://arxiv.org/abs/2610.06783v1
+    relationship: background
+    note: Prior min-plus products and modular filtering.
+
+related_formalizations:
+  - id: https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/3sum-apsp/ThreeSumApsp/Statements/EndStatement.lean
+    relationship: independent
+    note: >-
+      The formal min-plus product bound there concerns polynomially
+      bounded entries. It is cited for comparison. This development
+      neither imports nor copies that code.
+
+status:
+  scope: >-
+    Comparator checks MSSC.min_sum_subset_convolution,
+    MSSC.low_space_convolution, MSSC.convolution_with_witnesses,
+    MSSC.batched_convolution, MSSC.streamed_convolution,
+    MSSC.batched_with_witnesses, MSSC.quadratic_bit_convolution,
+    MSSC.blockwise_convolution, MSSC.digit_convolution,
+    MSSC.quasilinear_convolution, MSSC.linear_precision_convolution,
+    MSSC.additive_convolution and MSSC.tradeoff_convolution.
+    The input lists have 2^n entries each,
+    indexed by ordinary integer masks. Absolute values must be less than
+    2^b for an arbitrary natural b. The first, third and fifth programs
+    receive only the two arrays. They find the dimension and the least valid
+    precision themselves. Other versions take the sizes as parameters.
+    Convolution requires attainment
+    and a lower bound against every submask for each output. Time uses
+    bit charges and shared records. Space bounds cumulative allocation
+    at 32 times the work budget. Stages sums time and reuses storage
+    between recursive calls. Tuned includes the input and output
+    conversions around an arbitrary split depth. Passes uses a fixed loop over collections
+    of cuts. Its schedule streams lists into a trie, charging work
+    on every record and proving a storage bound for every sublist.
+    Serial list evaluation also allows reuse between splits and charges
+    each returned table in full. The witness variants compute both
+    output arrays and pay for packing and unpacking.
+    All statements also give the corresponding output under the reference
+    evaluator with sufficient fuel.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: >-
+        Literature search, numerical parameter searches, Python tests,
+        exact integer certificates, Lean 4, Lake, kernel replay,
+        Comparator and local rendering checks.
+      prompting_notes: >-
+        The human request set the problem, target, comparison sources,
+        model requirements and scope of verification. The agent developed
+        the construction and proof, chose and checked the numerical
+        parameters, wrote the Lean sources, tests and manuscript, and
+        performed the local checks.
+
+fidelity:
+  divergences: >-
+    The claims concern the defined record machine, the sequential
+    recursion and schedules with streaming and storage reuse.
+    The paper explains the polynomial overhead for physical pointer
+    bits and temporary arithmetic storage. This further machine
+    simulation is informal. Independent small tests use reduced search
+    parameters. The proof uses the full constants. The program is
+    uniform and asymptotic, with no claim of practical efficiency.
+
+review:
+  status: self-assessed
+  notes: >-
+    Local proof and statement checks by the developing agent. Thirteen
+    intentional placeholders in the independent Challenge are excluded
+    from the solution counts. No external review or endorsement is
+    claimed.

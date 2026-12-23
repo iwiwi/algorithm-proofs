@@ -1,0 +1,2450 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Exact planar diameter below the three-halves exponent},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\file}[1]{{\small\texttt{\detokenize{#1}}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\lgx}{\log_2}
+
+\newcommand{\arx}[1]{\mbox{\href{https://arxiv.org/abs/#1}{arXiv:#1}}}
+\newcommand{\Ot}{\widetilde O}
+
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ds}{\displaystyle}
+\newcommand{\ellg}{\log(2+n)}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\problem}{\mathcal P}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\ZZ}{\mathbb Z}
+
+\title{Exact planar diameter below the three-halves exponent}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We compute the diameter and all eccentricities of a connected embedded
+unweighted planar graph in deterministic $O(n^{3/2-1/2176})$ time.
+The algorithm also handles asymmetric bounded integer costs and, under
+separate metric promises, signed costs and absent arcs. We replace
+intervals of boundary sites by fans. In a diagram of three fans, signed
+transitions on two shortest paths and one edge locate the tricolored
+triangle. To maximize distance within cells we share row orders and
+upper envelopes across many weight vectors. Two variation counts limit
+the number of normalizations. A second compression compares implicit
+rows by dominance and exact interval sums. The five algorithmic
+statements, including operation counts on a specified machine, are
+proved in Lean.
+\end{abstract}
+
+\section{Result and approach}
+
+Write $\delta(x,y)$ for the minimum cost of a walk from $x$ to $y$,
+including the empty walk. An unreachable ordered pair has distance
+$+\infty$. We compute the maximum over \emph{all} ordered pairs.
+When finite, the output is this maximum together with every outgoing
+eccentricity $\max_y\delta(x,y)$ in vertex order. Otherwise the output
+is $(-1,[])$. All graphs below exclude negative closed walks. Thus
+every finite distance is attained by a simple path, and the finite
+eccentricities and diameter are nonnegative.
+
+\head{Common input.}
+The support is a nonempty connected simple graph with a supplied spherical
+embedding. Vertices, darts and faces are numbered from zero. The input
+gives their counts $n,d,f$, a nonnegative integer $W$ with $W^{512}\le n$,
+then five arrays in dart order giving head, reverse, rotation, face and
+cost. Reversal is a fixed-point-free involution. Rotation cycles are
+exactly the vertex stars. Rotation after reversal has the face cycles,
+with $2(n+f)=d+4$. Bridges and repeated corners are allowed. With no
+darts we require $n=f=1$. An undirected edge gives equal costs on
+opposite darts. The cost column can encode a digraph even though the
+support has two darts per edge.
+
+\begin{theorem}\label{thm:unit}
+For unit costs take $W=1$. The diameter and all eccentricities can be
+computed in deterministic worst-case $O(n^{3/2-1/2176})$ time.
+More generally one program handles independent integer costs in $[0,W]$
+on every dart. Its running time $t$ satisfies, for an absolute $C$,
+\begin{equation}\label{eq:tiers}
+\begin{aligned}
+ t^{6784}&\le C n^{10175},\\
+ W^{1024}\le n\quad &\Longrightarrow\quad t^{3328}\le C n^{4991},\\
+ W^{6336}\le n\quad &\Longrightarrow\quad t^{2176}\le C n^{3263}.
+\end{aligned}
+\end{equation}
+\end{theorem}
+
+\head{Signed inputs.}
+In each of the next four cases every present cost is an integer of
+absolute value at most $n^2$. Either or both directions may be absent,
+encoded by $n^3+1$. Metric conditions below apply only in the strongly
+connected case. For a table $D$ write $\mathcal T(D)$ if there is a
+positive integer $s$ dividing every
+$D(x,y)+D(y,z)-D(x,z)$ and
+\[
+ \sum_{xy\ {\rm dart}}(D(x,y)+D(y,x))\le 12nsW .
+\]
+The sum includes both orientations even for missing arcs.
+For a nonnegative table write $\mathcal M(D)$ if some positive integer
+$s$ divides every dart value $D(x,y)$ and their sum is at most $12nsW$.
+
+\begin{theorem}\label{thm:direct}
+Each of the following four input classes admits a deterministic program
+with the same output convention and bounds \eqref{eq:tiers}.
+\begin{enumerate}
+\item \emph{Signed.} Require $\mathcal T(\delta)$.
+\item \emph{Banded.} Supply at most $\lfloor\lgx n\rfloor+1$ triples
+$(p,r,b)$ of integers, $0\le 3b<r\le p\le n^3$. Starting with $\delta$,
+each current entry must have form $pk+e$ with $k,e\in\ZZ$, $|e|\le b$.
+Replace it by $rk+e$. Require $\mathcal T$ of the final table.
+\item \emph{Phased.} Supply a vertex $o$ and integers $0\le 3b<P\le n^3$.
+Require, on every ordered pair,
+$\delta(x,y)+\delta(y,o)-\delta(x,o)=PK(x,y)+E(x,y)$
+with integral $K,E$ and $|E|\le b$. Require $\mathcal M(PK)$ and
+$\mathcal M((3b+1)K+E)$, allowing separate divisors.
+\item \emph{Hubs.} Supply a core cost column satisfying the signed case
+on the same support and a list of $r$ vertices. Compared with the core,
+costs can only decrease, including replacing the absence sentinel, and
+only on darts incident to a listed vertex. Both columns obey the
+closed-walk condition. If the actual graph is strongly connected,
+so is the core. With $d_0=\lfloor\lgx(2n^3)\rfloor+3$ require
+$(d_0^{\max(0,r-1)})^{1048576}\le n$.
+\end{enumerate}
+No distances, divisors, prices or certificates are supplied.
+\end{theorem}
+
+\head{Model.}
+The input has $O(n)$ words by simplicity and Euler's formula. We include preprocessing, temporary storage
+and output in one uniform batch. There is no amortization or randomness.
+The formal time counts exact integer operations, control, pairs, closures
+and persistent sequence operations as specified in
+Section~\ref{sec:verification}. A word RAM with a sufficiently large
+constant times $\ellg$ bits, indexed memory, comparisons, branching,
+addition, subtraction, multiplication, shifts and Euclidean integer
+division with remainder achieves the same three time bounds and at most
+the corresponding number of words of peak space. The storage and
+word simulation arguments are separate from the machine theorem.
+Write $\Ot$ to suppress powers of $\ellg$. The construction is
+asymptotic, with an exceptionally large fixed cutoff. Arbitrary real
+weights and unrestricted signed inputs remain outside these bounds.
+\subsection{Comparison}
+
+Table~\ref{tab:previous} concerns exact centralized computation.
+For comparability take finite distances, sparse input, and no negative
+cycles. The real-length bounds are in the arithmetic and comparison
+model of the cited work. In particular the November 2026 bound already
+covers the undirected unit case. The parameterized bounds for diameter
+$D$ can be faster in part of their range. The recent near-linear result
+of An et al.~\cite{akmr} gives a $(1+\eps')$-approximation for nonnegative lengths and fixed
+$\eps'>0$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Reference & Lengths and directions & Time\\
+\midrule
+Gawrychowski et al.~\cite{gkm} & real, directed & $\Ot(n^{5/3})$\\
+Abboud et al.~\cite{amw} & unit, undirected & $\Ot(nD^2)$ or $n^{3+o(1)}/D^2$\\
+Fredslund-Hansen et al.~\cite{fmw} & unit, undirected & $\Ot(n^{8/5})$\\
+Zheng and Prigan~\cite{zp} & real, directed & $\Ot(n^{3/2})$\\
+Theorem~\ref{thm:unit}
+ & unit, undirected & $O(n^{3/2-1/2176})$\\
+\bottomrule
+\end{tabular}
+\caption{Selected bounds for planar diameter. The last row uses word operations.}
+\label{tab:previous}
+\end{table}
+
+Zheng and Prigan~\cite[Theorems 1 and 2]{zp} use a pseudoline envelope
+for each individual site. They apply the data structure between successive
+levels of a division. We retain the successive-level organization and
+use their single-crossing phenomenon. We need new bounds for a site
+representing an entire interval. The quadratic pattern theorem
+of Fredslund-Hansen et al.~\cite[Theorem 1]{fmw} counts patterns in the
+length of a full facial walk. A subinterval of marked sites need not
+be such a walk. We use a weaker polynomial bound with control of metric
+gaps. For merging diagrams we use the divide-and-conquer principle of
+Boneh et al.~\cite{boneh}. Our three-site search is related to tree
+elimination by Mozes and Prigan~\cite{mp}. To specify exactly the
+operations needed for changing groups of sites we give the construction.
+The proof does not require an arbitrary-pair planar distance oracle.
+
+\subsection{Why group twice?}
+
+Consider a disk with cyclic sites $i$ and a set of target vertices $x$.
+A source specifies weights $w_i$. Write $v_x(i)$ for the local distance
+from $i$ to $x$. One trial asks whether some target has
+$\min_i(w_i+v_x(i))\ge D$. We must save on reading the weights, on
+constructing the nearest-site diagram, on preprocessing the targets and
+on finding a qualifying target. Each cost can reach $n^{3/2}$ on its own.
+
+Group the sites first into large blocks $I$. A fan starting at a new
+vertex realizes the minimum over $I$. Its neighbors in the diagram
+suffice to test membership in its cell. Order the targets so that the
+rightmost surviving row can be maintained as successive neighbors are
+tested. Break each neighbor into smaller blocks. We can check one
+small block at a time by an envelope, even though a query asks for the
+maximum of \emph{minima} over its sites. The large block also determines
+how we normalize the rows. We show that most of the work on those
+normalizations can be shared. This is why it is useful to have a
+substantial gap between the two block lengths.
+
+\head{An example.}
+Take a cycle of length six, numbered $0,\ldots,5$, with each vertex
+a site and the two targets $1,2$. Use $I=(0,1,2)$ and put weight zero
+at every site. The two rows, with their endpoint differences, are
+\[
+\begin{array}{c|rrr|rrr|r}
+ x&0&1&2&3&4&5&v_x(2)-v_x(0)\\\hline
+ 1&1&0&1&2&3&2&0\\
+ 2&2&1&0&1&2&3&-2
+\end{array}
+\]
+For both rows the block minimum is zero. In the complementary small block
+$(3,4)$ the first row is the winner at both endpoints. It maximizes the
+minimum even if the two competing weights change. On $(4,5)$ the winner
+switches. The column maxima are both three, whereas the best row minimum
+is only two. A node of our balanced row tree tabulates the one small block
+that can straddle its switch. At each tree level the row sets
+charged to such tables are disjoint.
+
+
+\section{Disks, distances and scales}\label{sec:division}
+
+We first solve a slightly more general task. Both orientations are
+present and have nonnegative integer lengths bounded by $W$. In upper
+bounds on lengths and table sizes we can replace zero $W$ by one.
+Allow a positive scale $\alpha$, signed target offsets $\lambda_x$,
+a nonnegative penalty $\pi$, source requests $a_u$ and target labels
+$c_x$, all polynomially bounded integers. Compute
+\begin{equation}\label{eq:objective}
+       \max_x\{\alpha d_G(u,x)+\lambda_x-\pi[a_u\ne c_x]\}
+\end{equation}
+for every source $u$. We use $\alpha=1$, zero offset and zero penalty
+in Theorem~\ref{thm:unit}. We can binary search a polynomial range of
+integer trial values independently for every source. The $O(\ellg)$
+rounds share preprocessing. Only unscaled distances decide site ownership.
+\subsection{Making the division}
+
+Obtain a spherical rotation system in linear time for an edge-list input by the
+planar embedding algorithm of Boyer and Myrvold~\cite{bm}. This optional conversion is outside the Lean input convention.
+Use a loopless triangulation of a padded map. We distinguish the original, or genuine,
+vertices and edges. For division purposes artificial vertices are ordinary
+vertices. The property we need of the padding is as follows.
+
+\begin{lemma}\label{lem:pad}
+There is a loopless triangulated supergraph on $N=O(n\ellg)$ vertices,
+constructible in $\Ot(n)$ time. Each vertex has a genuine representative,
+itself for an original vertex. Both directions of every new edge
+receive nonnegative integer costs. A padded walk projects to
+an original walk of no greater cost. Along any segment of $s\ge1$
+steps starting at a genuine vertex, the costs in both directions
+sum separately to at most $6Ws^2$, with $W$ taken to be at least one.
+\end{lemma}
+
+\begin{proof}
+Handle the single vertex directly. Use genuine arc costs on original
+darts. Work in the open disk of each face, distinguishing repeated
+corners in the boundary walk. Write $k\ge2$ for its length. Use rings
+at all depths $d=1,\ldots,\lfloor k/2\rfloor$. A ring at depth $d$
+has a vertex for each successive run of
+$a_d=2^{\lfloor\lgx d\rfloor}$ corners, starting from the same
+chosen corner and truncating the last run. Its representative is
+the first corner of the run. Every ring has at least two vertices.
+At depth zero use the original walk itself and $a_0=1$.
+
+At each step a run is contained in a unique new run, its parent,
+because the stride stays the same or doubles. At each old position
+$x$, make a triangle in order from $x$, the next position $x'$,
+and the parent of $x$. If the two parents differ, complete the
+quadrangle with the triangle from the parent of $x$, then $x'$,
+then the parent of $x'$. This makes exactly one additional triangle
+for each new run, including across the wrap. Cap the final ring by
+triangles meeting at a hub, represented by the first corner. A
+two-vertex ring uses parallel edges. All the triangles have distinct
+corners by looplessness of the original map and separation of the
+depths. The construction takes place before identifying the two
+sides of a bridge. It preserves the sphere.
+
+For stride $a$ there are at most $a$ depths and at most
+$\lceil k/a\rceil$ runs per depth. Equivalently, within this scale
+encode run $i$ at depth $d$ by $ia+d-a<2k$, indexing from zero.
+The quotient and remainder by $k$ give one bit and one original
+corner. This yields $O(k\log(2+k))$ time and space, including the
+incidence arrays. Each rotation is read from the pairing of triangle
+sides and the cyclic order on each triangle. These arrays take
+constant time per position with integer bit length, which can also be
+computed by shifts in logarithmic time.
+
+Give the hub depth $\lfloor k/2\rfloor+1$. For an artificial edge
+with endpoint depths $d,e$ use cost $3(d+e+1)W$ in both directions.
+Representatives of adjacent positions on a ring are within $a_d$
+original steps along the face, also across the wrap. From a depth-$d$
+position to its parent the representatives are within $a_{d+1}$
+steps, or within $k\le2d+1$ on the way to the hub. A diagonal needs
+at most the sum of one horizontal and one parent move. This proves
+the claimed projection, by using the corresponding walks in the
+original graph. Depth can increase by at most one per step. On step
+$i$ starting at depth zero the endpoint depths sum to at most
+$2i-1$. Thus each direction costs at most $6Wi$ and the stated
+bound follows by summing.
+\end{proof}
+
+\head{The hierarchy.}
+Here is a version of the connected division method
+of Klein, Mozes and Sommer~\cite{kms}. We give the details because
+the input to a disk computation is a list of occurrences, and a bound
+on distinct shared vertices alone need not control such a list.
+Write $a$ for the number of darts of a region and $p$ for the sum of
+its hole lengths. A dart is an oriented incidence of an edge. Initially
+all triangular faces are assigned, and $p=0$. A face that has no
+assigned triangle is a hole, even when its boundary is triangular.
+A vertex on a hole is marked, including every occurrence at a repeated
+vertex. Put
+\[
+     s(a)=2^{\lfloor(\lfloor\lgx a\rfloor+2)/2\rfloor},
+     \qquad a\le s(a)^2\le 4a\quad (a\ge 1).
+\]
+The same formula with $s(0)=2$ covers empty intermediate counts.
+
+\begin{lemma}\label{lem:regions}
+For $O(\ellg)$ decreasing target sizes $r$ from $O(N)$ down to any
+fixed positive power of $n$, one can construct nested covers of the
+padded map by connected edge regions in $\Ot(n)$ total time.
+At each target there are $\Ot(n/r)$ regions. Each has at most $r$ darts,
+$\Ot(\sqrt r)$ marked corners and $O(\ellg^2)$ holes. At a transition
+every parent is covered by its children, including all vertices and
+edges. An unmarked vertex of a child is unmarked in the parent and
+belongs to no sibling. No later split restores an unassigned triangle.
+\end{lemma}
+\begin{proof}
+A split caps each hole with one temporary center and a spoke per
+corner. Parallel spokes are allowed. Every face is now a triangle.
+For either of the counts $a,p$ let each dart counted cast one vote
+for its incident triangle. No triangle gets more than three votes.
+We use a dual cut with connected sides, each receiving at least
+$1/12$ of the votes, using at most $j=40s(a)+2$ crossing darts
+including both directions. We only split for counts at least 12.
+
+\head{Finding a cut.}
+For completeness, let $t=s(a+2p)\le 4s(a)$. Use a breadth-first
+primal tree and its complementary dual tree. This dual tree has
+degree at most three. There is an edge with both sides of weight at
+least $1/4$ of the total. Indeed, move toward a component of weight
+above $3/4$ while one exists. At the stopping vertex some incident
+component has weight at least $1/4$ since the vertex has weight at
+most $1/4$. Compute all the subtree weights in one tree traversal.
+The primal boundary of the chosen subtree is a fundamental cycle
+consisting of two tree arms and the closing edge $e$.
+
+At level $i$ take the dual components of the triangles all of whose
+vertices have breadth level at least $i$. The boundary of any such
+component uses only horizontal edges at level $i$. This follows from
+triangulation and the unit difference bound on adjacent levels. The
+complement of the component is connected since all lower vertices
+connect to the root along tree edges, their incident faces form a
+connected set, and all other components touch that set. At level zero
+the whole map is one component. By binary search find the last level
+with a component of weight above $11/12$. Find two levels $l<h'$,
+one at or before this last level and the other after it, with at most
+$t$ horizontal darts each and $h'-l\le 2t$. Scan horizontal counts
+on the two sides. Any $t$ consecutive levels contain a suitable
+level since there are at most $t^2$ darts, and level zero has no
+horizontal darts. Levels above the graph are empty.
+
+If some component at $h'$ has weight above $1/12$, its boundary
+already works. Otherwise set aside the complement of the heavy
+component at $l$. If the maximum endpoint level of $e$ exceeds $h'$,
+also set aside the component at $h'$ containing a face incident
+with $e$. It contains the stars of all vertices above $h'$ on the
+cycle, by following the arms from the endpoints. In the remaining
+faces keep the subtree labels, provisionally giving all set-aside
+faces the negative label. Each sign on the remaining faces has weight
+at least $1/4-2/12=1/12$. Changes are confined to the two horizontal
+rims and the part of the cycle between levels $l,h'$. There are at
+most two edges crossing each gap in levels and at most one further
+horizontal edge. This gives at most $10t+2$ darts.
+
+To get connected sides, choose remaining faces of opposite signs.
+Take the positive component of the first and fill all complementary
+components except the one containing the second. The resulting cut
+uses only edges of the provisional cut. We justify that it preserves
+every remaining label. A minimal dual cut separating two remaining
+faces and supported on the provisional cut cannot use just rim edges.
+Its primal edges form a simple cycle, so if confined to the rims
+it lies on one rim. The complement of that rim's set-aside zone
+connects the two faces without crossing it.
+If a separating cycle uses any edge between successive levels, it
+must use both edges of that level gap by parity. It must continue
+through all higher gaps up to the lower of $h'$ and the maximum
+endpoint level of $e$. Indeed, at an intermediate upper endpoint the
+only available edge going down is the edge to its tree parent, and
+no rim or horizontal cycle edge is available there. The only possible
+horizontal edge off the rims is $e$. If a separating cycle uses just
+horizontal edges and includes $e$, all of them are at its level.
+Here the peak of the original cycle is that level, so the upper
+zone is empty. Such a cycle must be at $l$, in which case there
+are no available vertical edges in the band. Thus any two separating
+cycles under consideration share an edge, either in the last gap or
+at $e$. Disagreement after filling would give disjoint separating
+cuts, one from the filling and another from the symmetric difference
+with the provisional cut. Each contains a minimal separating cut,
+a contradiction. Each component search and traversal takes linear
+time, and only logarithmically many are used.
+
+\head{Passing to children.}
+Keep in each child every old edge incident to a triangle of its side,
+including both directions of edges on the cut. An ordinary triangle
+survives only on its own side. The dual connectivity of each side
+gives connectivity after deleting the temporary spokes. In detail,
+replace each passage between consecutive fan triangles through their
+common spoke by their common old endpoint. A surviving edge can
+have holes on both sides. The connected opposite side lies in one
+face of the child. Every other hole is inherited from a single old
+hole, and two such holes cannot come from the same old hole since
+its open disk is connected. Hence the number of holes grows by at
+most one on a branch.
+
+The dart of a kept edge bounds a hole precisely when it was an old
+hole dart or its triangle was on the opposite side. At an unmarked
+child vertex every incident sector is therefore still an assigned
+triangle. Following the rotation around that vertex shows that all
+the parent incidences are present and all their triangles are owned
+by that child. This proves the assertions about marked vertices.
+One can reconstruct the rotations by skipping deleted darts.
+Repeated doubling finds the next retained dart from each retained
+position and then the minimum dart number on every face cycle.
+This takes $\Ot(a)$ time, including the temporary caps, all indices
+and both child arrays.
+
+Write $a_i,p_i$ for the two children. Only crossing edges duplicate
+old incidences, and a new hole dart on a previously assigned face
+also requires a crossing. Consequently
+\[
+  a_i\le a,\qquad \sum_i a_i\le a+2j,\qquad
+  \sum_i p_i\le p+2j.
+\]
+For the voted count $q=a$ or $p$ we have
+$12q_i\le 11q+12+12j$, allowing an additive unit of slack.
+
+\head{Counting all levels.}
+Let $k$ be an integer of order $\ellg$ with $7a_{\rm root}+2<2^k$.
+Set $H=2(24k+48)$ and choose a common
+$\Gamma\ge8192$ with $\Gamma>1024H$ times the number of scales
+and $\Gamma=O(\ellg^2)$. For sufficiently large $n$ we have
+$\Gamma\le s(r)$ at every target. While $a>r$ vote by $a$.
+Thereafter vote by $p$ while $p>\Gamma s(r)$. Each vote reduces
+its own count by a factor at most $23/24$, using $j+1\le43s(a)$.
+Indeed in the first case $s(a)\ge8192$ and $a\ge s(a)^2/4$,
+and in the second $s(a)\le s(r)$. A phase cannot return to the
+first criterion. Within each dyadic range of counts there are
+at most 24 steps, so $H$ bounds the depth per target.
+
+For the current target put $E=\Gamma a+s(r)p$. The sum of the two
+new values is at most $E+2j(\Gamma+s(r))\le(1+1024/\Gamma)E$.
+For the first phase the extra summand is at most $688a$ since
+$s(r)\le s(a)$. For the second it is at most $172s(r)^2$ since
+$s(a)\le s(r)$. At total depth $d$ assign credit
+$(\Gamma-1024d)E$. The sum of credits never increases, even
+when decreasing the target or padding short branches to depth $H$.
+The initial credit is $\Gamma^2 a_{\rm root}$ and each current
+credit dominates its dart count. At any split it also dominates
+$r$. Thus the total scan volume is $\Ot(n)$ and there are
+$\Ot(n/r)$ splits through target $r$. Since a split adds just one
+region, this proves the lemma, including the cost of assembling
+the lists of children at every level.
+\end{proof}
+Use the following scales. Put $Q_0=4194304$, $E_0=6400Q_0$,
+$l=\lfloor(\lgx n)/E_0\rfloor$, $B=2^l$ and $A=B^{Q_0}$.
+If $l<4096E_0$ use the elementary small-input routines of
+Section~\ref{sec:verification}. Otherwise $B^{E_0}\le n\le B^{E_0+1}$.
+Take $j=0$ if $W\le A^{1+1/64}$, $j=1$ if that fails but
+$W\le BA^{25/4}$, and $j=2$ otherwise. Then $W\le BA^{12.5}$.
+The strongest weight restriction in~\eqref{eq:tiers} forces $j=0$,
+and the middle one gives $j\le1$.
+\begin{equation}\label{eq:scales}
+\begin{aligned}
+ r_0&=A^{2(3196+j)},& L&=A^{3204},&z&=A^{14},\\
+ T&=A^{155},& h&=A^{7-2j},&M&=A^{73.5-2j},\\
+ J&=A^{81.75+2j},&F_0&=A^{15.5+2j},&D_0&=A^{4720}.
+\end{aligned}
+\end{equation}
+All exponents on $B$ are integral. From the whole map first divide
+to $r_0$. The ordinary divisions have targets $A^{2i}$ with $i$
+descending by one from $3195+j$ to $1602$. Finally divide from $L$
+to $z$. This is a constant number of scales.
+\subsection{The exterior of a region}\label{sec:exterior}
+
+Only genuine vertices are queried. Ignore regions with no such vertex.
+We describe a linear-size construction that keeps the triangulation
+in every disk. Use the convention that a dart $d$ is at the head
+of its arc, $\bar d$ is its reverse, and the next dart in a face
+is the rotation successor of $\bar d$. Open the padded map along
+all the edges retained in $Q$. Keep one copy of each vertex outside
+$Q$, and at a vertex of $Q$ make one copy per retained dart there.
+An old dart is attached to the copy of the first retained dart at
+or after it in rotation order. This is a partition of the rotation
+at that vertex into intervals. An omitted edge keeps its old two
+directions. For a retained dart $d$ create a new reverse at the
+corner of its face successor in $Q$, giving it the cost of the old
+reverse. Each old face walk survives on its own darts. Each new
+face uses the new reverse darts of one $Q$-face in reverse order.
+
+To see this directly, at each copy close its interval into a rotation
+by inserting the new reverse just after the interval's last dart.
+Now a step on an old face follows the same rotation as before, and
+a step on a new face goes to the reverse of the previous retained
+face dart. Every component touches a copy since the old graph
+is connected. Let the padded counts be $N,D,F$ for vertices, darts
+and faces, and those of $Q$ be $n',a,f'$. The opened counts are
+$N-n'+a,D+a,F+f'$. Their Euler characteristic is $2f'$.
+A connected rotation system has Euler characteristic at most two,
+as a primal tree and a disjoint dual tree fit in its edge set.
+Each component contains a new face. Equality forces $f'$ spherical
+components with exactly one new face each. An assigned triangle
+has no omitted incidence in its three sectors, so its component is
+just that triangle with a new back face.
+
+The component for a hole is the disk $H$, with its new face exterior.
+Every other face is triangular. Each boundary occurrence is a distinct
+vertex even at repeated original vertices. The genuine occurrences
+are the \emph{ports}. Use their order on the new face. Write $\ell$
+for its full length and $b\le\ell$ for the number of ports.
+All costs are inherited from the padded map, so a boundary segment
+of $s$ steps between ports costs at most $6Ws^2$ in either
+direction. Every component of the genuine edges in $H$ that contains
+a genuine vertex meets a port. To see this, follow a genuine path
+to a vertex of $Q$ up to its first contact. This includes isolated
+ports. A disk without ports can be ignored. Rotation scans or
+doubling and component searches build all disks for one $Q$ in
+$\Ot(n)$ time.
+
+\begin{lemma}\label{lem:closure}
+Write $p_i$ for the original vertex of port $i$. For a genuine $u$ in
+$Q$ and a genuine $x$ strictly in the hole,
+\begin{equation}\label{eq:last}
+      d_G(u,x)=\min_{1\le i\le b}
+                     \{d_G(u,p_i)+d_H(i,x)\}.
+\end{equation}
+On the genuine vertices of $Q$, retain genuine region edges and for
+each hole insert arcs $p_i p_j$ of cost $d_H(i,j)$ for every ordered
+pair of ports. The resulting graph $Q^+$ has $\Ot(r)$ arcs and
+preserves all directed distances between its vertices.
+\end{lemma}
+\begin{proof}
+Every disk walk projects to a walk of at most its cost. Thus the
+right side of~\eqref{eq:last} is an upper bound. On a shortest walk
+take its last vertex of $Q$. The next edge chooses the corner copy.
+The suffix lies in that disk up to $x$ and uses genuine edges.
+The prefix may have made arbitrarily many previous visits to the disk.
+
+For the second assertion, split a genuine walk between retained vertices
+at \emph{all} visits to retained vertices. Between consecutive visits
+it uses a retained edge or travels in one disk, possibly by a single
+chord. Both port copies in an excursion are specified by its incident
+edges. Replace each excursion by the corresponding distance arc.
+Conversely every inserted arc can be expanded, with no increase in
+cost, in the original graph. This proves equality in both directions.
+Finally $\sum b^2\le(\sum b)^2=\Ot(r)$.
+\end{proof}
+
+For each child $Q$ of a parent $P$, the sources are the genuine vertices
+in $Q$. In each disk use as targets $X$ just the genuine vertices of $P$
+strictly in its hole. Top-level $P$ is the whole graph. A vertex of $P$
+outside $Q$ lies in exactly one hole, since a natural triangle has empty
+interior. Vertices of $Q$, including all repeated ports, are handled
+inside $Q$. Every ordered pair is therefore covered, by following any
+chain of regions containing its source until the target first drops out
+or until the two reach the same region at scale $L$. Overlap can repeat
+an exact candidate without changing the maximum.
+
+\section{Two structural facts about distances}\label{sec:geometry}
+
+\subsection{Order around a face}
+
+Let the columns be distinct occurrences on the boundary of one face
+of a connected plane graph with finite directed distances. Put
+$v_x(i)=d(i,x)$, where $i$ denotes its incident vertex. The essential
+fact is equivalent to using two connected distance cells.
+
+\begin{lemma}\label{lem:circle}
+For two rows $x,y$, at any real threshold $t$ the cyclic sequence
+$v_x(i)-v_y(i)$ cannot have four positions alternating between
+$\le t$ and $>t$. It is weakly increasing on one arc from a minimum
+to a maximum and weakly decreasing on the other.
+The statements also hold with all distances reversed.
+\end{lemma}
+\begin{proof}
+Color a vertex $p$ by whether $d(p,x)-d(p,y)\le t$.
+If true, the inequality persists along a shortest $p$-to-$x$ path
+by the triangle inequality. If false, the strict opposite persists
+towards $y$. Both nonempty colors are connected. Alternation would
+give two disjoint connections of alternating corners in a disk,
+impossible by planar separation. Equivalently attach a fresh leaf
+in the face at each selected corner, extending the color to the leaf,
+and draw a surrounding curve through those leaves. This covers
+arbitrary repeated vertices and paths running along the face.
+For the second claim choose positions of a minimum and a maximum.
+A strict drop along the increasing arc, together with the two extrema,
+would give an alternation at the smaller value of the drop. The other
+arc follows in the same way. Apply the argument to the reversed graph
+for the last assertion.
+\end{proof}
+
+A useful consequence is that in any disjoint collection of linear
+blocks of columns, a fixed pair of rows has nonmonotone difference
+within at most two blocks. Each such block contains a chosen extremum
+strictly inside. The lemma also gives linear-size envelopes of shifted
+rows on the full circle. With fixed priority for ties there is no
+alternating subsequence $abab$ in the list of winners. A linear
+list on $k$ symbols without adjacent equality or $abab$ has at most
+$2k-1$ terms. Indeed, partition after occurrences of its first symbol.
+Other symbols belong to disjoint gap alphabets, and all but possibly
+the final gap are nonempty. Induction on the alphabet gives the bound.
+
+\subsection{How many different short vectors?}
+
+For a list $I$ of $s$ sites write the normalized vector at $x$ as
+$(d(x,i)-d(x,i_0))_{i\in I}$ where $i_0$ is its first site. We also
+use this definition in the reversed graph.
+
+\begin{lemma}\label{lem:vc}
+If the normalized integer entries lie in $[-R,R]$, then the number
+of distinct vectors is at most $(1+s(2R+1))^3$. This holds for arbitrary
+sites in a planar digraph with finite distances, with either direction
+of the metric. The same bound holds on any chosen set of rows on
+which the entry bound holds.
+\end{lemma}
+\begin{proof}
+Use one bit for each threshold test $d(x,i)-d(x,i_0)\le t$,
+$-R\le t\le R$. We give the directed ball argument of
+Le and Wulff-Nilsen \cite[Theorem 5]{lw} with site biases.
+Suppose four tests are shattered. Double the arc costs and give each
+of these four marks $(i,t)$ cost $2d(x,i)-2t-1$. Add a fifth mark,
+of cost $2d(x,i_0)$. Both thresholds $2d(x,i_0)$ and $2d(x,i_0)-1$
+recover the desired four bits, and only the first includes the new mark.
+Thus five biased marks would be shattered by balls with variable radii.
+Assign every vertex to the least-cost of these marks
+in the outgoing metric, with a fixed tie order. The assignment
+persists along a shortest path to the assigned site by the triangle
+inequality. A trace isolating just one mark forces its site to be
+assigned to it. Hence the sites are distinct and the five cells are
+connected.
+
+For a trace isolating two marks, take shortest paths from its center
+to the two sites. At every vertex of either path the assigned mark
+must belong to the trace, by concatenating the prefix with a shortest
+continuation and applying the bias of that mark. The two cells
+therefore touch. Contracting the five cells gives a $K_5$ minor,
+a contradiction.
+
+For completeness, the number of traces on $q$ bits with dimension
+at most $d$ is at most $\sum_{j=0}^d\binom qj$. Delete the last
+bit and count once all remaining traces, then once more those which
+have both extensions. The second family has dimension at most $d-1$.
+Induction gives the formula. The threshold bits recover all entries.
+\end{proof}
+
+In particular the normalized vectors need no property of how global
+shortest paths meet a face. This will matter for the weights in
+\eqref{eq:last}.
+
+
+\section{Preprocessing paths on a disk}\label{sec:mssp}
+
+We need more than individual distance queries. We record the implementation
+details to specify how ties, tree changes and temporary data are charged.
+
+\begin{lemma}\label{lem:mssp}
+For a disk graph with $s$ vertices and edges in total and $b$ ordered
+sources on its outer face, with nonnegative polynomially bounded integral
+lengths and finite distances, in $\Ot(s+b)$ time and space we can
+\begin{enumerate}
+\item index all distances from these sources for polylogarithmic access,
+\item produce one shortest-path tree and the successive lists of
+changed parents in cyclic order. There are $O(s+b)$ parent changes.
+\end{enumerate}
+Parents can be chosen by minimum incoming edge number among tight
+edges after breaking length ties by hop count.
+\end{lemma}
+\begin{proof}
+We use recursive multiple-source shortest paths (MSSP)
+\cite[Sections 3--5 and Appendix A]{das}. Here and below, multiply
+lengths by the number of vertices before attaching leaves and add
+one per dart when a hop tie-break is wanted. Recover the primary distances
+by taking a quotient. Optimal paths can be simple and are unchanged
+in primary length. For the tree rule, among the remaining ties compare
+edge lists from the destination backwards. Positive perturbed lengths
+make this the rule of minimum tight incoming edge number.
+All subpaths of chosen paths are chosen. A better replacement would
+give a better walk, and a repeated vertex in a tied optimal walk would
+contradict positivity. In particular, for a fixed destination the
+chosen paths to it form a reverse tree.
+
+Use a separate source leaf per occurrence as in~\cite{das}. A fixed
+common entry length cancels out. For a destination $v$, each possible
+last edge occupies a circular interval in the list of leaves, since
+the branches of its reverse tree are disjoint. Hence the total number
+of changes of the chosen incoming edges is linear. Dropping the leaf
+edge for the current root also takes only $O(b)$ changes. This argument
+counts changes but we must also find them.
+
+We describe a variant of the sharing test of~\cite{das}. It filters
+individual incidences and can keep all surviving parallel arcs. Name
+each arc by its dart at the head, directed back toward its tail.
+The auxiliary reverse directions into marked leaves can have any
+positive length. No path between other vertices needs a leaf internally.
+
+\head{Contours.}
+Use the rotation in which the successor of an outer corner is given
+by crossing its edge and taking one rotation step. For a tree $R$
+the contour visits a dart $d$ and then takes one rotation step at
+the same vertex if the edge is outside $R$. On a tree edge cross
+the edge before taking this step. This is one cycle on all darts,
+as is seen by walking the boundary of a thin neighborhood of the tree
+or by removing a leaf and inserting its excursion. At each vertex its
+darts are seen in rotation order. On the complementary dual tree
+the rule gives exactly the same permutation, since the dual rotation
+is the face successor and the test of tree membership is reversed.
+In particular the marked darts at the source leaves are encountered
+in outer facial order. For a fixed original destination $v$ use
+this contour of its original reverse tree $R_v$, cut at any dart
+of $v$. The excursion into a child begins with the dart going to it
+and ends with its reverse. These excursions are disjoint for different
+children. All marked leaves in one child branch lie in its excursion.
+
+\head{A split.}
+Bisect a linear list of the leaves recursively into disjoint intervals.
+At the endpoints $a,b$ of an interval run Dijkstra on the current
+arcs using only the respective active leaf. Scan the tight arcs to
+choose the parents. For a remaining destination $v$ write $u,u'$
+for the chosen last darts. These are the first directions in $R_v$
+toward $a,b$, respectively. If they agree and $a$ precedes $b$
+in the cut contour of $R_v$, fix the parent for the whole interval.
+Indeed, the two leaves lie in linear order inside one excursion,
+so the intervening leaves are in that excursion as well.
+A singleton fixes every remaining parent.
+
+The order test in the agreement case uses no stored reverse tree.
+Trace the common suffix backwards from $v$ to the split $x$. This
+is a nonroot vertex in $R_v$, with incoming paths from $a,b$ using
+different darts $p,p'$ at $x$. Let $d$ be the first dart toward $v$
+from $x$. The leaf $a$ precedes $b$ precisely when the three darts
+$d,p,p'$ occur in that cyclic order. In fact the excursion visiting
+$x$ enters along the reverse of $d$, visits the two child branches
+in that order and finishes at $d$. Process heads by increasing
+distance from $a$. A child of a split uses this rotation test.
+Farther down the common suffix the answer is inherited from the
+previous head because the stem direction at the split is unchanged.
+Record the answer, the first direction and the sum of the fixed
+lengths in the same pass. All rotations can be numbered in linear
+time by scanning the incidence lists.
+
+\head{Filtering and contraction.}
+Remove all arcs entering fixed heads. At a surviving head with
+$u\ne u'$ keep only the arcs whose last dart belongs to the closed
+angular interval from $u$ to $u'$ in rotation order at $v$. When
+$u=u'$ keep all arcs there. This keeps the selected last dart of
+every intervening source, since the excursions at $v$ have the
+same circular order as the darts. Contract fixed trees to their
+roots, adding the fixed distance from the root to the old tail to
+the cost of each surviving outgoing arc. Keep its original last
+dart and set its first dart to the first step from the new tail if
+the old tail moved. There is still at most one arc per original
+last dart. Loops can be retained.
+
+Inductively every arc expands into a walk of its recorded cost.
+For every current leaf, each original chosen path into a remaining
+head descends to a walk of the same cost. Indeed all fixed incoming
+arcs on it are chosen for that leaf, and all the other chosen arcs
+pass the filter. No new tight arrival can beat the least original
+tight incoming dart, since expanding a tight arrival must give a
+shortest walk with that last dart. The first dart of a chosen
+contracted arc is therefore also the original first direction
+towards any later destination on the chosen path. A split, having
+two different chosen parents, could not have been removed in an
+ancestor. This proves the induction for the tests, including ties.
+To answer a distance query, proceed down the source recursion,
+replacing a contracted destination by its root and adding the
+stored offset. One lookup per level suffices.
+
+\head{Charging all surviving arcs.}
+For each original last dart $z$ at $v$, place two markers, one
+at $z$ and one at its reverse, in the contour of $R_v$. Each copy
+retained after filtering has a marker in the closed contour interval
+from leaf $a$ to leaf $b$. For $u\ne u'$ use the reverse marker
+if $z=u$, the start marker if $z=u'$, and the start marker for
+every strictly intermediate dart. The excursions of $u$ and $u'$
+end and start, respectively, on either side of those intermediate
+darts. If $u=u'$ and the parent was not fixed, the interval goes
+around the cut and contains every dart at $v$. This proves the
+claim for all copies. At one depth the closed source intervals are
+pairwise disjoint, so each original arc sponsors at most two
+retained copies. Each is passed to at most two children. Every
+remaining head has an incoming arc, and there are $O(b)$ nodes
+in the binary recursion. Thus all local numbering, incidence lists,
+heap operations, scans, contractions and copying of output lists
+take $\Ot(s+b)$ time and space. Sort the recorded intervals at each
+vertex and join adjacent equal parents for the actual change lists.
+\end{proof}
+
+\subsection{Local strings in a large disk}\label{sec:localstrings}
+
+At the top split we need compact access to the strings
+$(v_x(1),\ldots,v_x(b))$ on all genuine disk vertices. On a genuine edge
+$xy$, $v_x(i)-v_y(i)$ lies in $[-W,W]$. For each oriented edge $xy$,
+even an artificial one, draw a parallel copy on its side of the
+edge and subdivide the copy by a degree-two probe. The designated
+face follows the copies on its side and still visits the original
+corners in order. Double all old lengths. For each integer threshold
+$-W\le t<W$, run Lemma~\ref{lem:mssp} on this map with incoming
+costs $2W+2$ from $x$ and $2W+3+2t$ from $y$ at the probe.
+Give each outgoing probe arc cost $2P+1$, where $P$ bounds all old
+lengths before doubling. A visit through a probe is more expensive
+than the old edge or a stay at its endpoint. Thus the chosen arc
+enters from $y$ exactly when $v_x(i)-v_y(i)>t$, without ties.
+On genuine edges, summing these indicator intervals and subtracting
+$W$ recovers the difference exactly. Restrict intervals to genuine
+positions by binary search. The total time and space are
+$\Ot(nW)$. A separate ordinary run gives the unaugmented trees.
+
+Traverse a forest on the genuine vertices, using only genuine edges,
+with one port root per tree. A multisource breadth-first search
+from the ports suffices by Section~\ref{sec:exterior}.
+Initialize all the root strings by reading the $b^2$ port entries.
+In increasing forest depth obtain each child's string from its
+parent by the interval additions. Use two consecutive copies of the cyclic
+column list, padded to a power of two. Starting at the all-zero string,
+initialize each entry by one singleton edit. Store persistent balanced
+binary trees. A node stores the first value in its interval. In its
+two child records all values are relative to that first value. Thus
+a uniform addition only changes the first value in the root record
+of a subtree. Intern the triple consisting of the two child names
+and the difference of the two child first values. Equal triples get
+the same positive integer name, and all leaves have name zero.
+Induction on height shows that at equal heights the names agree
+exactly when the stored strings agree up to translation. A dictionary
+on bounded integer tuples suffices, for example a binary trie on
+encoded triples with names issued consecutively.
+
+An interval addition copies and rejoins just the two boundary paths,
+besides translating roots of fully covered subtrees. We keep a root
+for every visited vertex. Obtain all needed first
+values by point queries on the full tree. Temporary values are
+bounded by the sum of the magnitudes of all edits, hence polynomial.
+These operations cost $\Ot(nW+b^2)$ in total. In particular a single
+port presents no difficulty.
+
+To compare two rows on a specified subinterval after arbitrary shifts,
+first test equality by comparing names and shifted first values on
+the $O(\ellg)$ aligned canonical subintervals. Binary search on prefix
+equality locates the first unequal entry if one exists. The doubled
+list allows this on the complement of any block as one interval.
+At each of the two fixed block scales defined below, sort all disk
+rows for each block by the normalized substring, subtracting the first
+entry. This costs $\Ot(n)$ per block. Store integer names for equal
+substrings, the initial values and one expanded representative per
+name. The number of blocks and cost of expansion are charged in
+Sections~\ref{sec:blockscale} and~\ref{sec:analysis}.
+The ordinary levels materialize all $b|X|$ entries and
+build the string indices explicitly.
+
+\section{Getting global weights without reading the matrix}
+\label{sec:global}
+
+At the top split, each occurrence $i$ needs the column
+$D(u,i)=d_G(u,p_i)$. The path may cross the boundary repeatedly.
+The differences of two such rows need not obey Lemma~\ref{lem:circle}.
+We read complete rows at the ports of much smaller pieces. For the
+other rows we compare an implicit minimum to a stored representative
+by testing domination and equality of sums.
+
+\subsection{A reduced set of rows}\label{sec:ddg}
+
+Keep the full padded subgraph $F$ of each tiny piece at scale $z$,
+including its artificial edges. Use only genuine endpoints. Denote
+the distances of this connected subgraph by $d_F$. If there are no
+genuine vertices, the piece has no work to do. Mark every genuine
+vertex on a hole of $F$ as a port, and also elect one arbitrary
+genuine vertex in each nonempty piece as a port. A shared vertex is
+marked in every occurrence. An elected port in a different piece
+can therefore never become an unmarked interior vertex here.
+The total number of port occurrences is $\Ot(n/\sqrt z)$, including
+$\Ot(n/z)$ elections. Each unmarked genuine vertex is in just one
+piece and all its original incident edges belong to that piece.
+
+Two genuine vertices of $F$ have distance at most
+$R=6z^2 W$ in both directions inside $F$. Indeed, a simple path
+has at most $z$ edges. At step $i$ its height is at most $i$,
+so the bound follows by summing $6W(i+1)$ for $0\le i<z$.
+Furthermore, every padded path between genuine vertices projects
+to an original walk of no greater cost. These two facts avoid any
+connectivity assumption on the genuine part of $F$.
+
+It helps to consider an auxiliary graph on the genuine vertices,
+using all ordered pairs in each $F$ with costs $d_F$. Its distances
+are precisely the original distances. Each auxiliary edge can be
+expanded and projected at no increase in cost. In the other direction
+each original edge lies in some $F$, where the distance is no greater
+than the edge cost. We need planarity only of the graph realizing the
+global distances for Lemma~\ref{lem:vc}. We can use the original or
+padded graph for that lemma.
+
+\begin{lemma}\label{lem:cliques}
+For $b$ goals that are tiny ports, all distances from tiny ports to
+the goals can be computed in time and space
+\begin{equation}\label{eq:portalread}
+                 \Ot(nz^{32}+b(n/\sqrt z+z^2)).
+\end{equation}
+This includes repeated goals and zero lengths.
+\end{lemma}
+\begin{proof}
+Compute the local distances by direct searches. For each $F$, make a
+clique on its ports with these distances. Identify equal ports between
+cliques. These cliques preserve terminal distances. Expand any clique
+arc in the auxiliary graph. Conversely split an auxiliary path at
+each port. Between two successive ports all edges belong to one
+piece, since any change of piece would occur at a port. The segment
+can be replaced by one clique arc at no greater cost. Thus a backward
+search from the goal with a single zero seed suffices.
+
+\head{A fixed order within ties.}
+In the reversed clique graph compute the strongly connected
+components of the zero-length arcs and number them in topological
+order of their condensation, once. Two depth-first searches and
+a topological sort suffice. All members of such a component have
+equal distance to any goal. Identify the ports of that component
+under its number, keeping all clique arcs with their new endpoints.
+This preserves distances by projection and expansion through zero
+walks. A component need not be connected within a particular $F$.
+
+Introduce a new start vertex and one seed arc to every component.
+Combine initial labels at a component by minimum, using a fixed
+value larger than all distances if there is no label. Add one to
+all seed arc lengths, so every component distance is now larger by
+one. The new arcs have fixed endpoints, independent of the goal.
+Make one heap handle per seed and one per clique, and index the
+distinct handles incident with each component. Scan all endpoints
+once, suppressing repeated incidences in dictionaries. The total
+length of the lists is $\Ot(n/\sqrt z)$. This is also an upper bound
+on the number of handles since every relevant $F$ has a port.
+
+Run Dijkstra with a heap ordered by distance and then by component
+number. Start with the new vertex. From each handle store its minimum
+relaxation from a settled vertex to an unsettled one, or an empty flag.
+On settling a vertex update just its incident handles. A binary
+tournament achieves this by replacing their leaves and recomputing
+ancestors.
+
+These extractions settle the components in exactly the order of
+true distance and number. Indeed, let $C$ be the earliest unsettled
+component under this order. Follow a shortest path from the start to
+the first visit to $C$. Strictly shorter prefixes have settled.
+Prefixes of the same distance have also settled, since they lead to
+$C$ by zero arcs. Thus the heap offers the correct label for $C$
+from a seed or a relaxation. Even if a clique reports another equally
+good candidate, its component cannot precede $C$, since candidates
+never underestimate true distance. This proves the ordering by
+induction.
+
+\head{Caching local prefixes.}
+For one $F$ with $k$ ports, observe the order and final distances
+of their distinct components as they settle. Subtract the distance
+of the first such component from each. The resulting sequence, including its order, is
+determined by the normalized vector of global distances from the
+ports to the goal. The entries of the latter lie in $[-R,R]$
+by the paths in $F$. Lemma~\ref{lem:vc} in the reversed graph
+allows $O(z^{16})$ distinct vectors, since $k\le z$ and $R=O(z^3)$.
+Hence over \emph{all} goals there are $O(1+kz^{16})$ distinct
+observed prefixes. The component numbers preserve all ties
+between searches with the same profile.
+
+Use a separate trie for each $F$. A child lookup uses the current
+node, the next settled component and its relative distance. Store the first
+absolute distance separately for this search. At a new node, copy the
+prefix and compute the minimum over all pairs of a settled port $p$
+and an unsettled port $q$ in $F$ of
+\[
+      \text{relative distance of }p + d_F(q,p),
+\]
+breaking ties by the component of $q$. Save
+the result and that component number, or a flag for an empty set of
+pairs. Since $k=\Ot(\sqrt z)$, even a direct search in the prefix
+for each endpoint of each clique arc costs $O(k^3)=\Ot(z^2)$ per
+new node. On every use
+restore the common shift and replace this clique's heap candidate.
+The root needs no candidate. Each settlement touches all its port
+incidences once. Thus, excluding cache misses, each search takes
+$\Ot(n/\sqrt z+z^2)$ time. Each nonempty component has a port,
+so their initialization fits the same bound. The total cache-miss
+cost fits $\Ot(nz^{32})$. Even allowing $O(z^2)$ steps per
+prefix, $O(z^2)$ prefixes per profile and $\Ot(n)$ pieces gives
+only $\Ot(nz^{20})$. Sorting, indexing, the initial local searches
+and the zero-component computation fit the same allowance.
+Restore the individual labels by subtracting the seed unit.
+\end{proof}
+
+Every goal $p_i$ on the rim of a top piece is a tiny port.
+A descendant containing it inherits the mark, and some descendant
+contains it by coverage. Any other tiny piece containing it must
+mark it by separation. Thus we can apply Lemma~\ref{lem:cliques}
+to the $b$ goals $p_i$ of the disk.
+This produces the explicit rows $D(p,i)$ at the tiny ports $p$.
+
+\subsection{The two block scales}\label{sec:blockscale}
+
+Start numbering the $\ell$ boundary positions at an arbitrary port.
+Partition the positions into aligned intervals of $h$ steps and
+also of $T$ steps, truncating the last interval at each scale.
+Keep the lists of genuine corners in the nonempty intervals. Call
+them small blocks and large blocks, respectively. As $h$ divides $T$,
+each large block $I$ contains at most $T/h$ consecutive small blocks.
+The counts are
+\begin{equation}\label{eq:blockcount}
+   O(1+\ell/h) \quad\text{and}\quad m=O(1+\ell/T),
+\end{equation}
+respectively. A gap between consecutive ports is measured in steps
+of the padded hole walk. Within a block of either scale $s=h,T$,
+the \emph{sum} of the internal gaps is less than $s$. By
+Lemma~\ref{lem:pad}, in either metric a normalized string within it
+has entries of absolute value at most $6Ws^2$. Indeed the first
+port reaches any other along that interval and back, and we apply
+the triangle inequality in both directions. Lemma~\ref{lem:vc}
+therefore bounds the number of different normalized strings for
+each block in either matrix by
+\[
+       N_s=(1+s(12Ws^2+1))^3.
+\]
+Write $p=N_h$ and $R_0=N_T$. One name and the initial value specify
+the string. For every small block store the minimum entrywise sum
+for each pair of local and global names, in $O(hp^2)$ work. Given
+the global large-block representatives one can also name all their
+small substrings by sorting, with a table of their initial values.
+A substring comes from a realized large name, so the bound $p$ applies.
+This costs $\Ot(R_0 T)$ per large block. These preparations are shared
+across all sources.
+
+\subsection{Comparing a minimum without expanding it}
+
+\begin{lemma}\label{lem:global}
+After Lemma~\ref{lem:cliques}, all global names and first values for
+one large block can be found in
+\[
+ \Ot\left(nT/\sqrt z+n t(z+U)+R_0^2 T^3\right)
+\]
+time and space. Here $t=\Ot(\sqrt z)$ bounds the number of ports
+per tiny piece, and $U=(1+t(12z^2W+1))^3$.
+\end{lemma}
+\begin{proof}
+Choose a tiny piece $F$ containing each source $u$. For a goal $p_i$,
+\[
+       D(u,i)=\min_{q\ {\rm port\ of}\ F}
+                      \{d_F(u,q)+D(q,i)\}.
+\]
+If the shortest path stays in $F$, its endpoint is a port there.
+Otherwise take the first genuine vertex at which it leaves the piece.
+The reverse inequality follows by projecting a padded prefix and
+continuing globally. This first-exit argument and the last-entry
+argument of Lemma~\ref{lem:closure} can be used on the same path.
+
+Number columns from zero inside the block. Sort the explicit port rows
+after normalization at column zero to make a library of at most $R_0$
+vectors $v_q$. For a source we have its candidate normalized row
+\[
+ g(i)=\min_q\{s_q+v_q(i)\},\qquad
+ s_q=d_F(u,q)+D(q,0)-D(u,0).
+\]
+The scalar $D(u,0)$ is found by the same minimum. Gathering offsets
+even by linear local lookup takes $O(tz)$ per source.
+
+Within each $F$ fix a first port $q_0$. Group the columns $i$ by
+equality of $(D(q,i)-D(q_0,i))_q$. Lemma~\ref{lem:vc} in the
+reverse graph gives at most $U$ groups by the local two-way bound.
+Keep sorted lists of the positions in each group. Sorting these
+tuples and the library costs $\Ot(nT/\sqrt z)$ in all, by the total
+port count. Precompute interval sums on library vectors by prefix
+sums. On a group $C$, $g(i)-v_{q_0}(i)$ is constant, since simultaneous
+translation of every port value translates the minimum. Thus on
+an interval $I'$,
+\[
+ \sum_{i\in I'}g(i)=\sum_{i\in I'}v_{q_0}(i)+
+ \sum_C |C\cap I'|\big(g(i_C)-v_{q_0}(i_C)\big),\qquad i_C\in C .
+\]
+Two binary searches give each multiplicity, and one scan of the
+shifts gives each residual.
+
+Keep a sorted dictionary with one representative $y$ per normalized
+source seen so far. For every library vector $v$ and nonempty
+prefix $I'$ store the minimum and sum of $v-y$ on that prefix.
+To test equality of $g$ and $y$ on $I'$, check for every $q$ that
+the stored minimum for $v_q$ plus $s_q$ is nonnegative.
+This is precisely $g\ge y$ throughout. Given that test,
+equality is equivalent to equality of sums. Add the stored sum for
+$v_{q_0}$ to the residual sum in the display, and test for zero. Thus equality of prefixes
+takes $\Ot(tU)$ time. Bisect to the first mismatch and evaluate one
+entry to make a lexicographic comparison. A second binary search
+finds the name or the insertion position. A miss makes the prefix
+tables by scans. Even evaluating each entry afresh costs at most
+$O(R_0 t T^2)$ per miss. There are at most $R_0$
+misses in total by Lemma~\ref{lem:vc}, including sources assigned
+to different pieces. The expansion costs $O(tT)$ per miss, covered
+by the last term since $t\le T$ at these scales. The dictionary
+supports insertion by splits and concatenation. After all insertions
+repeat the lookups for final rank names and expand the representatives.
+\end{proof}
+
+\section{One diagram for a list of blocks}\label{sec:diagram}
+
+Fix a disk $H$ and a source query. In a large block $I$ put
+\[
+       g_I(x)=\min_{i\in I}\{w_i+v_x(i)\},\qquad w_i=D(u,i).
+\]
+For an ordinary level take singleton blocks. The following construction
+gets a sparse set of comparisons \emph{for each query}. The numerical
+values of the weights in different blocks need not be related.
+We use primary length comparisons and break interblock ties by a
+fixed priority order. Number a more preferred block earlier.
+
+\subsection{The ring and its cells}
+
+For $m\le2$ compare each block with all the others directly. Otherwise
+place one new vertex $a_I$ for each block, make these vertices a ring
+outside the disk in block order, and draw fan arcs $a_I i$ of length
+$1+w_i$ to its sites. Give each artificial boundary position to
+the block of the preceding port, using the first block before
+the first port. Add a spoke from that block's apex to the position solely for triangulation. This partitions
+the whole boundary into disjoint fan intervals. Between consecutive
+fans split the remaining quadrangle by a diagonal. Since the disk
+already has triangular bounded faces, the resulting size is linear.
+
+Take a fixed $E$ larger than every cost of going from an apex through
+its own fan to any disk vertex. Here the first arc must be to a genuine site and the continuation can
+be any simple disk path. For instance, if $H$ bounds the global distances, $P$ bounds disk
+arc lengths and $N$ counts disk vertices, use $2+2H+NP$.
+This also covers fan costs from $1$ to $1+2H$ in preprocessing. Use the same $E$ in every version of this disk,
+including every mixture of block patterns in a query. Give the forward
+arcs of the ring length $E$. Give reverse ring arcs, arcs entering apexes from
+the disk and unused triangulation directions cost $(m+2)E$.
+This is a fixed topology. For every nonempty subset of the apexes
+as sources, color each vertex by the source with smallest distance,
+using the fixed priorities. Then
+\begin{enumerate}
+\item the distance from $a_I$ to $x\in H$ is $1+g_I(x)$,
+\item each selected apex colors itself and every inactive apex has the
+color of the preceding selected one in ring order,
+\item each cell is connected by shortest paths to its source.
+\end{enumerate}
+The first two claims follow from the cost gaps. For the third, any
+source that wins at the end of a path shortest from it must win at
+every prefix, since a competitor at a prefix could continue along
+the path with its priority intact. The second claim needs the ring
+length rule. Connectivity alone allows, for example, a color sequence
+$A,B,C,C,B,B,A$ on the boundary.
+
+Call two distinct blocks neighbors if some edge joins their cells.
+All selected sources are on one face and win their own vertices.
+Consequently this graph of neighbors is noncrossing in cyclic order.
+Indeed, two crossing edges on four different colors would connect
+alternating apexes by disjoint paths through those cells. In particular
+the degree sum is $O(m)$.
+
+\begin{lemma}\label{lem:neighbor}
+A target $x$ belongs to block $I$ exactly when its score there beats
+the score at every neighbor of $I$, including the priority comparison.
+\end{lemma}
+\begin{proof}
+If $I$ loses at $x$, follow a shortest path from $a_I$ to $x$ to
+the first vertex outside its cell. Its color is a neighbor and beats
+$I$ at that vertex. Continuing along the remainder of the path shows
+that the same neighbor beats $I$ at $x$. The converse follows from
+the definition of the winning color.
+\end{proof}
+
+\subsection{Finding the triangle of three colors}\label{sec:three}
+
+First consider just three selected apexes $A,B,C$, now using the same
+letters for their colors. Choose their order so the exterior face
+traversal has transitions $AB,BC,CA$. Give a directed incidence
+(a dart) value $+1$ for $AB$, $-1$ for $BA$ and zero otherwise.
+Call this skew function $\omega$. Darts are oriented consistently
+around faces, so each edge is counted once in each direction.
+
+\begin{lemma}\label{lem:tri}
+There is exactly one tricolored bounded face. For any shortest-path
+tree $S$ rooted at $A$, let $S^*$ be the complementary dual tree,
+rooted at the exterior. To test whether the tricolored face is below
+a nonroot face $y$ in $S^*$, take the primal dart $de$ of the dual
+parent edge, oriented with incident face $y$. Put $\pi(v)$ equal to
+the sum of $\omega$ on the tree path $A$ to $v$. The answer is yes
+exactly when
+\[
+                   \omega(de)+\pi(d)-\pi(e)\ne0 .
+\]
+\end{lemma}
+\begin{proof}
+A triangular face has nonzero sum just when it has all three
+colors. The exterior has sum one, so cancellation gives existence.
+For uniqueness use an auxiliary primal spanning tree made of
+monochromatic edges and the two rim transitions $AB,BC$. Such a tree
+exists since the cells are connected. In the complementary dual tree
+every other color-changing edge has a child face. Assign it $-1$
+at the child and $+1$ at the parent. Assign the two selected
+transitions $-1$ at the exterior and $+1$ opposite. The exterior
+totals $-1$. A bounded triangle has zero, two or three changing
+edges and at most one negative incidence. Its total is nonnegative,
+and at least one for a tricolored triangle. All totals sum to zero,
+proving uniqueness.
+
+For the test return to $S$. Adding $\pi(d)-\pi(e)$ to every dart
+value leaves every face sum unchanged. The modified function is zero
+on $S$. Sum over the dual subtree at $y$. Internal contributions
+cancel. Off the primal tree only the one parent edge crosses this cut.
+Thus the sum is exactly the displayed expression. The dual tree used
+here exists because a primal spanning tree has connected complementary
+dual edges, by cycle-cut duality, and their number is one less than the
+number of faces.
+\end{proof}
+
+Along an $A$-tree path the $A$ vertices form a prefix. Thus $\pi(v)$
+is one if the first vertex of another color is $B$, and zero otherwise.
+We can binary search for this vertex with path indexing and color
+queries. In the prescribed topology the $A$-tree contains all but one
+forward ring edge. Consequently the dual root has degree one and
+the rest of $S^*$ has degree at most three. For each edge the test marks precisely
+whether that edge lies on the path from the exterior to the desired
+face. For any cluster avoiding the exterior, summing the marks of its
+boundary edges modulo two gives the indicator of membership of the
+desired face. We exploit this property to share the searches across
+many versions in Section~\ref{sec:treeversions}.
+
+\subsection{Four-site decisions and merging}\label{sec:merge}
+
+For any subset of at least three sites the neighbor graph is a
+triangulation of its polygon. Here a site means an apex. To see
+this, a tricolored face in the full coloring keeps its three colors
+under deletion of any other sites. By Lemma~\ref{lem:tri} a given
+triple has at most one witnessing face. Every rim pair has a
+tricolored face on it by the signed transition sum for that pair,
+now counting the contributions of all third colors. An internal
+diagonal of a witnessed triangle must have another witness on it,
+since its signed sum on the rim is zero. That witness must have
+a different third vertex on the opposite side, by uniqueness and
+noncrossing. Starting at a rim edge, this fills the polygon recursively
+with triangles. No more edges can be added. The argument also shows
+that each triangle in the polygon has its own witness. Edges survive
+deletion of other sites as well, since the two colors of an adjacent
+pair of primal vertices persist.
+
+A quadrilateral $a,b,c,d$ in order chooses diagonal $ac$ precisely if
+the tricolored triangle for $a,b,c$ still has its three colors after
+adding $d$. Find that triangle and compare the four sites at its
+three vertices. The test is valid for either cyclic orientation.
+We detail why only $\Ot(m)$ such tests are needed, in the spirit of
+the merge in~\cite[Section 5]{boneh}.
+
+Split the polygon into two consecutive chains of nearly equal size.
+Recursively triangulate each, taking an edge for a chain of two and
+a vertex for a singleton. Enumerate the green chain forwards and the
+red one backwards from a common rim edge with endpoints $a,b$.
+Maintain a current cross edge $ab$ of the final triangulation.
+The next triangle on the unprocessed side has its third site later
+on one chain.
+
+Represent a triangulation by a binary tree whose root is its outer
+edge and whose two subtrees are the intervals cut off by the triangle
+on this edge. A two-site edge is a leaf. For a singleton use no
+tree. Each chain maintains a stack of such trees partitioning its
+remaining interval at shared endpoints, first tree on top.
+Initially put its whole tree on the stack. Maintain this invariant
+at every starting endpoint of a tree. Every later neighbor of that
+endpoint on this chain in the final diagram is within that tree.
+
+For the green candidate, inspect the first tree. An empty stack gives
+no candidate. A leaf gives its far endpoint. Otherwise write $ac$
+for the root edge and $d$ for the split between its children. Query
+$a,d,c,b$. If it chooses $ac$, use $c$. If it chooses $db$, discard
+the root, replacing the tree by its children in chain order, and
+repeat. Indeed $ac$ cannot be a final edge, by heredity.
+No final edge can join $a$ to a vertex strictly between $d$ and $c$,
+since such an edge would persist in the green triangulation and
+cross $dc$. Nor can a final edge join $d$ to any green vertex beyond
+$c$, by the same argument with $ac$. This proves the invariant.
+
+Suppose the next triangle uses a green vertex $g$. The invariant
+puts $g$ no farther than the root endpoint $c$, settling the leaf
+case. If the test stopped on $ac$, the green triangle $a,d,c$
+survives in the quadrilateral $a,d,c,b$. Its witness is unique in
+the three-site diagram, so the witnesses for the green chain and the
+quadrilateral coincide, including their colors at each vertex.
+The three winners thus still win against the union of the two sets
+of competitors. Edge $ac$ survives in the green chain with $b$
+added. Since $bg$ also survives in this restriction of the full
+diagram, $g$ cannot precede $c$. Hence $g=c$.
+
+Find the red candidate symmetrically. If both exist, one quadrilateral
+on the two current vertices and the two candidates chooses the next
+triangle by heredity. Otherwise use the candidate that exists.
+Pop the chosen tree and move that chain endpoint forward. The final
+triangulation inside the popped interval is exactly the popped tree
+since all its edges persist under restriction to the chain and both
+triangulations are maximal. Attach this subtree and recurse on the
+new cross edge. When both stacks are empty this edge is a leaf.
+
+Each step consumes at least one node from the set of trees still on
+the stacks. A discard consumes a root and an advance takes a whole
+subtree. Each step uses at most three tests, even if it rechecks a
+candidate on the chain that stays still. Thus a join takes linear
+work apart from the tests. The balanced recursion on the number of
+sites uses $O(m\log(2+m))$ tests and the same additional work.
+Output all edges by a single tree traversal.
+
+\subsection{Indexing all search trees}\label{sec:treeversions}
+
+The trees used in Lemma~\ref{lem:tri} depend on the root and the
+relative weights inside its fan. Rebuilding them independently would
+be too expensive. We give the offline indexing argument explicitly.
+
+\begin{lemma}\label{lem:versions}
+Consider a sequence of $k$ trees on $s$ fixed vertices, given by the
+first tree and lists of changes of total size $p$.
+\begin{enumerate}
+\item With parent changes and changes of root, vertex depths and
+specified ancestors in a specified version can be accessed in
+polylogarithmic time.
+\item For trees of maximum degree three given by edge replacements
+with a fixed root, an unknown vertex in any specified version can
+be found with polylogarithmically many queries asking whether it
+is on the side away from the root of a given edge, and with
+polylogarithmic additional work.
+\end{enumerate}
+The preprocessing time and space in both parts are
+$\Ot(s+k+p)$ for polynomially many versions. For the second part
+we use a root of degree one and seek a nonroot vertex, as suffices here.
+\end{lemma}
+\begin{proof}
+Use a binary recursion on intervals of versions. For either type
+of tree, represent a record by its value and the maximal interval for
+which it holds. Sort the changes at each affected vertex to obtain
+these $O(s+p)$ records. At a node pass a record to both children
+whose intervals it meets until it covers the whole interval at the
+current node. Process it there. Each record is processed or passed
+$O(\log(2+k))$ times. Indeed a proper overlap must contain an
+endpoint of the record strictly inside the current interval, and
+each endpoint can be strictly inside only one node per level.
+All dictionaries below can be persistent binary tries on vertex
+or dart numbers. A read or a path-copying update costs $O(\ellg)$
+on our inputs.
+
+\head{Ancestors.}
+Use records for outgoing parent steps, omitting the current root.
+For a given version, process the layers from the top of the interval
+tree down to its leaf. At each layer some new tails receive parent
+steps. The table of this layer should map each new tail to the
+entire path of parent steps until it reaches a vertex without a
+parent in this or earlier layers. It need only store jumps for
+the new tails. Retain a path by a pointer to its concatenation
+tree, together with its length and endpoint. One concatenation
+takes constant time.
+
+Assume tables of all earlier layers are ready. To follow all old
+steps from any vertex, go through the old tables in layer order.
+At each layer look up the current endpoint and append the indicated
+jump, if present. Inductively the current endpoint has no step from
+a layer already visited. If the new layer has no step for it either,
+this remains true. Otherwise its jump by definition reaches another
+such endpoint.
+
+To construct the new table start each new tail with its own parent
+step followed by all old steps from the parent. In each round build a fresh table. For each tail, append
+the previous jump of its current endpoint if this endpoint is
+another new tail. After $j$ rounds each jump has stopped or contains at
+least $2^j$ original steps. Thus $\lceil\lgx(2+s)\rceil$ rounds
+suffice, since every jump follows a simple path in any version
+covered by the node. All tables are constructed just once per node,
+shared by reference with descendants. The work is polylogarithmic
+per record and per node. The maximum depth of a concatenation tree
+increases by at most $O(\log(2+k)+\log(2+s))$ per layer, counting
+all the old-table reads and doubling rounds.
+
+At a leaf a query follows the tables from the top as before, ending
+at the actual root. The length is the depth. To look up a vertex a
+specified number of steps along this path, descend the concatenation
+tree using the lengths of its left subtrees. The polylogarithmic
+bounds follow even when the root changes between versions.
+
+\head{Side searches.}
+Give both orientations of a dual edge permanent identifiers with a
+constant-time reversal operation. The record at a nonroot vertex
+is now its oriented incidence list. An edge edit changes the lists
+at its two endpoints. Use the interval recursion above.
+
+At a node we receive disjoint clusters from its parent, each with
+a decision tree for locating the hidden vertex once it is known to
+be in the cluster. Add the just processed vertices as singleton
+clusters. Each cluster is connected and has a fixed boundary list
+of one to three darts for the entire interval. Keep the actual darts,
+so no renaming is needed. Other nonroot vertices, called missing
+here, are incident with changes inside the interval. Their number $u$
+is bounded by the number of records still to be passed. For any one
+version the clusters, missing vertices and root form a tree after
+contraction.
+
+One round scans the present clusters of degree at most two. Each such
+cluster proposes a merger on its first dart. Accept if the reverse
+dart is present and neither endpoint has been used in this round.
+A dictionary of dart owners suffices. Merge a matched pair by deleting
+the matched darts and concatenating the remaining lists. No second edge
+between the endpoints is possible. This preserves connectivity and
+the degree bound. Make a binary decision whose test is membership in
+the first cluster, given by the parity of its boundary answers.
+Equivalently sum the signed residuals on those darts and test for a
+nonzero result. Internal darts cancel. The depth increases by at most
+one in the whole round.
+
+For $v$ present clusters let $x$ have degree one or two. The degree
+sum gives $3v-2x\le 2(v+u)$. If $z$ pairs are matched, then
+$x\le 2z+6z+3u+1$. Indeed, each unmatched proposer points to a
+matched cluster, a missing vertex or the root, and these destinations
+receive at most their degrees in proposals. Therefore
+\[
+                16(v-z)\le 15v+8u+2.
+\]
+Sixteen rounds at least halve the positive excess over $8u+2$.
+After $16\lceil\lgx(2+s)\rceil$ rounds at most $8u+3$ clusters
+remain. Pass these to both children by reference. At a leaf, $u=0$,
+so test the remaining clusters directly and descend the indicated
+decision tree. The total query depth is
+$O(\log(2+s)\log(2+k))$. The number of clusters entering nodes,
+summed over the recursion, is $O((s+p)\log(2+k)+k)$ by the record
+bound and the bound on clusters passed. This proves the claimed
+construction and space costs.
+\end{proof}
+
+\begin{lemma}\label{lem:diagrams}
+At one top disk we can prepare all the single-source trees for the
+three-site tests in
+$\Ot((n+b)R_0)$ additional time and space.
+Each query diagram then costs $\Ot(m)$, given the block names
+and first values. On an ordinary level, singleton blocks require
+$\Ot(n)$ preparation per disk and $\Ot(b)$ time per diagram.
+\end{lemma}
+\begin{proof}
+For each block $I$, add $H$ to each entry of each normalized
+weight vector, where $H$ is the global distance bound used to set
+$E$. These representatives lie in $[0,2H]$. Let $R$ bound the
+list lengths, with $R\le R_0$ at the top level. Fill unused
+entries up to $R$ with the constant vector $H$. A layer $t$ uses
+entry $t$ in \emph{every} block. Singleton blocks have only one
+normalized name, so one layer suffices.
+
+For each layer run Lemma~\ref{lem:mssp} once on the entire augmented
+graph, with the $m$ ring vertices as the ordered sources. Retain the
+distance index and the intervals of each chosen parent. Concatenate
+these sequences of $m$ versions by adding the appropriate offset to
+their endpoints. The number of records and the work so far are
+$\Ot((n+b)R)$, since the graph is fixed except for the fan lengths.
+This includes the changes at layer boundaries. The cotree root at the
+exterior face has degree one in every version, since only the last
+ring edge, directed back to the source, is omitted from the forward
+path around the ring. Each bounded face has at most three darts.
+To produce its cotree records, delete the intervals when any of
+its darts, in either orientation, is selected by the primal tree.
+Sort the endpoints at each face and sweep them. Each parent record
+affects at most two faces and gives at most four endpoints. Thus the
+bounds of Lemma~\ref{lem:versions} apply to both trees.
+
+A query chooses a layer $t_I$ \emph{independently} at each block
+and uses the scalar $\Delta_I$ by which its actual first weight
+exceeds the stored first weight. This scalar can be negative.
+For a search rooted at $a_I$, use the tree from layer $t_I$.
+The distance to a ring vertex is unchanged. The distance to any
+disk vertex increases by precisely $\Delta_I$. Indeed, in both
+graphs \emph{every} shortest path from $a_I$ to a disk vertex uses
+one arc of its own fan followed only by disk edges, by the strict
+cost gaps. Each such path changes by the same amount, and no other
+fan is used. The chosen paths therefore remain shortest, including
+in ties, and the stored tree works in the mixed graph. To compare
+three colors at a vertex, probe their respective distance indices,
+applying the three corrections on disk vertices alone. The tree
+used for the signed search is that of the first color.
+Lemmas~\ref{lem:tri} and~\ref{lem:versions} and Section~\ref{sec:merge}
+give the query bounds. In particular there is no product over the
+numbers of patterns in different blocks.
+\end{proof}
+
+
+\section{Searching for a far target}\label{sec:sweep}
+
+Fix a source $u$, a trial value $D$ and a block $I$. The comparisons
+for testing membership in the cell of $I$ will be organized in the
+order of the complement, beginning just after $I$. The following
+choice of row order works even before we know the weight pattern.
+
+\begin{lemma}\label{lem:order}
+Write $a,e$ for the first and last columns of $I$. Order the targets
+by decreasing
+\[
+                          \kappa_x=v_x(e)-v_x(a)
+\]
+then decreasing lexicographic order of the complementary string
+$v_x(j)-v_x(e)$, then by identifier. For any fixed nonempty subset
+$K\subseteq I$ and any additive weights there, put
+\[
+             g(x)=\min_{i\in K}\{v_x(i)+w_i\},\qquad
+             f_x(j)=v_x(j)-g(x),\quad j\notin I .
+\]
+If $x$ precedes $y$ and $f_x(j)<f_y(j)$, then
+$f_x(k)\le f_y(k)$ at every later complementary column $k$.
+\end{lemma}
+\begin{proof}
+Put $\delta=v_x-v_y$ and $c=g(x)-g(y)$. The minimizers for $x,y$
+give positions $l,t$ in $I$ with $\delta(l)\le c\le\delta(t)$.
+Suppose $\delta(j)<c<\delta(k)$. If $\delta(a)<c$, use
+$a,t,j,k$ in Lemma~\ref{lem:circle}, separating values $<c$ from
+$\ge c$. If $\delta(e)>c$, use $l,e,j,k$ with $\le c$ against
+$>c$. Hence $\delta(a)\ge c\ge\delta(e)$. The primary order forces
+equality. The lexicographic order then gives an earlier complementary
+column $p$ with $\delta(p)>c$, because $\delta(j)<c$ is strict.
+Now $e,p,j,k$ violate the same lemma.
+\end{proof}
+
+A row not eliminated by the trial value must have
+$\alpha g_I(x)+\lambda_x-\pi[a_u\ne c_x]\ge D$.
+For each neighbor block $I'$ consider each
+of its small blocks $U$. A row passes that test if
+\begin{equation}\label{eq:test}
+           \min_{j\in U}\{v_x(j)-g_I(x)+w_j\}\ge
+           \eta(I,I'),\qquad
+           \eta(I,I')=[I'\text{ has earlier priority than } I].
+\end{equation}
+This encodes strict comparison when needed. By Lemma~\ref{lem:neighbor}
+the surviving rows passing all tests are exactly the qualifying targets
+in the cell. At an ordinary level a small block is a singleton.
+
+\begin{lemma}\label{lem:sweep}
+In the ordered list of rows passing the trial value, start at the
+rightmost row. At each test, replace the current row by the rightmost
+row at or before it passing just the new test. Failure to find one
+means the cell has no qualifying target. Otherwise the final row
+qualifies. This works on any sublist and on consecutive groups of
+rows with at most the number of groups plus the number of tests
+calls to a rightmost-passing search in one group.
+\end{lemma}
+\begin{proof}
+If a later row passes an earlier test that an earlier row fails, there
+is a strict win at a column of that test for the later row. By
+Lemma~\ref{lem:order} with $K=I$ the later row passes every later
+test passed by the earlier row. The conclusion holds for whole
+small blocks since their columns are ordered and disjoint.
+Inductively the current row is the rightmost survivor of all earlier
+tests. If the replacement had failed any earlier test, the old row
+would also pass the new test, contradicting a move to its left.
+No survivor can lie to the right of the new row. This proves the
+invariant, including failure. A group search either handles the test
+or discards that group forever. Empty lists and a cell with no tests
+are handled by the initial trial-value filter.
+\end{proof}
+
+\subsection{Range searches for one normalization}
+
+Suppose a consecutive group of an ordered sublist uses a normalization
+\[
+                  g_I(x)=g_0(x)+c
+\]
+with a common query shift $c$ and preprocessed values $g_0$ on a
+possibly larger list. On that larger list, $g_0$ must be the minimum
+over some fixed $K\subseteq I$ with fixed weights, up to a common
+constant. This is sufficient for Lemma~\ref{lem:order}.
+
+\begin{lemma}\label{lem:envelope}
+For $q$ rows of such a list, after the string and small-block
+dictionaries are available, $\Ot(qp)$ preprocessing time and
+space support the following query in polylogarithmic time.
+In a rank interval find the rightmost row satisfying the trial value
+and one given small-block test, or report failure. The test weights
+are given by their small-block name and initial value. At ordinary
+levels the bound is $\Ot(q)$ with unrestricted scalar query weights.
+\end{lemma}
+\begin{proof}
+Use two balanced range trees, each with rank as the first coordinate.
+One secondary key is $s_x=\alpha g_0(x)+\lambda_x$, the other is
+$(c_x,s_x)$ in lexicographic order. Pack by translating the scores into
+one nonnegative fixed-width field and placing the label above it.
+Test the union of $s_x\ge D-\alpha c+\pi$ and
+$c_x=a_u,\ s_x\ge D-\alpha c$. This is exactly the trial filter.
+Each primary node stores a tree on the secondary key. Rank and
+trial constraints decompose into a union
+of $O(\ellg^2)$ canonical subsets. Overall a row occurs $O(\ellg^2)$
+times. A nonemptiness query for one more test gives rightmost selection
+by binary search on the lower rank cutoff. This search uses the
+monotonicity of existence in nested suffixes, with no assumption that
+the passing rows form an interval. A test-free selection uses just
+the two coordinates.
+
+For a canonical subset $Y$, use the rows
+$f_x(j)=v_x(j)-g_0(x)$ on the whole complement. Break ties for
+the upper envelope at position $j$ by lexicographically maximizing
+the suffix beginning there, with a final tie favoring the later row.
+This gives a total order at every column. For a pair, once the later
+row wins it continues to win. Indeed, a first strict advantage in
+its favor precludes any subsequent strict loss, and equality all the
+way to the end also persists. The comparison uses the string operations
+of Section~\ref{sec:localstrings}. Consequently the envelope winners
+are nondecreasing in row rank, even on long equality intervals.
+
+Store this envelope implicitly by a balanced binary tree on the
+ordered rows. The representative of a leaf is its row. At an internal
+node the winning row comes first from the left child and then from the
+right child, with a single cut $p$. Allow an empty part on either side.
+Find the cut by binary search using the two children's winners and
+the suffix comparison, taking the right child in a tie of whole suffixes.
+A point lookup in a completed subtree follows the stored cuts on
+one descent. Thus a cut can be computed in polylogarithmic time.
+If there is no complementary column, no envelope is needed.
+
+At query time descend with the entire complementary small block $U$.
+If $U$ lies in the left part at a node, the winning row at its last
+column belongs to the left child. It weakly dominates every right
+row throughout $U$. Indeed a strict loss to a right row earlier would
+make that row win the suffix comparison also at the last column.
+If $U$ lies in the right part, the winner at its first column
+weakly dominates every left row throughout $U$ by the same tie rule.
+In either case adding $w_j$ to each column preserves this domination.
+Thus for the maximum of the minima in~\eqref{eq:test} we can descend
+just to the indicated child. At a leaf, query the small-block pair table
+of Section~\ref{sec:blockscale} on its row, restoring the two
+first values and subtracting $g_0(x)+c$.
+
+If $U$ straddles the cut, stop. At most one small block straddles
+a fixed cut, as these blocks are disjoint. Locate it during construction
+from the cut position, with no scan of the columns. For that block and
+each of its at most $p$ normalized weight patterns, store the best
+minimum over all rows of the node, subtracting $g_0$ row by row.
+Restore the common weight offset and $c$ at query time. The direct
+scans use the small-block pair table, taking $O(|Y|p)$ per tree level
+up to logarithms. Summing over levels and canonical subsets gives
+the stated bound. A singleton block never straddles a cut.
+\end{proof}
+
+\section{Sharing normalizations}\label{sec:sharing}
+
+On an ordinary level take $K=I=\{i\}$, $g_0(x)=v_x(i)$ and
+$c=w_i$. The preprocessing just described costs $\Ot(b|X|)$,
+and the tests cost $\Ot(b)$ per query by the degree sum. At the top
+level it would be too expensive to make an index for every large-block
+pattern on every row. We next bound the number of genuinely different
+indices needed, using the small blocks in a second role.
+
+\subsection{Exceptions}
+
+For a fixed $I$ define its type at $x$ to be
+\[
+                 t_x(i)=v_x(i)-v_x(a),\qquad i\in I .
+\]
+Call a type frequent if it has at least $D_0$ occurrences. Two types
+conflict if their difference is neither nondecreasing nor nonincreasing.
+Keep a type if it is frequent and conflicts with no frequent type.
+Call its occurrences heavy. All other occurrences are exceptional.
+There are at most $R_0$ types per block.
+
+Let $N=|X|$, $V=6WT^2$ and $C_0=A^{1680}B^{6000}\ge N/D_0$.
+The number $Z$ of exceptional row occurrences over all large blocks
+in this disk satisfies
+\begin{equation}\label{eq:bad}
+         Z\le 2D_0(2V+1)m+2NC_0 .
+\end{equation}
+Indeed a rejected frequent row conflicts with at least $D_0$ rows.
+A rare row with fewer conflicts belongs to an endpoint class
+of size below $2D_0$, since distinct normalized types with equal
+endpoint difference must conflict. There are at most $2V+1$ classes.
+For all other exceptional occurrences charge $D_0$ ordered conflicting
+pairs per occurrence. Lemma~\ref{lem:circle} permits each ordered pair
+in at most two disjoint blocks, proving the estimate.
+
+Build an index on the exceptional sublist for every normalized
+large-block weight pattern, taking $K=I$ and restoring the initial
+weight at query time. Precompute its minimum on every type, so the
+rank-specific normalization takes a lookup. The row charge is
+\begin{equation}\label{eq:exceptioncost}
+                         \Ot(p R_0 Z).
+\end{equation}
+Counting and sorting rows costs $\Ot(nm)$. Direct comparison of all
+type pairs costs $O(mR_0^2 T)$.
+
+\subsection{Windows of heavy types}
+
+Distinct heavy types have different $\kappa$,
+since a monotone difference zero at both endpoints is identically zero.
+List them as $t_1,\ldots,t_s$ in decreasing $\kappa$. Then $t_j-t_{j'}$
+is nondecreasing along $I$ whenever $j<j'$. This is a Monge order.
+For any weight vector the first minimizing sites for $t_j+w$
+are nondecreasing with $j$. Indeed if an earlier type chose a later
+site, the comparison against the earlier site would be strict and
+would persist for the later type. Thus the small blocks containing
+the minimizing sites form consecutive runs.
+
+A gap inside $I$ is long in this paragraph if it exceeds $M$ steps.
+Let $b_I$ count these gaps, so $\sum_I b_I\le\ell/M$.
+For $s=M,h$ form two counters
+\[
+ P_s(t)=\sum_{\substack{i,i'\text{ consecutive in }I\\
+                              \text{gap }g\le s}}
+          (6Wg^2-(t(i')-t(i))).
+\]
+Both are nondecreasing along the type list term by term, and lie in
+$[0,12WsT]$ by Lemma~\ref{lem:pad} and $\sum g<T$. Make one window
+per nonempty value of
+$\lfloor P_M/J\rfloor+\lfloor P_h/F_0\rfloor$.
+An equal sum forces equality in both bins. The number of possible
+windows is at most
+\[
+        1+12WMT/J+12WhT/F_0=O(1+T/h)
+\]
+by~\eqref{eq:scales}. Empty heavy lists can be omitted.
+
+\begin{lemma}\label{lem:options}
+In one window, up to a scalar common to the entire window,
+the normalizations obtained by minimizing over \emph{any one}
+small block $K$ of $I$ with any observed normalized weight pattern
+on $K$ require only $O(1+J+b_I+F_0p)$ options. Each option is
+valid as a preprocessing normalization in Lemma~\ref{lem:envelope}
+on the entire window.
+\end{lemma}
+\begin{proof}
+Take the first and last types $t_*,t^*$ in the window and consider
+the vector of relative values
+\[
+                R(i)=(t_j(i)-t_*(i))_{j\text{ in window}}.
+\]
+On a short gap the increment of every intermediate type lies between
+those of the extreme types. Therefore a change of $R$ on such a gap
+gives a strictly positive integral contribution to
+$P_M(t^*)-P_M(t_*)<J$. Mark the short gaps with a change, and all
+long gaps. There are at most $J+b_I$ marks, and $R$ is constant
+between marks. If $R$ is constant inside $K$,
+then
+\[
+       \min_{i\in K}(w_i+v_x(i)) =
+       v_x(a) + R(i_0)_j + \min_{i\in K}(w_i+t_*(i))
+\]
+for any $i_0\in K$ and a row $x$ of type $t_j$. The last term is
+a common shift. The first two terms are a singleton normalization
+at $i_0$ plus a constant. Otherwise $K$ has an internal change, on
+a gap of at most $h\le M$. Each such change contributes at least
+one to $P_h(t^*)-P_h(t_*)<F_0$. Hence fewer than $F_0$ small
+blocks vary. For each use the at most $p$ possible
+normalized weight vectors on $K$ and their actual minima. Restoring
+the first weight supplies the common shift. An explicit numbering
+uses the number of preceding marks for a constant block. Use a
+separate range for the other blocks, indexed by the number of preceding
+changes on gaps of length at most $h$ and the pattern number.
+Two varying blocks have different first indices because the earlier
+one contains such a
+mark. For a shared option use any one generating normalization as
+representative. The shift for any other is the difference of the
+two minima for $t_*$. This follows from the formula or, in a varying
+block, equality of the normalized patterns.
+\end{proof}
+
+
+\subsection{Answering the grouped query}
+
+Build the index of Lemma~\ref{lem:envelope} for each used option on
+the rows of its window. Since $b_I\le T/M$, it suffices to allocate
+$S=1+J+\lfloor T/M\rfloor+F_0p$ slots per window. The total cost on
+heavy rows is
+\begin{equation}\label{eq:heavycost}
+                      \Ot(npmS).
+\end{equation}
+For one $I$ each heavy row belongs to just one window. All options for
+a window share its row order.
+
+For clarity, here are the tables used in the construction. Name a
+request by the first position of $K$ relative to $I$ and a normalized
+weight name on $K$. There are at most $Tp$ entries, including unused
+combinations. For every local type and every live request, tabulate
+the minimum of the type plus the normalized weights on $K$. Adding
+$v_x(a)$ gives the corresponding value on $x$. Separately tabulate
+the first minimizer for every pair of a local type and a large weight
+name. Both tables can be built by scans of the explicit representatives.
+Tabulate window numbers by type and distribute row ranks by window,
+preserving order. Each nonempty window has two extreme types. Using
+these extremes, assign requests the slot numbers in
+Lemma~\ref{lem:options}. For each slot find its first live generating
+request by a scan. Build the range index for this representative.
+For a query request, the difference between its tabulated minimum
+and the representative's minimum on \emph{any one row in the window}
+gives the correction to the query shift. The correction is common to
+all its rows.
+
+Put $Y=1+R_0+p+T+S+\lceil12WMT/J+12WhT/F_0\rceil$.
+The auxiliary tables cost $\Ot(mY^4)$. Per large block the minimum
+tables scan at most $T$ positions per type and request or large name.
+There are at most $Tp$ requests, $R_0$ types and $R_0$ large names.
+For each window and request one can scan the gaps, and for each
+window and slot scan the requests. This also covers the small-block
+pair tables and the conflict tests. Work on actual rows is included in
+\eqref{eq:exceptioncost} and~\eqref{eq:heavycost}.
+
+For a query, let $K$ at a heavy row be the small block of the first
+minimizer recorded for its type and the query's large name. The sum
+of the window number and the relative number of $K$ among the small
+blocks in $I$ is nondecreasing, increasing whenever either component
+changes. There are $O(1+T/h)$ possible sums. Read the last rank's key
+and binary search for its first occurrence, then repeat on the
+remaining prefix. Each visited part has a common request and window.
+Use the index at that request's slot, restricted to the part's ranks,
+adding the actual initial weight on $K$ to the correction. Within
+the part the minimum on $K$ is the true $g_I$ since the minimizer
+belongs to $K$.
+
+Apply Lemma~\ref{lem:sweep} once to the exceptional list and once
+to the heavy list, when present. At a move to a new group the same
+test is tried there. Across groups the single-crossing implication
+uses the \emph{true} $g_I$ as in Lemma~\ref{lem:order}. Inside each
+index, the whole window has a valid normalization on the representative's
+fixed small block. The initial rank cutoff and the value filter can be
+imposed at each call without materializing the filtered list.
+
+The total number of neighbor tests over all $I$, including both
+lists, is $O(mT/h)$ since every neighbor has at most $T/h$ small
+blocks and the degree sum is linear. Obtain the neighbors in order
+by sorting the diagram's edges and rotating at $I$. The total number
+of groups is also $O(m(1+T/h))$. Thus, including the diagram and
+all trials, each source query costs
+\begin{equation}\label{eq:trial}
+                        \Ot(1+T/h+\ell/h).
+\end{equation}
+If the value filter alone is needed, one search per group suffices.
+If the target set is empty we skip the disk.
+
+\section{Leaves and total bounds}\label{sec:analysis}
+
+\subsection{Solving the pairs within one leaf}\label{sec:leaves}
+
+Stop the successive-level comparisons at size $L$. For each region
+$P$ there, form $P^+$ by Lemma~\ref{lem:closure}, using MSSP to
+extract the matrices. The graph $P^+$ need not be planar. It has
+$\Ot(L)$ arcs. Go to the tiny descendant pieces of size $z$ in $P$
+and use their full padded graphs $F$ and genuine ports as in
+Section~\ref{sec:ddg}. By Lemma~\ref{lem:regions} these include
+every genuine vertex marked at the $P$ level. In particular every
+endpoint of a new distance arc in $P^+$ is marked in all its
+occurrences.
+
+For each port occurrence $p$ run Dijkstra in the reverse of $P^+$
+to get $d_G(u,p)$ at every genuine $u$ of $P$. The global number of
+occurrences is $\Ot(n/\sqrt z)$, so the searches take
+$\Ot(nL/\sqrt z)$ time. For a tiny piece $F$ and genuine $x\in F$ we have
+\begin{equation}\label{eq:leaf}
+ d_G(u,x)=
+ \min\left\{
+       \min_{p\text{ port in }F}\bigl(d_G(u,p)+d_F(p,x)\bigr),
+       \ d_F(u,x)\ \text{if }u\in F\right\},
+\end{equation}
+where a missing term is infinity. An original shortest walk either lies wholly in $F$ or uses a port
+on its last entry or after its last edge missing from $F$. All
+candidate paths can be expanded and projected to original walks of
+no greater cost. Thus even a local padded shortcut that expands to a
+walk leaving the piece is safe.
+
+For sources outside $F$, sort the vectors of global distances to all
+of its ports after subtracting the first entry. Their span is at most
+$6z^2W$ by the local bound on genuine endpoints. Lemma~\ref{lem:vc} gives $O(z^{16})$
+names. For each name compute by direct scans the first term
+in~\eqref{eq:leaf} for every $x\in F$. Apply $\alpha$ and
+$\lambda_x$ and store the largest resulting score overall and per
+represented label in a sorted list. A source takes the better of
+the unrestricted value minus the penalty and the matching value
+if present, then restores the scaled source shift. For $u\in F$
+examine both terms at each $x$ before maximizing.
+Construction, scans of all source vectors, sorting and reporting
+are bounded in total by
+\begin{equation}\label{eq:leafcost}
+                \Ot(nL/\sqrt z + nz^{32}),
+\end{equation}
+besides forming the $P^+$ graphs. Indeed, source-vector lengths
+sum to $O(L)$ times the total number of port occurrences. A piece
+with ports costs at most $O(z^{18})$ for the table and $O(z^3)$ for
+internal exceptions and local distances. There are $\Ot(n)$ pieces.
+This handles the leaf term without having to construct a planar
+realization of an asymmetric distance matrix.
+
+\subsection{Summing all the work}
+
+For clarity in the asymptotic calculation $n=\Theta(A^{6400})$,
+since $2^{E_0}$ is an absolute constant. We also give the extra
+allowances used in the formal calculation below. Bounds on a scale
+count all regions including those with few sources. The number of
+holes per region is polylogarithmic.
+
+\head{Ordinary levels.}
+A child at scale $r=A^{2i}$ has at most $O(r)$ sources, and
+$|X|=O(A^2 r)$ in each disk since the parent has this size.
+Open the full exterior, paying $\Ot(n)$ per disk. Read all port
+pairs and all $b|X|$ target entries from the distance index.
+For these rows initialize the trees of Section~\ref{sec:localstrings}
+by singleton edits, sharing the naming dictionary. This avoids a
+factor of $W$ on the entire exterior at every ordinary level.
+Form $Q^+$ and run reversed Dijkstra there once per port to obtain
+the global weights at every source, in $\Ot(r^{3/2})$ per child.
+Singleton diagrams, envelopes, initial filters and all queries
+take $\Ot(n+A^2r^{3/2})$ per child including all rounds.
+Thus the sum over $\Ot(n/r)$ children at each level is at most
+\begin{equation}\label{eq:regular}
+ \Ot\left(n^2/L+n A^2 A^{3195+j}\right)=\Ot(nA^{3197+j}).
+\end{equation}
+This includes forming the exterior matrices at $L$.
+Equation~\eqref{eq:leafcost} costs $\Ot(n A^{3197}+nA^{448})$.
+
+\head{Top split.}
+There are $\Ot(A^{8-2j})$ disks. In one disk we may pay even for
+all $n$ rows in both directions, although only the region's own
+sources are queried. The full rim and the site count are
+$\Ot(A^{3196+j})$. Hence $m=\Ot(A^{3041+j})$ and the number of
+small blocks is $\Ot(A^{3189+3j})$. The following estimates are per
+disk. They include all realizable patterns, with repetitions charged
+where they are processed.
+\begin{enumerate}
+\item The bound on $W$ in each case gives
+$R_0=O(A^{1434})$, $p=O(A^{66+1/16})$,
+$V=O(A^{322.5})$, $S=O(A^{81.75+2j})$ and $Y=O(A^{1436})$.
+For example the three small-name exponents before slack are
+$9(7-2j)+3\log_A W$, maximized up to a constant factor at the
+first schedule. The window bound follows by substituting the
+three weight limits separately in both counter quotients.
+Local strings cost $\Ot(nW+b^2)$ plus $\Ot(n)$ per block to sort
+and $\Ot(R_0 T)$ per large block to expand representatives, or
+$\Ot(ph)$ per small block to expand its representatives.
+Fan layers cost $\Ot((n+b)R_0)$.
+\item Lemma~\ref{lem:cliques} costs
+$\Ot(n A^{448}+nA^{3189+j})$.
+The tiny radius is $O(A^{30+11j/2})$, so
+$U=\Ot(A^{111+33j/2})$ and $tU=\Ot(A^{118+33j/2})$.
+In Lemma~\ref{lem:global}, $118+33j/2\le148+2j$ for
+$j=0,1,2$, and $T/\sqrt z=A^{148}$.
+Thus per large block we spend $\Ot(nA^{148+2j})$ including
+the smaller representative term $R_0^2 T^3$.
+\item The row work, table work and query work of
+Section~\ref{sec:sharing} together cost
+\[
+ \Ot\big(mY^4+npmS+pR_0(2D_0(2V+1)m+2nC_0)+nmT/h\big).
+\]
+For the first term $4\cdot1436<5750$. For the second,
+$66+1/16+81.75<148$. The exceptional terms in powers of $A$
+are bounded up to logarithms by exponents
+\[
+  66+1/16+1434+4720+322.5+3041+j,\quad
+  66+1/16+1434+6400+1680+6000/Q_0 .
+\]
+Both are below $6400+3189+3j$. The last term covers all neighbor
+comparisons and group changes.
+\end{enumerate}
+The sum per disk is $\Ot(n A^{3189+3j})$. Multiplication by the
+number of disks gives $\Ot(n A^{3197+j})$.
+The division scans, concatenations and final maxima fit this bound.
+All preprocessing can be retained, giving the same bound on peak
+storage. Pair coverage, the cell tests and the leaf computation now
+prove the asserted optimization for~\eqref{eq:objective}.
+
+\section{Signed costs and missing directions}\label{sec:signed}
+
+First handle the singleton directly. Two depth-first searches for
+strong components on present arcs detect the infinite case in
+$\Ot(n)$ time. Work henceforth in the finite case. Put $N_0=n^3$.
+A simple shortest path has absolute cost at most $N_0$. Complete
+missing directions with the sentinel $N_0+1$. Each such arc can be
+replaced by a real path of smaller cost, so completion preserves
+distances and safety.
+
+\subsection{Constructing prices}
+
+For context, near-linear planar single-source shortest paths with
+negative arc lengths are known~\cite{mw}. We give the signed
+preprocessing explicitly to include every operation in the proof. A price is
+feasible if $p(x)\le w(x,y)+p(y)$ on every arc. The reduced lengths
+$w(x,y)+p(y)-p(x)$ are nonnegative. Path lengths then change by
+the endpoint price difference, so ordinary Dijkstra in either direction
+recovers the original distances after correction.
+
+For a preliminary price use the triangulation with signed original
+costs and large artificial costs. Specifically, with $M_0=N_0+1$
+one can pad using costs shifted by $M_0$, restore the original costs
+on genuine darts and assign $2nM_0$ to artificial ones. Safety follows
+also by extending the feasible price $\delta(x,o)$ by zero at artificial
+vertices, for any original $o$. This witness is only for the proof.
+
+Let $D=B^{E_0/64}$. Divide recursively from size
+$\Ot(D^{64})$ through sizes $D^{56},D^{50},D^{40},D^{24}$.
+Run Bellman relaxation at the bottom, starting with zero everywhere.
+One round takes the minimum of zero and all outgoing costs plus
+the preceding prices at their heads. After $v$ rounds on $v$ vertices
+it is fixed, since the labels minimize over walks with at most that
+many edges ending anywhere and cycles can be deleted. A fixed point
+is feasible. Duplicates can be reduced by sorting or by keyed tries.
+
+To merge priced children use as ports their hole vertices and an
+additional arbitrary vertex per child. Use one reversed Dijkstra per
+port under the child's price to obtain every child-to-port distance
+in original costs. On the union of the ports run Bellman relaxation
+on all child port cliques with these distances, identifying repetitions.
+Every clique walk expands, hence no negative cycle arises. At a child
+vertex extend the resulting labels $q$ by
+$\min_y(d_{\rm child}(x,y)+q(y))$ over child ports $y$.
+The inequalities and the self term give exactly $q(x)$ on ports.
+All shared vertices are ports, and the local extensions obey the
+arc inequalities by the triangle inequality. This proves feasibility
+by induction, including when a walk crosses a boundary many times.
+
+For parent size $D^{2a}$ and child size $D^{2c}$, there are
+$\Ot(D^{2a-2c})$ children per parent, each with $\Ot(D^c)$ ports.
+The division bound applies locally, including inherited marks and
+holes. All bottom relaxations cost $\Ot(D^{64+24})$.
+All local distance searches and extensions on a level cost
+$\Ot(D^{64+c})$. In the three lower merges Bellman uses
+$\Ot(D^{2a-c})$ rounds per parent on $\Ot(D^{2a})$ clique entries,
+so the total exponent is $64+2a-c\le95$.
+
+At the root $(a,c)=(32,28)$ speed up each round as follows.
+Within each child group the destinations into blocks of size at most
+$u=D^6$, and each source hole walk into consecutive bins of size
+at most $u$. The extra port may form a singleton. Write $t=\Ot(D^{28})$
+for a bound on port occurrences there. For destination pairs $x,y$
+in a block precompute on each bin $I$ the maximum of
+$d(z,x)-d(z,y)$ for $z\in I$. Even scanning all ordered pairs takes
+$\Ot(t^3)$ per child. In one round find a destination $x$ minimizing
+$d(z,x)+q(x)$ at the first position of a bin. Compare the stored
+maxima to $q(y)-q(x)$ for all $y$ in the block. If every comparison
+passes, $x$ serves the whole bin. Otherwise use all pairs of this
+bin and block. For a fixed ordered pair a failure has a weak inequality
+at the start and a strict reverse inequality later. Two failing bins
+on the same hole would contradict Lemma~\ref{lem:circle}. The lemma
+applies after local reweighting since differences change by a constant.
+Thus at most $u^2$ bins per block and hole fail. One block costs
+$\Ot(t+u^4)$ per hole including the initial scans. Reducing the offers
+over blocks and children gives exactly a Bellman round. With
+$\Ot(D^{22})$ blocks per child, $\Ot(D^8)$ children and
+$\Ot(D^{36})$ rounds, this costs $\Ot(D^{94})$ plus
+$\Ot(D^{92})$ preprocessing. All these terms are below the time
+budget of the first tier even with logarithmic overhead.
+
+\subsection{From incident distances to bounded lengths}
+
+Use the feasible price and a reversed search to obtain the exact
+price $p(x)=\delta(x,o)$ at a chosen anchor. The reduced metric
+\[
+       q(x,y)=\delta(x,y)+p(y)-p(x)
+\]
+lies between zero and the endpoint round trip, hence at most $2N_0$.
+Truncating any larger reduced arc cost to $2N_0$ preserves distances,
+since the truncated cost still dominates its endpoint distance.
+We need $q$ only on darts. To compute all those entries use a new
+nonnegative padding and just the two divisions to $L$ and $z$.
+Open each parent and form its closure by Lemma~\ref{lem:closure}.
+Run the reversed port searches of Section~\ref{sec:leaves} and
+evaluate both terms of~\eqref{eq:leaf} on each tiny piece for its
+own vertices. Each original edge occurs in such a piece. Here no
+profile bound is needed, so the larger weights cause no difficulty.
+Even direct local scans and lookups take
+$\Ot(n^2/L+nL/\sqrt z+nz^5)$ in all.
+
+A nonnegative table with zero diagonal and triangle inequalities
+is realized by its values on all support darts if for each ordered
+pair there is a tight support path. Indeed every walk costs at least
+the table entry by induction, and the tight path attains it.
+For $q$ take an original shortest path. Every subpath is shortest
+and price differences telescope. In particular loose and absent
+directions may now use their endpoint distances.
+
+Under $\mathcal T(\delta)$, each dart value of $q$ is a triangle
+slack divisible by $s$ and their sum is at most $12nsW$. Thus
+$\mathcal M(q)$ holds. For any realized table with this latter
+property compute the gcd $G$ of its dart values, using one if all
+are zero. The sum after division by $G$ is at most $12nW$,
+also in the zero case. Euclid's algorithm takes $O(\ellg)$ operations
+per dart by halving in two steps. We do not guess a divisor.
+
+Write $w=\max(1,W)$. On each edge insert
+$\lfloor a/w\rfloor$ vertices near the head of each of its two
+darts of divided cost $a$. A step towards that head costs $w$
+on its part of the chain, and a step away costs zero.
+The central edge takes the two residues modulo $w$.
+This subdivides the given rotation system, preserving face labels
+along each old direction, in linear time by prefix counts.
+There are at most $12n$ new vertices. A full crossing costs the
+specified divided length, and backtracking cannot shorten a path.
+A new target inherits the label and offset of the head on its side.
+It can be reached for zero cost from that head, hence it cannot
+increase a maximum. Apply~\eqref{eq:objective} with distance
+multiplier $G$, retaining only original sources. For $q$ use offset
+$-p(y)$ and add $p(x)$ to the result. This gives all original
+eccentricities. The larger graph has at most $13n$ vertices and
+satisfies the same weight tier.
+
+\subsection{Band changes}
+
+Apply each triple to every present cost $x$ by the integer map
+\[
+      F(x)=r\lfloor(x+b)/p\rfloor+
+          \min(r-1,(x+b)\bmod p)-b .
+\]
+It is nondecreasing, fixes zero and changes by zero or one at
+successive integers. In particular the input magnitude bound persists.
+It maps $pk+e$ to $rk+e$ on the promised bands. In a triangle slack
+the combined error has absolute value at most $3b$. Its sign, including
+zero, is preserved because both spacings exceed $3b$. The new table
+therefore satisfies the triangle inequalities. Every transformed arc
+dominates the corresponding new distance by monotonicity, even off
+the bands. A shortest path remains tight edge by edge and at every
+prefix triangle, so the new distances are exactly the new table and
+no negative closed walk arises. Induct on the list. The final signed
+algorithm applies. The map is strictly increasing on band values,
+so invert the changes on each eccentricity in reverse order by
+$y\mapsto y+(p-r)\lfloor(y+b)/r\rfloor$. This costs $\Ot(n)$.
+Reachability depends only on the unchanged present directions.
+
+\subsection{Alignment after a change of price}
+
+For the phased promise use the supplied $o$ as anchor, so $q=PK+E$.
+Put $R=3b+1$, $C=PK$, $D=RK+E$. Both $C,D$ are nonnegative
+with zero diagonal. In a triangle the integer coefficient of $P$
+in the slack must be nonnegative, since the error is at most $3b<P$.
+For a tight triangle the coefficient and the error both vanish.
+Consequently $C,D$ obey the triangle inequality and retain tight
+paths. Obtain their dart values directly from $q$ by
+$K=\lfloor(q+b)/P\rfloor$. Apply the gcd and subdivision method
+to each using its own divisor.
+
+First compute $H(x)=\max_y(C(x,y)-p(y))$. Any winner for
+$q(x,y)-p(y)$ has coarse score between $H(x)-2b$ and $H(x)$,
+since the error on either competitor has magnitude at most $b$.
+Its residue $p(y)\bmod P$ thus lies in the circular interval
+from $a=(-H(x))\bmod P$ forward by $2b$.
+Assign color $\lfloor(p(y)\bmod P)/(b+1)\rfloor$ to a target.
+The interval can meet only the color of $a$ and the next two,
+plus colors zero and one after wrapping. Use five calls for $D$,
+each with one requested color per source.
+
+In a requested color $c$, write $p(y)=Pt_y+(b+1)c+d_y$ with
+$0\le d_y\le b$. The target offset $-Rt_y-d_y$ is independent of
+the requesting source. The resulting score
+$z=R(K-t_y)+E-d_y$ has residual in $[-2b,b]$, exactly $R$
+possible integers. Thus the largest score in that color also gives
+the largest original reduced score, namely
+\[
+ z+(P-R)\lfloor(z+2b)/R\rfloor-(b+1)c .
+\]
+Indeed the quotient recovers $K-t_y$, and the reconstruction
+is strictly increasing. Use Euclidean division also for negative
+values. Before a mismatch penalty the scores lie in
+$[-3N_0,5N_0]$, since $D\le q\le2N_0$ and
+$|Rt_y|+d_y\le3N_0$. A penalty of $10N_0+1$ separates mismatches.
+Replace a returned score below $-3N_0$ by $-N_0$ in the decoded
+maximum, dominated by the self target. Some request captures a true
+winner and all nonempty requests give genuine candidates. Add $p(x)$.
+
+\subsection{Improvements at hubs}
+
+Let $Z$ denote core distance. For each listed vertex $o$ obtain
+$A_o(x)=\delta(x,o)$ and $B_o(y)=\delta(o,y)$ by searches in the
+actual graph after pricing. Exactly
+\[
+ \delta(x,y)=\min\big(\{Z(x,y)\}\cup
+              \{A_o(x)+B_o(y):o\text{ listed}\}\big).
+\]
+Every changed walk touches a listed vertex. Conversely a core walk
+is available at no greater actual cost, and the two-part walks are
+available. This argument also covers a path through several hubs.
+
+We compute the maximum of this minimum under arbitrary source requests
+for a target label. With no layers left use the signed algorithm on
+the core with the label test and penalty $5N_0+1$. It suffices to
+preserve all comparisons to thresholds at least $-2N_0$, since
+every eligible value is at least that large. An empty answer may have
+any smaller value. The penalty puts every ineligible value below
+this range.
+
+To add a layer, fix the source and abbreviate its cap by
+$A+B(y)$. Search the dyadic interval starting at zero of length
+$2^{1+\lfloor\lgx(2N_0)\rfloor}$ for $B(y)+N_0$. At each split
+with right half beginning at $q_*$, ask the remaining layers for
+their maximum $m$ restricted to this right half and the current label.
+Write $s=A+q_*-N_0$. If $m\ge s$, some right target attains
+at least $s$ after capping and the left half is strictly worse.
+Continue right. Otherwise all right values survive capping and
+one continues left. In either case save $\min(m,s)$ and maximize
+with it on return. For a singleton interval take the restricted
+inner maximum capped at the corresponding value. This proves
+correctness by induction, interpreting all values below $-2N_0$
+as empty whenever necessary. Even a split beyond all possible
+targets works by this convention.
+
+All sources do each step together. Encode a restriction by pairing
+the old label with the dyadic bucket, using radix $n+1$ for the old
+label. An out-of-range requested bucket can be clamped to $2N_0+1$.
+A trie maps the resulting target keys to their first positions
+numbered from one. Requests for absent keys receive label zero.
+Thus nested labels keep polynomial range. Each restriction costs
+$\Ot(n)$ in addition to the inner call. A layer uses one inner call
+per split and one at the leaf. Charging also the continuations,
+the factor for $r$ layers is at most $d_0^r$ times the cost of one
+base call plus $\Ot(n)$ within that same factor. More explicitly,
+with $h_0=d_0-2$ splits, there are at most $(h_0+1)^r$ base
+calls and the total number of visited nodes is bounded by twice
+this number times $h_0+2$ by summing the geometric series.
+The initial searches for the layers cost $\Ot(rn)$ after pricing.
+The list condition gives $d_0^r\le d_0 n^{1/1048576}$. Finally
+the initial labels match everywhere, so the returned values are
+exact, including the maximum over sources.
+
+\section{Formalization and checks}\label{sec:verification}
+
+\head{Machine and uniformity.}
+The five statements at the end of \file{Challenge.lean} quantify
+first over a single finite program and a positive constant and then
+over every legal input. \file{Solution.lean} proves them. The input
+is a right-nested tuple of the counts and five sequences described
+in Section~1, terminated by zero. The band list or the three phase
+fields precede this tuple. The hub list and core column follow the
+vertex count in the hub input. There is no executable input field.
+The output pairs an integer with a sequence. The specifications
+use finite walks on the original numbered graph and include attainment.
+The singleton returns $(0,[0])$. In particular the nonnegative
+statement gives the finite diameter separately.
+
+The inductive relation \file{Machine.Runs} counts evaluation of finite
+syntax with immutable data. Integer arithmetic, comparison, truncated
+conversion to a natural, a power of two and binary logarithm, pairing,
+projections and sequence operations each cost one plus argument work.
+The sequence primitives are empty, range, prepend, concatenate, length,
+indexed read, prefix, suffix and reverse. The environment is linked.
+A slot of index $i$ costs $i+1$. A literal, environment read or
+closure creation costs one. Binding, entering an environment,
+application and conditional branching cost one plus evaluated subterms,
+including a called body and just the selected branch. Cases additionally
+pay the number of arms. The weakening rule increases a bound.
+A recursive call gets the current closure and the argument, so finite
+syntax supports unbounded input size.
+
+The implementation pairs each computed value with a logical work bound.
+The compiler constructs code and a proof relating its execution to
+the value, with a fixed constant overhead for each closed program.
+Its function relation pays for calls with related arguments, so
+passing a function through another function does not make later
+applications free. Loops count traversals and callbacks.
+Proof parameters, including geometric witnesses and distance
+functions used to state invariants, have no machine inputs.
+The compilation lemmas in \file{Diameter/Machine} reduce correctness
+to the execution rules. The metaprograms generate terms checked by
+the kernel. In particular the logical work counters themselves are
+absent from the executable syntax. No oracle for planar division,
+shortest paths, pattern names or diagram search occurs in the machine.
+
+\head{Exponent check.}
+In units of $\log B$ the verified upper allowance for all five
+programs, apart from a constant factor, is
+\[
+    E_0+3200Q_0-(3-j)Q_0+210000+26800 .
+\]
+For orientation, \file{TerminalPower.lean} permits $7Q_0+5000$
+for the tiny port count exponent, $1434Q_0$ for large names
+and $E_0+(148+2j)Q_0+16000$ for one block's global naming.
+The top and ordinary bounds and the leaf processing are combined
+in \file{Covered.lean} and \file{PaddedSolver.lean}.
+The last allowance includes the $25710$ units for nested calls
+in \file{Many/Time.lean}. Division by $E_0$ leaves a strict saving
+because, respectively for $j=0,1,2$ and $e=2176,3328,6784$,
+\[
+                 (3-j)Q_0-236800>E_0/e .
+\]
+This absorbs additional logarithms. The base is computed by dividing
+a bit length. Below the fixed cutoff the algorithm uses direct
+shortest-path searches, with elementary Bellman pricing for signed
+costs after the connectivity test. All size-dependent work there is
+bounded by a fixed maximum of the explicit fallback costs over the
+finite range. This maximum is used only in the proof. Thus one
+constant suffices in each statement, for every size, giving
+\eqref{eq:tiers} and proving both theorems on the formal model.
+
+\head{Transfer to words.}
+We detail the separate simulation since unrestricted exact arithmetic
+and persistent sequence operations can be powerful. Let $t$ now
+include input size. All individual integer magnitudes and sequence
+lengths in these programs are polynomial in $n+2$, by the following
+accounting.
+\begin{itemize}
+\item The bit widths use $1024(\lfloor\lgx n\rfloor+2)$ or a constant
+multiple, with the same formula on a subdivision. Powers of two used
+in padding, in the division, in the strings and in the two range
+indices have logarithmic exponents, including the packed coordinate.
+The schedule powers are fixed, formed from the rounded base.
+The large power in the hub promise is a hypothesis. The algorithm
+uses the supplied list and bit lengths. The input-dependent recursion
+fuel is linear in the list length times the height.
+\item Graph sizes, counts, strides, bin and slot numbers, heap keys
+and incidence indices are bounded by the displayed polynomial
+construction counts. Naming issues at most one new number per
+insertion. Keys formed from a bounded tuple of names and signed
+differences are polynomial, and the dictionary uses serial numbers
+for the next level. Lists built by flattening or merging are lists
+of charged records or their sublists, including duplicates. In
+cluster merges the surviving boundary is a sublist of the combined
+boundaries. In dictionary insertion the two retained parts partition
+the old list. Range initialization and padding need at most two
+raised to a logarithmic width. Thus concatenation never doubles a
+logical sequence repeatedly without accounting for its elements.
+\item Bellman prices increase in absolute value by at most one
+largest arc magnitude per round. A lift adds one local distance.
+The four pricing levels give only a fixed number of these changes
+of bound. The anchor prices lie in $[-N_0,N_0]$. Band changes contract
+toward zero and their inverses act on exact encoded extrema. Phase
+and layer readouts use a bounded number of operations on polynomial
+distances and labels per level, with labels compressed again before
+descent.
+\item Settled nonnegative labels are at most a seed plus a simple
+path cost. Tentative labels extend them by one arc. Hop-count scaling
+is fixed within each search. A contracted stem is tight for an
+original scaled search and its length is a difference of such labels.
+Adding stems to an arc accumulates at most $t$ such increments.
+Ring and probe costs use the original polynomial bounds.
+A string entry accumulates at most $t$ bounded edits. Recentered
+values are differences of first entries, and the sums and products
+in the prefix tests count at most a block's worth of bounded entries.
+\end{itemize}
+Use pointers for pairs, closures and nested objects. Represent sequences
+by persistent height-balanced binary trees with lengths and reversal
+flags. Leaves store pointers or directed integer intervals.
+An interval splits into at most two intervals. Positive-length leaves
+give logarithmic height in logical length, even counting shared parts
+with multiplicity. For example, use AVL join by descending the taller
+spine to height agreement and rebalancing on return. The height
+increases by at most one, and the usual single or double rotation at
+a height gap of two restores balance. Split follows one descent and
+rejoins each side. Even charging a logarithmic join at every step,
+each primitive takes $O(\ellg^2)$ time and new words, with ranges
+represented by endpoints. Integer logarithms can be found by bit
+search. Environments, continuations and activation records use a
+constant number of words per charged step. Input conversion and output
+materialization cost $O(n\ellg^2)$ or less. Keeping every allocated
+record therefore costs $O(t\ellg^2)$ words and the same time suffices.
+The strict inequalities above absorb these factors.
+
+\head{Scope of the checks.}
+The kernel statements cover the exact machine and the three operation
+bounds. The word simulation, peak storage and literature comparison
+are arguments in this paper. The separate tests evaluate compiled
+programs on small graphs and compare with breadth-first searches
+and Floyd--Warshall. They also exercise the geometric routines
+directly, including repeated corners, asymmetric lengths, ties,
+empty label classes and the need for both terms in~\eqref{eq:leaf}.
+The small graphs take the fallback in the uniform program. These
+experiments provide no extrapolation of running times.
+The rotation library adapts parts of the Apache-licensed formalization
+in \emph{Breaking the two-thirds barrier for online dynamic planar
+distances}. The accompanying notice identifies those files.
+
+\begin{thebibliography}{99}
+\small
+
+\bibitem{amw}
+A.~Abboud, S.~Mozes and O.~Weimann.
+What else can Voronoi diagrams do for diameter in planar graphs?
+ESA 2023. \arx{2305.02946}.
+
+\bibitem{akmr}
+S.~An, A.~Kadria, W.~Mulzer and L.~Roditty.
+Near-linear almost exact diameter in weighted planar digraphs.
+Preprint, version of 1 December 2026. \arx{2611.39585}.
+
+\bibitem{boneh}
+I.~Boneh, S.~Golan, S.~Mozes, D.~Prigan and O.~Weimann.
+Faster construction of a planar distance oracle with $\Ot(1)$ query time.
+ICALP 2025. \arx{2503.18425}.
+
+\bibitem{bm}
+J.~M.~Boyer and W.~J.~Myrvold.
+\href{https://doi.org/10.7155/jgaa.00091}{On the cutting edge.
+Simplified $O(n)$ planarity by edge addition.}
+Journal of Graph Algorithms and Applications 8(3), 2004.
+
+\bibitem{das}
+D.~Das, E.~Kipouridis, M.~Probst Gutenberg and C.~Wulff-Nilsen.
+A simple algorithm for multiple-source shortest paths in planar digraphs.
+SOSA 2022. \arx{2111.07360}, version 4.
+
+\bibitem{fmw}
+V.~Fredslund-Hansen, S.~Mozes and O.~Weimann.
+A tight bound for facial distance patterns in planar graphs.
+Preprint, version of 12 October 2026. \arx{2608.07187}.
+
+\bibitem{gkm}
+P.~Gawrychowski, H.~Kaplan, S.~Mozes, M.~Sharir and O.~Weimann.
+Voronoi diagrams on planar graphs, and computing the diameter in
+deterministic $\Ot(n^{5/3})$ time.
+SIAM Journal on Computing, 2021. \arx{1704.02793}.
+
+\bibitem{kms}
+P.~N.~Klein, S.~Mozes and C.~Sommer.
+Structured recursive separator decompositions for planar graphs
+in linear time. STOC 2013. \arx{1208.2223}, version 3.
+
+\bibitem{lw}
+H.~Le and C.~Wulff-Nilsen.
+VC set systems in minor-free (di)graphs and applications.
+SODA 2024. \arx{2304.01790}, version 2.
+
+\bibitem{mp}
+S.~Mozes and D.~Prigan.
+Distances in planar graphs are almost for free!
+Preprint, 27 March 2026. \arx{2603.26313}.
+
+\bibitem{mw}
+S.~Mozes and C.~Wulff-Nilsen.
+Shortest paths in planar graphs with real lengths in
+$O(n\log^2 n/\log\log n)$ time. ESA 2010. \arx{0911.4963}.
+
+\bibitem{zp}
+D.~W.~Zheng and D.~Prigan.
+Faster planar diameter using pseudoline envelopes.
+Preprint, 3 November 2026. \arx{2611.05019}.
+
+\end{thebibliography}
+\end{document}

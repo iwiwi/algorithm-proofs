@@ -1,0 +1,12 @@
+name = "diameter"
+version = "1.0.0"
+defaultTargets = ["Solution", "Diameter"]
+
+[[lean_lib]]
+name = "Diameter"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

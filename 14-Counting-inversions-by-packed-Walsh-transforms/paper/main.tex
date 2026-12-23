@@ -1,0 +1,2225 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Counting inversions by packed Walsh transforms},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\lean}[1]{{\small\ttfamily\detokenize{#1}}}
+\newcommand{\Inv}{\operatorname{Inv}}
+\newcommand{\F}{\mathbb F}
+\newcommand{\bits}{\operatorname{bits}}
+\newcommand{\Wal}{\mathcal W}
+\newcommand{\Id}{\mathrm{Id}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\dotp}[2]{\langle #1,#2\rangle}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\third}{\floor{\sqrt{\floor{\log H}}}+1}
+\newcommand{\loss}{2^{O((\log\log H)^2)}}
+\title{Counting inversions by packed Walsh transforms}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We count inversions of $n$ word keys, allowing ties, deterministically in
+worst-case time
+\[
+   \frac{n\sqrt{\log n}}{(\log\log n)^{1/4}}\,
+   2^{O((\log\log\log\log n)^2)}
+\]
+and linear space on a uniform word RAM, making the subpower factor
+in Yin's bound explicit. Short residues and rotating counters also
+give the number of inversions ending at each index in the same time.
+This improves offline planar orthogonal range counting with individual
+answers. Our packed stable partition uses two block transpositions
+and a length-$2^h$ Walsh circuit over a prime field with
+$2^h\sqrt h\,2^{O((\log\log h)^2)}$ binary linear gates. Lean proofs
+give explicit time bounds including circuit search and all table
+construction, even with just addition, subtraction, comparison,
+shifts and memory.
+\end{abstract}
+
+\section{Introduction}
+For a list $A$ of length $n$ write
+\[
+  \Inv(A)=\abs{\{(i,j):0\le i<j<n,\ A[i]>A[j]\}}.
+\]
+Use base-two logarithms and $[m]=\{0,\ldots,m-1\}$.
+Set $\bits(x)=1+\floor{\log x}$ for $x>0$ and $\bits(0)=1$.
+Let $K=\bits(n)$, $N=2^K$, $H=\bits(K)$, $J=\third$,
+$J_*=\bits(\bits(H)-1)$ and $\Lambda=\min\{512J,2^{21}J_*^2\}$.
+
+\begin{theorem}\label{thm:main}
+There is a fixed deterministic word RAM program counting inversions of
+a permutation of $[n]$. Another such program handles arbitrary unsigned
+$16(K+1)$-bit keys. In both cases the word size is $w=16(K+1)$.
+The answer is one exact word. The peak memory is at most $32$ banks of
+$16N$ words and a constant number of registers. For every input,
+including the empty list, the time $T$ with all preprocessing satisfies
+\begin{equation}\label{eq:quartic}
+   T^4 H\ \le\ (n+1)^4 K^2\,2^\Lambda.
+\end{equation}
+On words of $8w$ bits, with the same allowed inputs and three times the
+bank capacity, a fixed program using no division or remainder achieves
+\eqref{eq:quartic} up to a constant multiplier on the right. With
+four times the original bank capacity this also holds without
+multiplication.
+\end{theorem}
+
+\begin{theorem}\label{thm:vector}
+A fixed program on the same unsigned keys computes $\Inv(A)$ and every
+\[
+  I_i=\abs{\{j:0\le j<i,\ A[j]>A[i]\}}\qquad (i\in[n])
+\]
+in one run with the same word size, space and bound~\eqref{eq:quartic}.
+The last variant of Theorem~\ref{thm:main}, using neither multiplication
+nor division or remainder, also applies.
+\end{theorem}
+
+\noindent
+The time is $n\sqrt K\,H^{-1/4}\loss$ as $n$ grows.
+For each fixed $\eta>0$ this is
+$o(n\sqrt K\,H^{-1/4+\eta})$, since $(\log\log H)^2=o(\log H)$.
+The program is independent of $\eta$. The constants in
+\eqref{eq:quartic} are intentionally large. This is an asymptotic result.
+
+\paragraph{Machine.}
+A register initially holds $n$. Bank zero contains the keys in order
+at positions $0,\ldots,n-1$. All other cells and registers start at
+zero. Bank one, cell zero, receives the total. In
+Theorem~\ref{thm:vector}, bank nine receives $I$ in order.
+Reads and writes have
+one literal bank and a computed cell index. Operations on unsigned
+words are comparison, shifts by fewer than the word size, addition
+and subtraction truncated at zero. The basic machine also has
+multiplication, quotient and remainder with positive divisor. We
+state explicitly where instructions are removed.
+Truncated subtraction can use comparison and a branch. Every literal
+and every intermediate value evaluated must fit in one word, including
+products before shifts. Each expression node, including an operand or
+read, costs one. Stores, scoped bindings, branches and sequencing each
+charge one in addition to their evaluated parts. A skip costs one.
+A counted loop evaluates its bound once, charges two plus two per
+iteration, and charges all iterations of its body. Code is finite
+and nonrecursive, with fixed register names. The bound $N\le 2(n+1)$
+and $32\cdot16N\le 2^w$ allow a single address space, for instance by
+interleaving the banks. The same holds with the enlarged parameters.
+Charging an initial clearing pass would add $O(n+1)$ time.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Method & Answers & Worst-case time, $n\to\infty$\\
+\midrule
+Chan and P\u{a}tra\c{s}cu \cite{cp}
+ & Total, individual & $O(n\sqrt K)$\\
+Yin \cite{yin}, fixed $\eta>0$
+ & Total & $O_\eta(n\sqrt K\,H^{-1/4+\eta})$\\
+\textbf{Theorems~\ref{thm:main} and~\ref{thm:vector}}
+ & Total, individual & $n\sqrt K\,H^{-1/4}\loss$\\
+\bottomrule
+\end{tabular}
+\caption{Deterministic word RAM upper bounds with $\Theta(\log n)$-bit
+words. Stable ranking takes linear time. No program needs an exponent
+loss parameter as input.}\label{tab:prior}
+\end{table}
+
+\paragraph{Comparison.}
+Chan and P\u{a}tra\c{s}cu \cite{cp} group rank bits into short records
+and process one bit at a time inside a group. Yin \cite{yin} processes
+a larger digit by routing one batch through two block transpositions.
+Yin obtains the cost of transposition via a tape simulation using
+Harvey and van der Hoeven \cite[Corollary 6.2]{hvh} and
+OpenAI \cite[Theorem 1.1]{tape}. Table~\ref{tab:prior} compares
+the stated guarantees. The last two rows have the same limiting
+exponents. We bound the remaining factor by an explicit function,
+giving a little-$o$ improvement over every fixed-loss envelope in the
+second row. A collection of fixed-loss
+bounds with unspecified constants alone does not imply this rate.
+We make no lower-bound claim on the running time of any prior algorithm.
+
+For individual answers, Chan and P\u{a}tra\c{s}cu
+\cite[Theorem 2.2 and Corollary 2.3]{cp} give the first row for
+offline planar dominance and rectangle counts. They store short
+answers in small subproblems and reverse stable splits to recover
+the order. Yin \cite[Section 6]{yin} gives one total for bichromatic
+dominance. Our method carries only residues through stable partitions.
+A scan in original order recovers the exact answers even if one
+residue has wrapped many times. This yields the last row for all
+these problems (Section~\ref{sec:vector}).
+
+\paragraph{Approach.}
+We retain the grouping and batching framework. For a batch of $2^h$
+words, a circuit for a Walsh transform of length $2^h$ can apply
+different exclusive-or shifts to many columns at once. The circuit
+acts on small field elements, so a table can evaluate one gate on all
+the packed columns of two words. Two local permutations and one such
+shift transpose a square array of blocks. Splitting records into pieces
+makes the routing between the two transpositions particularly simple.
+Both ideas have precedents in the routing constructions of
+Zhou \cite{zhou}. The new quantitative step is to control the
+dependence on $h$ of the circuit size while keeping the field small
+enough for packing. Sections~\ref{sec:walsh}--\ref{sec:scale}
+specialize the prediction and correction method of OpenAI
+\cite[Sections 4 and 5]{fourier}. Sections~\ref{sec:commutator}
+and~\ref{sec:strong} sharpen the bound. The main idea is to
+implement a weighted sum of transforms using smaller weighted sums.
+Two shared commutators can select a different letter of the
+alphabet in each label block. Applying this selection twice replaces
+a pair of costly changes of basis. We keep two forms
+of the data so a costly conversion can be shared across many steps.
+The RAM finds a short circuit by bounded deterministic search.
+No tape simulation or circuit description is assumed by the RAM.
+
+
+\section{Counting with packed digits}\label{sec:count}
+We first describe the use of the transform. A \emph{strip} consists
+of consecutive bits of a padded rank. Its record is just that part of
+the rank, stored with enough leading zeros for a fixed record width.
+Within a strip we process several bits, called a \emph{digit}, at a
+time. The main constraint is that all digits of a batch fit together
+in one word, even though their records span many words.
+
+\subsection{Ranks and strips}
+For general keys, start with the list of indices in increasing order.
+Use $16$ stable counting-sort passes, from low to high, with digits of
+$K+1$ bits. At each pass, count frequencies in $2N$ buckets, sum them
+to get the starts, then scan the indices in their current order,
+writing each at its bucket cursor and incrementing the cursor. Copy
+back. By induction, indices are ordered by the low bits processed so
+far with ties in original order. Write the position of each index back
+to that index in the input bank after the last pass. For $i<j$, the
+rank at $i$ exceeds the rank at $j$ exactly when $A[i]>A[j]$. All
+pointers and counts are at most $2N$, and every digit starts below
+bit $w$. This takes $O(N)$ steps and cells. Skip this conversion for
+a permutation.
+
+Append $n,n+1,\ldots,N-1$ to the ranks in this order. The program
+generates those entries by using the position itself when it is at
+least $n$. The padded input is a permutation of $[N]$ with the same
+inversions. Use the following identity for any ordered list $X$ of
+nonnegative integers and positive $b$. With $X_j$ the subsequence
+with quotient $j$ on division by $b$,
+\begin{equation}\label{eq:split}
+ \Inv(X)=\Inv\big((\floor{x/b})_{x\in X}\big)
+        +\sum_j\Inv\big((x\bmod b)_{x\in X_j}\big).
+\end{equation}
+Different quotients decide a pair immediately. For equal quotients
+the remainders decide it and the pair order in $X_j$ is unchanged.
+
+Choose the greatest integer $h\ge0$ with $h2^{8h}\le K^2$. Here we
+describe the branch $h\ge64$. Section~\ref{sec:small} treats the
+remaining inputs. Set
+\begin{align}
+  s=2^h,\qquad B=s^2,\qquad M=s^3,\qquad
+  \ell&=\floor{K/(2^{17}Mh)}, \label{eq:params}\\
+  a=h\ell,\qquad L=sa,\qquad W&=BL=Ma. \nonumber
+\end{align}
+Since $2^{17}h\le 2^h$ for $h\ge64$ and $2^{4h}\le K$, we have
+$\ell\ge1$ and
+\begin{equation}\label{eq:room}
+     2^{17}W\le K\le 2^{18}W,\qquad Mh\le W.
+\end{equation}
+A logical word holds $B$ records of $L$ bits. A batch is $s$ such
+words or $M$ records.
+
+First handle the bottom $3h$ bits. Group by the higher bits with a
+stable scan, packing the low $3h$ bits of the $M$ ranks in each group
+into one word of at most $3W$ bits. A table counts their internal
+inversions directly. Now partition the higher bits into strips of
+width $L$ from the bottom up, shortening the top strip as needed.
+For a strip of width $d$ with $l$ bits below it, scan the original
+padded ranks and append
+\[
+   \floor{x/2^l}\bmod 2^d
+   \quad\text{to group}\quad \floor{x/2^{l+d}} .
+\]
+Thus each group has $2^{l+d}$ entries in position order. Compute
+the strip inversion count in each group and add to the answer.
+Indeed, each inverted pair is counted in precisely the strip
+containing its most significant differing bit, or at the bottom.
+This is also the iterated identity~\eqref{eq:split}. Each scan uses
+$O(N)$ time.
+
+\subsection{Inside a strip}
+When $e$ bits remain unresolved, every parent contains $2^{l+e}$
+records, the low $e$ bits of the strip for each rank with a common
+prefix, in original order. Set
+\[
+  e'=\max(0,e-h),\qquad k=2^{e-e'},\qquad b=2^{e'}.
+\]
+The tag of record $x$ is $\floor{x/b}<k\le s$. Count tag inversions
+and stably distribute $x\bmod b$ to the child of that tag, still in
+an $L$-bit field. Each child has exactly $2^l b$ records, since the
+ranks form a permutation. This proves the invariant for the next
+level. Even the last children have sizes divisible by $M=2^{3h}$.
+All input batches are full. Iterating from $e=d$ to zero implements
+\eqref{eq:split} within the strip.
+
+Copy the packed parent to scratch space before overwriting it. Scan
+in batches. A table extracts $B$ consecutive tags in $h$-bit fields
+from each word given $b$. Concatenate by shifts and additions into
+a single string of $Mh$ bits. This string determines the internal
+inversion count and, for each $j<k$, the batch frequency $f_j$ and
+the starting offset $\sum_{i<j}f_i$ in a stable partition. Tabulate
+these functions. For the $P$ records already scanned in the parent,
+keep child lengths $c_j$. In addition to the internal count, charge
+\begin{equation}\label{eq:cross}
+   \sum_{j<k} f_j\left(P-\sum_{i\le j}c_i\right).
+\end{equation}
+For each new occurrence of $j$ the factor in parentheses counts
+exactly the earlier tags strictly above $j$. A running sum of the
+\emph{old} lengths gives all products in $O(k)$ steps, updating
+each length to $c_j+f_j$ after use. For every partial scan, the
+increments are disjoint counts of pairs. All lengths and running
+sums are at most $N$, every product is at most $N^2$, and the
+accumulator is at most $N^2<2^w$.
+
+\paragraph{Worked example.}
+Use a small illustration with $h=1$, $s=2$, $B=4$, $M=8$,
+$L=2$ and five rank bits, ignoring the asymptotic choice of $h$.
+Take two copies in succession of the following two batches of
+two-bit records, written in decimal.
+\[
+\begin{array}{@{}lcc@{}}
+\toprule
+   &\text{first batch}&\text{second batch}\\
+\midrule
+ x          &2\,1\,3\,2\ \ 0\,1\,3\,0&0\,2\,3\,0\ \ 1\,2\,1\,3\\
+ \floor{x/2}&1\,0\,1\,1\ \ 0\,0\,1\,0&0\,1\,1\,0\ \ 0\,1\,0\,1\\
+ \text{low bit in tag order}&1\,0\,1\,0\mid0\,1\,0\,1&
+                                  0\,0\,1\,1\mid0\,1\,0\,1\\
+\bottomrule
+\end{array}
+\]
+To obtain a permutation of $[32]$, replace the successive occurrences
+of each $x$ by $8x,8x+1,\ldots,8x+7$. The bottom contributes zero.
+The first two tag strings have $11$ and $7$ internal inversions.
+The four earlier ones and four later zeros add $16$, making $34$.
+The repeated half contributes another $34$ and the two halves give
+$8\cdot8$ cross pairs, for $132$ tag inversions. Concatenating the
+left and right parts of the last row in their respective children,
+with the repetition, gives $30$ and $28$ further inversions. The
+answer is $190$.
+
+
+\subsection{Moving a batch and appending fragments}\label{sec:move}
+Regard an $L$-bit record as $s$ pieces of $a$ bits each. A local
+lookup on each row reduces each of its $B$ records modulo $b$ and
+groups the pieces by piece number. This gives an $s$-by-$s$ array
+with blocks of $Ba$ bits, with row $i$ and column $j$ containing
+piece $j$ of all records in row $i$. Transpose the blocks. Now
+one row holds the same piece of all $M$ records in order. Using
+the tag string and the row, a lookup places the pieces in stable
+tag order. This is a single function of at most $2W$ bits. Apply
+it to every row. Transpose again and undo the local grouping.
+For each record the pieces all made the same move, so this is
+the desired stable list of remainders. In particular there is no
+routing problem left for the table generator to solve. Figure~\ref{fig:batch}
+tracks the pieces in the first batch of the example.
+
+\begin{figure}[ht]
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Operation just completed & Row 0 & Row 1\\
+\midrule
+Split locally & $0123_x\mid0123_y$ & $4567_x\mid4567_y$\\
+Transpose & $0123_x\mid4567_x$ & $0123_y\mid4567_y$\\
+Stable lookup & $1457_x\mid0236_x$ & $1457_y\mid0236_y$\\
+Transpose & $1457_x\mid1457_y$ & $0236_x\mid0236_y$\\
+\bottomrule
+\end{tabular}
+\caption{A batch of eight records, with positions numbered from zero.
+Here $1457_x$ means the four $x$ pieces of records $1,4,5,7$, in that
+order. The tag string is $10110010$ and the two pieces $x,y$ are
+labeled even when their values coincide. The middle lookup can see
+all eight positions in one word. After the last line a local
+interleaving recovers the records.}\label{fig:batch}
+\end{figure}
+
+Here are details of the storage convention. Use low-order fields
+first. A stream of capacity $c$ starting at rank offset $r$ is
+allocated cells starting at $4r$ in the stream bank. Its contents at
+length $u$ are the base-$2^W$ digits of the concatenated bit string,
+through cell $\floor{u/B}$ inclusive. This includes a zero digit
+when $B\mid u$. Clear just the length and first cell to initialize.
+If an interval of $f_j$ records starts at batch position $v$, use
+$\floor{f_j/B}+1$ windows at offsets $t=0,B,\ldots,\floor{f_j/B}B$,
+with lengths $m=\min(B,f_j-t)$. In the final window $m$ may be zero.
+For $i=v+t$, $d_0=\floor{i/B}$, extract
+\[
+ z=\floor{(Y_{d_0}+2^W Y_{d_0+1})/2^{L(i\bmod B)}}
+        \bmod 2^{Lm},
+ \qquad Y_s=Y_{s+1}=0,
+\]
+where $Y$ is the reordered batch. The two zeros are written explicitly.
+For a stream at length $u$, add $z2^{L(u\bmod B)}$ to its current
+last digit and store the low $W$ bits and the quotient by $2^W$ in
+that cell and its successor. The occupied and new bits are disjoint.
+The read and the sum use at most $2W$ bits, and the invariant on
+the last digit follows even when $m=0$. For a single-record append
+in a regrouping scan the same rule applies, using the relevant field
+width and packet size. At the bottom these are $3h$ and $M$.
+
+The last possible stream write is at most $4r+c+1<4(r+c)$ since
+$c\ge1$. Children subdivide the allocated interval of their parent.
+The scratch copy prevents overwriting unread data. Other parents
+are untouched. The total number of windows per batch is at most
+$M/B+k\le 2s$. Parent copies cost $s$ words per batch and clearing
+lengths and first cells costs at most $s$ per parent. Thus, apart
+from two transpositions, the work is $O(s)$ per batch, including
+unpacking and all the counts in~\eqref{eq:cross}.
+
+\section{Packed transposition}\label{sec:transpose}
+For $h\ge1$, identify $[s]$ with $\F_2^h$ by the binary expansion.
+Over a field of odd characteristic let
+\[
+  \Wal_h[y,x]=(-1)^{\dotp yx},\qquad x,y\in\F_2^h .
+\]
+Here and below a binary pairing in an exponent takes values $0,1$.
+For $z\ne0$ the sum $\sum_x(-1)^{\dotp xz}$ vanishes by pairing
+the two choices in any position set in $z$. Consequently
+$\Wal_h^2=s\Id$ and
+\begin{equation}\label{eq:shift}
+   s^{-1}\Wal_h\diag\big((-1)^{\dotp yc}\big)_{y}\Wal_h
+   \quad\text{takes }(v_x)_x\text{ to }(v_{x+c})_x .
+\end{equation}
+
+\begin{lemma}\label{lem:transpose}
+Suppose $s<p\le2s$ is prime and $\Wal_h$ over $\F_p$ has a binary
+linear circuit of $g\le 3sh$ gates with direct wire outputs. With
+the tables of Section~\ref{sec:tables}, a block transposition costs
+$O(s+g)$ RAM steps, using $O(s+g)$ working words.
+\end{lemma}
+
+\begin{proof}
+Use the following path for a block initially in row $i$, column $j$.
+Addition in the subscripts is binary exclusive-or.
+\[
+   (i,j)\longmapsto(i,i+j)
+         \longmapsto(j,i+j)\longmapsto(j,i).
+\]
+The first and last moves are row lookups. Between them each column
+$c$ needs the shift by $c$ in~\eqref{eq:shift}. Divide each block
+into $B\ell$ fields of $h$ bits. A row holds $M\ell$ such fields.
+Regard them as distinct lanes of a parallel calculation, each lane
+running down the rows. All the initial values are below $p$. A lookup
+spreads a row into lanes of $2h$ bits, enough to store any canonical
+residue, using $2W$ bits total.
+
+Store one packed word for each wire, with a zero wire and $s$ input
+wires first. A gate $x,y\mapsto\alpha x+\beta y$ reads two indicated
+words and looks up the word obtained by reducing the linear
+combination separately in every lane. Copy out the $s$ selected
+words. Next a table indexed by the frequency row $y$ and its word
+multiplies every lane in column $c$ by $s^{-1}(-1)^{\dotp yc}$.
+Run the same circuit again. By~\eqref{eq:shift} every result is
+the residue of an original $h$-bit field and is therefore that exact
+integer. A lookup shrinks the lanes. No word multiplication is used
+to simulate a simultaneous field product. The lookups isolate carries
+and the lane width never grows with the circuit depth. The two row
+permutations and all copying and conversions cost $O(s)$, and each
+gate costs $O(1)$ including its description accesses.
+\end{proof}
+
+The elementary circuit for $\Wal_h$ mixes pairs along one bit at a
+time in $O(sh)$ gates. To obtain the time in
+Theorem~\ref{thm:main} we need a quantitative improvement for a
+single transform. In particular we will pay for the cost of
+changing bases in a recursive circuit. The next five sections
+concern scalar circuits only.
+
+
+\section{A first quantitative Walsh circuit}\label{sec:walsh}
+A binary gate takes two already available scalars, either of which
+may be zero, and forms a fixed linear combination over the field.
+Inputs and gates may be used any number of times. Outputs select wires.
+In particular we charge for output scaling. A square transform on
+$X$ has \emph{rate} at most $c$ if there is a circuit using at most
+$c|X|$ gates. Relabeling indices costs no gates. Rates add for
+composition and for tensor products, by applying each factor on its
+own fibers. A dense map from $a$ to $b$ scalars costs at most
+$(a+1)b$ gates by accumulation. A binary butterfly on each bit thus
+gives rate at most $3h$ for $\Wal_h$.
+
+\begin{theorem}\label{thm:walsh}
+Let $F$ be a finite field in which $0,\ldots,h$ have distinct images.
+For any $z\ge0$ with $h\le 2^{2z}$, the rate of $\Wal_h$ is at most
+\[
+   C(z)=2^{z+8(\floor{\sqrt{256z}}+1)} .
+\]
+Consequently for $h\ge1$ the size is at most
+$2^h\sqrt h\,2^{O(\sqrt{\log(h+1)})}$.
+\end{theorem}
+
+OpenAI \cite[Theorem 1.1]{fourier} proves a rate lower bound of order
+$\sqrt h$ and upper bounds $O_\varepsilon(h^{1/2+\varepsilon})$ for
+every fixed $\varepsilon>0$, in particular for Walsh over arbitrary
+odd-characteristic fields. The upper bound here uses a restriction
+on the characteristic to interpolate in one variable. We give
+details because the quantitative loss matters even when the number
+of axes grows inside the recursion. The scalar linear lower bound
+does not apply to the RAM computation of inversions.
+
+\subsection{The shared axes}
+A recursive step will have $m$ main axes and $P$ auxiliary axes, each
+of $2i$ bits, with $m$ odd. Extra bits supply independent copies
+labeled by a pair in $[r]\times V$. We call the first coordinate a
+row and the second a label. These indices are unrelated to the rows
+of the RAM transposition. We will perform the same transform on
+all copies, then transform their indexing bits separately.
+
+On one axis use $A=2^{-i}\Wal_{2i}$ in odd characteristic, so
+$A^2=\Id$. For each main axis $j$, let $Q_j$ apply $A$ there and
+on \emph{all} auxiliaries, leaving every other main axis unchanged.
+The $Q_j$ commute and their product $Z$ applies $A$ on every axis,
+since each auxiliary is transformed an odd number of times.
+A single final scaling removes all normalizations.
+We need two different operations.
+\begin{enumerate}
+\item In a common eigenbasis for the $Q_j$, we can see which
+      predictions of $Z$ need correction. We change basis on a small
+      number of linear combinations of the rows.
+\item On the original data, we need to apply a weighted sum
+      $\sum_j\lambda_j Q_j$ to all labels. Its weights can vary by
+      row. Section~\ref{sec:route} shares work across the $m$ terms
+      using the label coordinate.
+\end{enumerate}
+This order of operations avoids applying $m$ large transforms on
+every copy.
+
+\begin{lemma}\label{lem:axis}
+If $\Wal_i$ has rate at most $c$, the two changes of basis for $A$
+can be made at rate at most $c+2$ each. The eigenvalues are signs.
+\end{lemma}
+\begin{proof}
+Use coordinates $(u,v)$ for the ordinary bit vector $(u+v,v)$.
+The binary pairing becomes $u\cdot u'+u\cdot v'+v\cdot u'$.
+Let $E_0$ apply $\Wal_i$ on $v$ only. Summing the character of
+$v\cdot(y+u')$ over $v$ shows that
+\[
+   (E_0 A x)(u,y)=(-1)^{u\cdot y}(E_0 x)(y,u).
+\]
+Indeed the sum is $2^i$ at $u'=y$ and zero otherwise, absorbing
+the normalization. In these coordinates the signed swap has
+one-element orbits on the diagonal and two-element orbits elsewhere.
+Leave the first kind alone. On each pair take the sum and difference,
+which have opposite eigenvalues, with the common swap sign included.
+The inverse uses half-sums and half-differences. Each direction costs
+at most one gate per scalar beyond $E_0$ or $E_0^{-1}$, and the
+latter includes one scaling.
+\end{proof}
+
+Apply this basis independently on all axes. Write $E$ for the resulting
+map, including the identity on $V$. Both $E$ and $E^{-1}$ have rate
+at most $e=(m+P)(c+2)$. A spectral coordinate has a sign vector
+$y\in\F_2^m$, so that $Q_j$ acts by $(-1)^{y_j}$ and $Z$ by
+$\zeta=(-1)^{\wt(y)}$, where $\wt$ denotes Hamming weight.
+
+
+\subsection{Prediction}
+Fix positive integers $k,d,r$ with $k^2\ge2m$ and $2^d\ge16r$.
+Put $g=kd$ within this section. Assume that the field contains
+distinct images of $0,\ldots,r$, with $r\ge m^2$.
+
+\begin{lemma}\label{lem:mask}
+There are masks $\sigma_1,\ldots,\sigma_r\in\F_2^m$ such that for
+each $y\in\F_2^m$ at most $m$ rows fail
+\begin{equation}\label{eq:near}
+    |2\wt(y+\sigma_j)-m|<g .
+\end{equation}
+\end{lemma}
+\begin{proof}
+For a uniform mask let $a=\wt(y+\sigma)$ and $b=m-a$. Consider the
+two weights $(k+1)^a(k-1)^b$ and $(k-1)^a(k+1)^b$. Each has mean
+$k^m$ by the binomial theorem. If $a-b\ge kd$, the first is at least
+$2^{d-1}k^m$, since $(1+1/k)^k\ge2$ and
+$(1-1/k^2)^b\ge1-b/k^2\ge1/2$. Interchange the two weights for
+$b-a\ge kd$. Thus failure has probability at most $4/2^d\le1/(4r)$.
+With $r$ independent choices the probability that some $y$ fails on
+$m$ specified distinct rows for some ordered choice of the rows is
+at most $2^m r^m(4r)^{-m}<1$. This proves the existence claim.
+\end{proof}
+
+For row $j$ form the operator
+$S_j=\sum_{\nu=1}^m (-1)^{(\sigma_j)_\nu}Q_\nu$.
+Its eigenvalue is $m-2a$ for $a=\wt(y+\sigma_j)$. Interpolate a
+polynomial $f$ such that $f(m-2a)=(-1)^a$ whenever $0\le a\le m$
+and $|2a-m|<g$. The nodes are distinct since $2$ is invertible and
+the integers $0,\ldots,m$ are distinct in the field. Lagrange
+interpolation works and at most $2g+1$ nodes are needed. If there
+are no nodes use zero. Evaluate $(-1)^{\wt(\sigma_j)} f(S_j)$ by
+Horner's rule on the input row. Each step uses one weighted sum of
+the $Q_\nu$ and a scalar combination with the original row.
+
+Denote the resulting operator on all rows by $D$. At each spectral
+coordinate it is diagonal on the rows with entries $\alpha_j$.
+Since $\wt(y+\sigma_j)$ and $\wt(y)+\wt(\sigma_j)$ have the same
+parity, $\alpha_j=\zeta$ except possibly on a prescribed set $S$ of
+at most $m$ rows. The set can depend on the spectral coordinate, but
+is independent of the input values. The masks and interpolation
+coefficients are fixed in a circuit existence proof. No probability
+of failure is incurred when running the algorithm.
+
+\subsection{Exact correction}\label{sec:repair}
+Let $R$ be the $m$-by-$r$ matrix with entries
+$R_{ij}=\theta_j^i$, $0\le i<m$, for distinct field elements
+$\theta_j$. Every set of at most $m$ columns has a left inverse by
+the Vandermonde determinant. For each spectral coordinate choose
+$U$ of shape $r$ by $m$ such that $UR$ is the identity on vectors
+supported on $S$, with zero rows outside $S$. This is obtained by
+inverting the first $|S|$ rows restricted to those columns and
+padding by zeros, including the empty case.
+
+Take the $m$ row combinations $R X$ and $R D X$ \emph{before}
+spectral conversion. These combinations commute with the common
+basis change $E$. Thus after two conversions of $m$ rows we have,
+at the given coordinate with spectral input $x$,
+\[
+   q=R\big((\alpha_j-\zeta)x_j\big)_j .
+\]
+Define $\gamma_j=-(\alpha_j+2\zeta)/2$ and compute the $m$-vector
+\[
+   y= U^{\mathsf T}\diag(\gamma_j) Uq .
+\]
+All matrices here are fixed for the coordinate, so one dense
+$m$-by-$m$ map suffices. For $Y=R^{\mathsf T}y$ we have
+$Y_j=\gamma_j(\alpha_j-\zeta)x_j$ on $S$, by the left inverse
+property and its transpose. We need no condition on $Y_j$ outside
+$S$. Convert the compressed arrays $y$ and $\zeta y$ back by
+$E^{-1}$, then expand with $R^{\mathsf T}$. Denote the resulting
+physical arrays by $\widehat Y$ and $\widehat Y'$.
+
+The corrected output is
+\begin{equation}\label{eq:cubic}
+  (3D-D^3)X/2 + \widehat Y' - D\widehat Y .
+\end{equation}
+Indeed, for $\zeta^2=1$,
+\[
+  (3\alpha-\alpha^3)/2-\zeta
+       = -(\alpha+2\zeta)(\alpha-\zeta)^2/2 .
+\]
+On $S$, the term $(\zeta-\alpha_j)Y_j$ cancels this error times
+$x_j$. Off $S$, both terms of the error are zero. This proves
+exactness. The double zero of the cubic error permits a lift whose
+uncontrolled entries disappear automatically.
+
+For instance, if only one row can be wrong at a frequency, a single
+moment, the sum of the errors, identifies the error value at that
+known row. A transpose lift can copy its scaled value into every row.
+All correct rows kill that extra value by the factor $\zeta-\alpha_j$.
+The general argument uses $m$ moments to achieve the same effect for
+up to $m$ simultaneous errors. No search for bad rows is done on the
+input.
+
+\paragraph{Accounting.}
+Suppose each input row has $X_0$ scalars, including all labels, and
+a weighted sum of queries has rate at most $C_0$. Prediction on all
+rows has cost at most $rX_0((2g+1)(C_0+2)+2)$. Even if we recompute
+the compressed arrays for the two expansions, \eqref{eq:cubic} uses
+at most seven predictions, six sets of $m$ row basis changes, and
+further dense maps and linear combinations. An upper bound per
+original scalar is
+\begin{equation}\label{eq:repaircost}
+  7\big((2g+1)(C_0+2)+2\big)
+     +\frac{6me+6mr+10m+2m^2+5r}{r}.
+\end{equation}
+For the last numerator, charge the four compressions and two
+expansions by the dense-map rule, two $m$-by-$m$ maps, two
+subtractions of spectral arrays, the scalings before inversion and
+the final combinations. This is where a batch of $r\ge m^2$ copies
+pays for the $m$ main axes in the basis change.
+
+
+\section{Sharing a weighted sum of queries}\label{sec:route}
+A direct application of all $Q_j$ would multiply the recursive
+cost by $m$. Our goal is to pay for only a small number of transforms
+per scalar for \emph{one} weighted sum. The method allows more
+ordinary gates for mixing scalars. We will choose $m$ small enough
+that even a polynomial in $m$ fits the budget.
+
+\subsection{Changing addresses at two ends}
+For a query $j$, the selected main axis and the $P$ auxiliaries give
+a local address with $P+1$ coordinates. Position $0$ denotes the main
+axis. A binary orthogonal matrix $S$ on these coordinates acts at
+each of the $2i$ bit positions in parallel. It preserves the total
+binary pairing and hence the normalized tensor Walsh matrix
+$A_* = A^{\otimes(P+1)}$. Write $\mathcal P_S$ for the address
+permutation sending data at $x$ to $Sx$. These permutations are just
+rewirings of a circuit.
+
+Give each label $v\in V$ its own $S_v$. With input label $v$ and
+output label $w$, use the block
+\[
+    T_j(w,v)=\mathcal P_{S_w}^{-1} A_* \mathcal P_{S_v}
+\]
+on the selected axes, with identity on other main axes. Its diagonal
+block $T_j(v,v)$ is $Q_j$. Left multiplication of both $S_v$ and
+$S_w$ by the same orthogonal matrix does not change the block. For a
+label matrix $D$ define
+\[
+    \mathcal T(D)_{wv}=D_{wv}\sum_j \lambda_j T_j(w,v).
+\]
+The desired operation is $\mathcal T(\Id)$. Linearity in $D$ will
+let us exploit two types of matrices.
+
+\paragraph{Low rank.}
+If $D=L_1L_2$ with inner dimension $\rho$, first permute each input
+label by its $S_v$ for the current $j$. Mix the labels by $L_2$,
+perform $A_*$ on each of the $\rho$ results, mix back by $L_1$ and
+undo the destination permutations. Repeat for every $j$ and combine
+with the desired weights. Relative to the input size of \emph{one}
+label, this costs at most
+\begin{equation}\label{eq:rank}
+ m\big(\rho(v_0+1)+\rho(P+1)(c+1)+v_0(\rho+1)+v_0\big)
+     +v_0(m+1)
+\end{equation}
+gates per scalar, where $v_0=|V|$ and $\Wal_{2i}$ has rate at most
+$c$. The $+1$ in $c+1$ pays for normalization. Dividing by $v_0$,
+the recursive part costs at most $(P+1)(c+1)$ if $m\rho\le v_0$.
+
+\paragraph{Separated directions.}
+Let $A_0,B_0$ partition the local coordinate positions and let
+$A_{A_0},A_{B_0}$ denote the partial normalized transforms applying
+$A$ just at those positions. For each label allow a further
+orthogonal matrix $R_v$. Put $U_v=R_v S_v$. Suppose that whenever
+$D_{wv}\ne0$,
+\begin{equation}\label{eq:sep}
+ R_v=R_w,\qquad
+ \operatorname{supp}(U_v e_0)\subseteq A_0,\qquad
+ \operatorname{supp}(U_w e_0)\subseteq B_0 ,
+\end{equation}
+where $e_0$ is the binary unit vector at the main axis. Factor the
+corresponding block into three operations in order of application,
+\begin{equation}\label{eq:three}
+ \mathcal P_{U_v}^{-1}A_{B_0}\mathcal P_{U_v},\qquad
+ \mathcal P_{U_w}^{-1}\mathcal P_{U_v},\qquad
+ \mathcal P_{U_w}^{-1}A_{A_0}\mathcal P_{U_w}.
+\end{equation}
+The intermediate permutations cancel and $A_{A_0}A_{B_0}=A_*$.
+The equality of the two $R$'s gives precisely $T_j(w,v)$.
+
+The first operation in~\eqref{eq:three} is independent of $j$ when
+extended to the full set of main axes. To see this, its kernel
+at addresses $x,x'$ is zero unless $U_v x$ and $U_v x'$ agree on
+$A_0$. Such agreement forces the main entries to agree by pairing
+with $U_v e_0$. If the main entries agree, erase them both. This
+leaves the agreement test unchanged and also leaves both $B_0$
+tuples unchanged, since $U_v e_0$ vanishes on $B_0$. Thus this
+operation is the identity on the selected main axis tensored with
+a fixed auxiliary operation. It can be computed using any one
+main axis. The same argument applies to the last operation with the
+roles reversed. For labels unused at an end use the identity there.
+
+We can therefore perform all first operations once, then for each
+output scalar mix at most $mv_0$ permuted scalars with coefficients
+$D_{wv}\lambda_j$, then perform all last operations once. There is
+no need to factor the coefficients within the support. This costs at
+most $2(P+1)(c+1)+mv_0+1$ gates per scalar of the full row. The
+absence of a factor $m$ on $c$ is essential.
+
+
+\subsection{A low-rank matrix and overlapping covers}
+Let $b$ be odd, let $q$ be a positive integer and use
+$V=[q]^b$. Set $P=bq$ with auxiliary positions $(i,a)$ for a letter
+$a$ at position $i$. Assume $0,\ldots,b$ are distinct in the field.
+Write $d_v\in\F_2^{P+1}$ for the vector marking the $b$ letters
+of $v$, with zero at the main position. Thus $d_v\cdot d_v=1$.
+Use
+\[
+    S_v=\Id+(e_0+d_v)(e_0+d_v)^{\mathsf T}.
+\]
+It is symmetric and its square is the identity since $e_0+d_v$ has
+even weight. It takes $e_0$ to $d_v$.
+
+For labels $v,w$ let $C(v,w)$ count their equal positions. Define
+\[
+    D_{wv}=\prod_{\substack{1\le j<b\\j\text{ odd}}}
+            \frac{C(v,w)-j}{b-j}.
+\]
+Each factor is the sum of $P+1$ separated terms, one constant
+and one product of two indicator functions for each letter position.
+Expanding gives a factorization with inner dimension
+$\rho=(P+1)^{\floor{b/2}}$. The diagonal is one. Every nonzero entry
+of $\Id-D$ has an even number of equal positions, so the two labels
+differ at an odd number of positions.
+
+\begin{lemma}\label{lem:cover}
+For $v_0^2<2^d$ the matrix $\Id-D$ is a sum of at most
+\[
+    t=2^b(2^{2b}+1)d
+\]
+matrices satisfying~\eqref{eq:sep}, with a separate partition and
+family of $R_v$ for each matrix.
+\end{lemma}
+\begin{proof}
+Color the $P$ letter positions independently red or blue. For any
+ordered pair, the event that all differing source letters are red
+and all differing destination letters are blue has probability at
+least $2^{-2b}$. With $(2^{2b}+1)d$ independent colorings the
+probability of missing a given pair is at most $2^{-d}$, using
+$(1-1/a)^{a+1}\le1/2$ for $a\ge1$. A union bound gives a family
+hitting every pair. Assign each supported ordered pair to one such
+coloring and to the set $I$ of its equal positions. Put the entire
+coefficient at just this assigned entry in the corresponding matrix.
+This prevents multiple counting in the overlapping cover.
+
+For one class $(I,\text{coloring})$, take $A_0$ to consist of the
+red letter positions outside $I$, with $B_0$ its complement including
+the main position. Write $a$ for the indicator of $A_0$ augmented by
+the main bit if needed to give it even weight. Let $u_v$ mark just
+the letters of $v$ at positions of $I$. We may discard empty classes,
+so $|I|$ is even. The vectors $a,u_v$ both have even weight and are
+disjoint. The symmetric shear
+\[
+   R_v=\Id+u_v a^{\mathsf T}+a u_v^{\mathsf T}
+\]
+squares to the identity and is orthogonal. For an assigned pair
+$(v,w)$, $u_v=u_w=u$ and $u\cdot d_v=u\cdot d_w=0$. Also
+$a\cdot d_v=1$ and $a\cdot d_w=0$ by the coloring and odd number
+of differences. Hence $R_vd_v=d_v+u$ lies in $A_0$ and
+$R_wd_w=d_w$ in $B_0$, as required. The common letters may vary
+within a class, since each endpoint computes its own $u_v$ and the
+two agree on every assigned pair.
+\end{proof}
+
+\paragraph{Total for a weighted sum.}
+Add the low-rank calculation of $\mathcal T(D)$ and the $t$ supported
+calculations for $\mathcal T(\Id-D)$. For $m\rho\le v_0$,
+\eqref{eq:rank} and the separated-direction cost give
+\begin{align}
+  C_0+2 &\le D_0+(1+2t)(P+1)(c+2),\label{eq:weighted}\\
+  D_0 &=(v_0+1)+m(\rho+1)+m+(m+1) \nonumber\\
+      &\hspace{2em}{}+t(mv_0+1)+(t+1)+1+2 .\nonumber
+\end{align}
+Here we charge $t+1$ for summing the classes and one for adding the
+low-rank result. All relabelings are fixed circuit connections.
+The RAM program will access them via explicit wire numbers.
+
+\section{The first recurrence}\label{sec:scale}
+We prove Theorem~\ref{thm:walsh} by strong induction on $z$,
+simultaneously for all $h\le 2^{2z}$ in the given field whenever
+the required distinctness holds. Write
+\[
+   b=2\floor{\floor{\sqrt z}/8}+1,\qquad
+   T_0=2^b,\qquad u=2^{b^2}.
+\]
+If $b<31$, write $r_0=\floor{\sqrt z}\le119$. Then
+$z+2\le r_0^2+2r_0+2\le128r_0+8\le8(\floor{\sqrt{256z}}+1)$.
+The elementary rate $3h$ suffices, including $h=0$.
+
+Suppose $b\ge31$. We have $4(b-1)\le\floor{\sqrt z}<4(b+1)$,
+so $z\ge14b^2$.
+Let $y=z-b^2$. If $h\le2^{2y}$, use induction at $y$. Otherwise
+choose the parameters in Table~\ref{tab:scale}. These are parameters
+of the circuit proof. They are not computed by the RAM.
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Quantity & Value\\
+\midrule
+Main axes and auxiliary axes & $m=u^2+1,\quad P=bq$\\
+Alphabet and number of labels & $q=T_0^8,\quad v_0=q^b=u^8$\\
+Rows and reserved bits & $r=4u^4,\quad a_0=12b^2+2$\\
+Prediction parameters & $k=2u,\quad d_1=4b^2+6,\quad g=kd_1$\\
+Cover parameters & $d_2=16b^2+1,\quad t=2^b(2^{2b}+1)d_2$\\
+\bottomrule
+\end{tabular}
+\caption{A step from $z$ to $y=z-b^2$. The two uses of $d$ in
+Lemmas~\ref{lem:mask} and~\ref{lem:cover} take $d_1$ and $d_2$,
+respectively.}\label{tab:scale}
+\end{table}
+
+Indeed $m$ is odd, $m^2\le r$, $2m\le k^2$, $16r=2^{d_1}$ and
+$v_0^2<2^{d_2}$. As $P+1\le T_0^9\le T_0^{10}$,
+$\rho\le u^5$ and $m\rho\le u^8=v_0$. Further,
+$r v_0=2^{a_0}$ exactly. Since $z\ge14b^2$ and $h>2^{2y}$,
+we have $b\le r\le u^8\le h$ and $a_0\le u^8\le h$.
+Thus the field condition supplies all the distinct integers used in
+interpolation, moments and label factors, as well as an inverse of
+two. Choose $i$ and the residual width $f$ by division,
+\[
+  h=a_0+(m+P)2i+f,\qquad 0\le f<2(m+P).
+\]
+Since $u^2(2i)\le h\le u^2 2^{2y}$, induction applies to both
+$i$ and $2i$ with rate $c=C(y)$. Use the $a_0$ reserved bits as
+the independent rows and labels, and perform the main calculation
+for each fixed value of the $f$ remaining bits. No copies of a
+different input are needed.
+
+
+Substitute \eqref{eq:weighted} and $e=(m+P)(c+2)$ into
+\eqref{eq:repaircost}. As $32b^2+2\le T_0$ by induction, we have
+$t\le T_0^4$ and $g\le uT_0$. Using $m\rho\le v_0$ gives
+$D_0\le16mv_0t$. Since $m^2\le r$, the part independent of
+$c+2$ is bounded by
+\[
+  7((2g+1)D_0+2)+6m+10+2+5 \le512gmv_0t\le u^{12},
+\]
+where we used $m\le2u^2$ and $1024T_0^5\le u$. The coefficient of
+$c+2$ is at most
+\[
+  7(2g+1)(1+2t)(P+1)+6(1+P) \le128gt(P+1)\le uT_0^{15}.
+\]
+Apply elementary transforms on the reserved and remaining bits and
+scale once. The total rate is at most
+\begin{equation}\label{eq:rec}
+    u^{12}+3a_0+3f+1+uT_0^{15}(C(y)+2).
+\end{equation}
+The first four terms are at most $u^{14}\le2^z$ since $a_0\le u^8$,
+$P\le u$ and $f<2(m+P)$. For $Z=\floor{\sqrt{256z}}$ and
+$Y=\floor{\sqrt{256y}}$,
+\[
+  256b^2<(Z+1-Y)(Z+1+Y),\qquad Z+1+Y\le128(b+1).
+\]
+Thus $Z-Y>2b^2/(b+1)-1>2b-3$, so $15b+3\le8(Z-Y)$.
+Since $C(y)+2\le4C(y)$ and
+$y+b^2=z$, the last term in~\eqref{eq:rec} is at most $C(z)/2$.
+Also $2^z\le C(z)/2$. This proves the induction. Taking
+$z=\floor{\floor{\log h}/2}+1$ gives $2^z\le2\sqrt h$ for $h\ge1$
+and completes the proof of Theorem~\ref{thm:walsh}.\hfill$\square$
+
+
+\section{Recursive evaluation of weighted sums}\label{sec:commutator}
+
+The circuit above pays for an entire partial transform at each end of
+every class. This gives a useful bound with moderate constants, but
+requires small alphabets and many classes.
+We now let the alphabet grow much faster. We replace the two partial
+transforms by weighted sums on fewer axes. Those sums in turn can
+be evaluated by the same method, down to constant size.
+
+For the rest of this section all axes have the same even width $f=2i$.
+Let $H_j$ denote the normalized transform $A$ of Section~\ref{sec:walsh}
+on axis $j$ only, $H_C=\prod_{j\in C}H_j$ and $H_\varnothing=\Id$.
+The $H_j$ are commuting involutions. Our target for an arbitrary
+vector $\lambda$ of field scalars is
+\[
+                    G_\lambda=\sum_{j=1}^{m}\lambda_j H_j .
+\]
+Here the main axes are unaccompanied by auxiliary transforms.
+We use the term \emph{pencil} for this weighted sum. We will apply
+many pencils to the same data in sequence. To account for reuse,
+we specify exactly which additional arrays are present between calls.
+
+\subsection{A polynomial for conjugation}
+
+We first give a general principle. We will use the degree-two
+case, with an additional step to select a different transform in
+each block of a matrix.
+
+\begin{lemma}\label{lem:comm}
+Let $B=\sum_{j\in C}H_j$. Suppose a matrix $M$ is a sum of matrices
+each commuting with all but at most $l$ of the $H_j$ for $j\in C$.
+The exceptions can be different in each summand. In odd
+characteristic with $0,\ldots,2l$ distinct there is a polynomial
+$P$ of degree at most $2l$ such that
+\[
+ H_C M H_C = P(\mathcal D)(M),\qquad \mathcal D(Y)=BY-YB .
+\]
+If $B,M$ have rates $p,c'$ respectively, the left side can be
+implemented at rate at most $8^{2l+2}(p+c'+2)$.
+\end{lemma}
+\begin{proof}
+Use the common eigenbasis of Lemma~\ref{lem:axis}, taking identities
+on all other indices. Write $a,b$ for the numbers of negative
+eigenvalues among the coordinates in $C$ at a row and column
+respectively. An entry of a summand can be nonzero only when the
+signs on every commuting coordinate agree, since otherwise
+commutation equates the entry with its negative. Thus $\abs{a-b}\le l$
+on the support of $M$. In this basis $\mathcal D$ multiplies an entry
+by $(|C|-2a)-(|C|-2b)=2(b-a)$, and conjugation by $H_C$ multiplies
+it by $(-1)^{a+b}$. Interpolate $P(2k)=(-1)^k$ for $-l\le k\le l$.
+The nodes are distinct. The two multipliers agree on the support,
+which proves the identity in every basis.
+
+Use a nested interpolation starting from zero with at most $2l+1$
+steps $Y\gets BY-YB-\alpha Y+\beta M$. To apply a step to an input,
+one can use three calls of the previous $Y$, two of $B$, one of
+$M$ and three scalar combinations. A zero output costs at most
+one gate per scalar, so the asserted bound follows by induction.
+This evaluation stays in the original coordinates. In particular,
+neither spectral conversion occurs in the circuit.
+The same construction works on linearly encoded copies when both
+operations preserve the encoding. In that case rates are per stored
+scalar, and the stated support hypothesis is on the ordinary matrix.
+\end{proof}
+
+For example, for $l=1$ the polynomial can be taken to be
+$1-X^2/2$. An entry preserving the number of negative signs gets
+multiplier one. Gaining or losing one negative sign gives multiplier
+minus one. This small example also illustrates why a bandwidth bound
+on the number of signs suffices even for a very large $C$.
+
+\subsection{Selecting a different transform in each block}
+
+Write $[A,M]=AM-MA$. A matrix is partitioned into equal square
+blocks $M_{wv}$, with a label $v$ at the input and $w$ at the
+output. We say its rate bound $c'$ permits \emph{arbitrary block
+weights} when it applies also to $(a_{wv}M_{wv})_{wv}$ for every
+matrix of field scalars $a$. There may be a different circuit for
+each $a$. We will only use this property for circuits in which the
+weights are built into scalar multiplications.
+
+\begin{lemma}\label{lem:select}
+Suppose $A_0,\ldots,A_{q-1}$ are commuting involutions of the block
+size and the field is of odd characteristic with $0,\ldots,q-1$
+distinct. Suppose the rate of $M$ is at most $c'$ with arbitrary
+block weights. Let $u$ map each label to $[q]$. In block $w,v$,
+suppose $M_{wv}$ commutes with each $A_x$ except possibly for
+$x=u(v),u(w)$. If each of
+\[
+               B_0=\sum_x A_x,\qquad B_1=\sum_x x A_x
+\]
+has rate at most $p$, then $(A_{u(v)} M_{wv} A_{u(v)})_{wv}$
+has rate at most $32(c'+p+1)$ with arbitrary block weights.
+\end{lemma}
+
+\begin{proof}
+Define $(\mathcal D M)_{wv}=[A_{u(v)},M_{wv}]$.
+For $s=u(v)$ and $t=u(w)$ with $s\ne t$ we have
+\begin{equation}\label{eq:selectletter}
+  [A_s,M_{wv}]=
+  \frac{[B_1,M_{wv}]-t[B_0,M_{wv}]}{s-t}.
+\end{equation}
+Indeed the coefficient of $[A_s,M_{wv}]$ on the right is one,
+the coefficient for $t$ is zero and all other commutators vanish.
+If $s=t$, take just $[B_0,M_{wv}]$. Thus two commutators suffice
+for the whole matrix. In each one use a copy of $M$ with the indicated
+block weights, multiplied by any additional requested block weights.
+The two products in a commutator use the same $B_i$ on all labels
+so both give the required weighted blocks. They cost $2(c'+p)+1$
+including the subtraction. Adding the two results gives
+$\mathcal D M$ at rate $4(c'+p)+3$.
+
+All commutations with the other $A_x$ persist by pairwise commutation
+of the $A_x$. Apply the construction again. Since $A_s^2=\Id$,
+\[
+     A_s M_{wv} A_s=M_{wv}-(\mathcal D^2 M)_{wv}/2 .
+\]
+The total rate is at most
+$c'+4(4(c'+p)+3+p)+3+1\le32(c'+p+1)$.
+This proves the claim. The same argument applies on linearly encoded
+copies when $M$ with any weights, and the two sums, take encoded
+inputs to encoded outputs. Then we charge per stored scalar.
+All identities hold on the underlying ordinary matrices.
+\end{proof}
+
+For example, let $q=5$, $s=1$ and $t=4$. Only terms $1$ and $4$
+can contribute, with commutators $X$ and $Y$.
+The two shared operations give $X+Y$ and $X+4Y$. The combination
+$(4(X+Y)-(X+4Y))/3$ recovers $X$. In a different block the surviving
+terms and the coefficients can both be different.
+
+
+
+\subsection{Two representations of an array}
+Take an odd $l$, an alphabet of size $q$, and the $v_0=q^l$ labels
+of Lemma~\ref{lem:cover}. There are $P_0=lq+1$ auxiliary axes,
+one for each letter slot and a spare, forming a set $D$. Each label
+$v$ has direction $d_v$ on $D$ with the spare bit zero. For a fixed
+main axis $j$, use the previous reflection
+\[
+    S_v=\Id+(e_j+d_v)(e_j+d_v)^{\mathsf T}
+\]
+on $j$ and $D$. It takes $e_j$ to $d_v$. As in
+Section~\ref{sec:route} write $\mathcal P_S$ for its permutation of
+addresses. For a label matrix $L$ let the block from $v$ to $w$ be
+\[
+  \mathcal T(L)_{wv}
+    = L_{wv}\sum_j \lambda_j
+        \mathcal P_{S_w}^{-1} H_{\{j\}\cup D}\mathcal P_{S_v}.
+\]
+Write $Z$ for $H_D$ acting on each label. Since the full local
+transform commutes with the two permutations, we have
+\begin{equation}\label{eq:pair}
+  \mathcal T(\Id) Z = \Id_{\rm labels}\otimes G_\lambda,\qquad Z^2=\Id .
+\end{equation}
+Here and below identities on additional spectator coordinates are
+implicit.
+
+Store a pair $(X,ZX)$ between pencil calls. Decompose the label
+identity as $L+\sum_\nu L_\nu$ using Section~\ref{sec:route} with
+$b=l$. The matrix $L$ has a factorization of inner dimension
+$\rho=(lq+1)^{\floor{l/2}}$, and each $L_\nu$ is supported on
+a class of pairs specified below. Put $R=\mathcal T(L)$ and
+$S=\sum_\nu\mathcal T(L_\nu) Z$. By~\eqref{eq:pair}, on input
+$(X_0,X_1)=(X,ZX)$ compute
+\[
+          Y_i=R X_{1-i}+S X_i,\qquad i=0,1.
+\]
+Then $Y_0$ is the desired pencil on $X$ and $Y_1=Z Y_0$ since
+$G_\lambda$ acts on the main axes only. There is no requirement
+that $R$ and $S$ separately commute with $Z$. We have paid to
+form $ZX$ just once for the whole sequence of calls.
+
+Let $c$ bound the rate of one normalized axis. By the low-rank
+calculation of Section~\ref{sec:route}, if
+$m\rho(P_0+1)\le v_0$, the rate of $R$ is at most
+\[
+                        c+3m(\rho+1)+1.
+\]
+Indeed use~\eqref{eq:rank} with $P=P_0$ and $c$ in place of $c+1$
+since normalization is included here. This can pay even for a
+complete $(P_0+1)$-axis transform per query and rank index. We next
+show how to avoid paying for so many axes on the covered terms.
+
+\subsection{Localizing one class}
+
+Assign the off-diagonal entries of $\Id-L$ to the $2^l$ classes
+given by the set $I$ of equal letter positions. By the factorization
+in Section~\ref{sec:route}, only classes with even $|I|$ can be
+nonzero. No coloring is needed. Fix such a class. Let $a$ mark
+\emph{all} letter slots outside $I$, using the spare for an extra
+bit if necessary to make its weight even. Let $u_v$ mark the letters
+at positions of $I$. Apply the shear
+\[
+                 R_v=\Id+u_v a^{\mathsf T}+a u_v^{\mathsf T}
+\]
+on auxiliaries at each input label and undo it at the output.
+It is orthogonal as in Lemma~\ref{lem:cover}. On a supported pair
+the shears coincide. Both $a\cdot d_v$ and $a\cdot d_w$ are one
+since the distance is odd. The common letters cancel at both ends.
+Orthogonal conjugation of a reflection transforms its defining
+vector by the same change of basis. In these coordinates the new
+directions $x=d_v+u_v$ and $y=d_w+u_w$ have disjoint supports,
+each contained in the letters of its label. Let $C_v$ consist of
+all $l$ slots of $v$, including the common ones. Then $x$ is
+supported in $C_v$ and $y$ outside it. The shear commutes with $H_D$.
+Let $P_x,P_y$ denote the permutations for the reflections in
+$e_j+x,e_j+y$. Their dependence on $j$ is implicit.
+For this pair and query the target term of $\mathcal T(L_\nu)Z$,
+apart from its scalar coefficient, is
+\[
+   P_y^{-1} H_{\{j\}\cup D} P_x H_D=P_y^{-1}P_x H_j .
+\]
+Abbreviate $C=C_v$. We have
+\begin{equation}\label{eq:middle}
+          P_y^{-1}P_x H_j= H_C \big(P_y^{-1} H_j P_x\big) H_C .
+\end{equation}
+Indeed $P_y$ fixes the $C$ coordinates and acts only on the
+complement. Also $P_x$ is orthogonal on $\{j\}\cup C$ and fixes
+its complement, so it commutes with $H_jH_C$. Move the leftmost
+$H_C$ past $P_y^{-1}$ and then commute $H_jH_C$ past $P_x$.
+
+Let $M$ be the matrix summing the parenthesized terms of
+\eqref{eq:middle} with the specified coefficients and label blocks.
+Its rate is at most $c+mv_0+1$. To see this, write
+\[
+      P_y^{-1} H_j P_x
+        =(P_y^{-1}P_x)\,(P_x^{-1}H_jP_x).
+\]
+The transform on the right acts on auxiliaries only and is independent
+of $j$. This follows from the kernel argument for~\eqref{eq:three}
+with only the main slot transformed, since $P_x$ takes the main
+direction into $C$. It is one axis transform up to permutations,
+applied once per source label. The remaining permutation depends on
+both labels and $j$. Each output scalar mixes at most $mv_0$
+permuted entries.
+In fact this rate allows arbitrary block weights. Simply include
+each extra weight in the coefficients of the mixture.
+
+For each position $i$, let $A_x$ act on the letter slot $(i,x)$
+by $H_{(i,x)}$. In a block from $v$ to $w$, the middle operator
+commutes with these transforms except possibly at $v_i,w_i$, since
+the two reflections fix all other slots at that position.
+Use Lemma~\ref{lem:select} with $u(v)=v_i$. Both sums in the lemma
+are pencils on $P_0$ axes, with weights zero away from position $i$.
+Apply them independently for each fixed main address and label.
+Let their common rate bound be $p$. The lemma conjugates every
+block by the transform at the source letter of position $i$.
+This preserves the required commutations at every other position,
+since all the single-slot transforms commute. Conjugate in this way
+for all $l$ positions. By~\eqref{eq:middle} the resulting blocks are
+exactly the required ones, up to the two shear permutations.
+
+Starting at $c'=c+mv_0+1$, after $j$ positions the rate with
+arbitrary block weights is at most $64^j(c'+p+1)$ by induction
+from the factor $32$ in the lemma. Thus one class costs at most
+\[
+                    64^l(c+mv_0+p+2).
+\]
+For fixed $l$ the coefficient of the smaller pencil cost is a
+constant even with an arbitrarily large alphabet.
+
+
+\subsection{Accounting across all pencil sizes}
+
+Here is a precise formulation of the extra arrays. For each main
+address let the ordinary input have a row index in a set of size $r_0$.
+Choose a fixed matrix $T$ of $w_0$ rows and $r_0$ columns. Store
+the $w_0$ linear combinations given by $T$. Every original row must
+be selectable among these rows. A pencil acts independently on the
+original rows. Its circuit takes the encoded input to the encoding
+of the new rows, charging the rate per stored scalar. An ordinary
+operation on main coordinates can be repeated on every stored row
+because it commutes with the encoding.
+
+At one reduction the deeper row coordinates have their own encoding.
+The new ordinary row index consists of the deeper ordinary row, the
+label and the auxiliary address. The new stored index consists of
+the deeper stored row, the label, the auxiliary address and one bit
+choosing the member of the pair. The encoding applies the deeper
+one and forms the pair above. All of $R$, $M$, the shear permutations
+and the scalar combinations act independently of deeper coordinates,
+and so preserve the deeper encoding. The smaller pencil preserves
+it by its own guarantee. This justifies using Lemma~\ref{lem:select}
+on encoded data. The pair calculation then reestablishes the full
+encoding. Both members cost the same amount, so dividing by the
+number of stored scalars leaves the rate of a single member.
+
+\begin{lemma}\label{lem:pencil}
+Suppose $0<m\le 2^a$, the characteristic is odd and the integers
+$0,\ldots,2^a$ are distinct. Let $c$ be a rate bound for a normalized
+axis of $f$ bits. Put
+\[
+   U_a=2^{\floor{a/2}},\qquad L_a=\bits(a).
+\]
+There is an encoding, independent of the pencil weights, satisfying
+\[
+  r_0=2^e,\quad e\le U_a(f+1),\qquad
+  r_0\le w_0\le 2^{L_a}r_0 .
+\]
+Preparing it costs at most $U_a c$ per stored scalar. Every pencil
+has rate per stored scalar at most
+\begin{equation}\label{eq:smaller}
+         D(a,c)=2^{512L_a}(c+2^{8a}) .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Use strong induction on $a$. If $a<256$, use a single row and
+the identity encoding. The direct sum of $m$ weighted transforms
+has rate at most $m(c+2)+1\le D(a,c)$. Otherwise put
+\[
+ l=31,\quad b=\floor{a/8},\quad q=2^b,\quad
+ a'=\floor{a/2}.
+\]
+Then $P_0+1=31q+2\le2^{b+5}\le2^{\floor{a'/2}}$.
+The field supplies distinct images through $31$, $q$ and $2^{a'}$.
+Also
+\[
+   m\rho(P_0+1)\le 2^{a+16(b+5)}\le 2^{31b}=v_0 .
+\]
+Use induction at $a'$ on $P_0$ axes.
+The new row index requires another $31b+P_0 f$ bits.
+Both $31b$ and $P_0$ are at most $2^{\floor{a'/2}}$,
+and $2U_{a'}\le U_a$. The stored-to-ordinary ratio doubles, with
+$L_{a'}+1\le L_a$. The preparation rate is at most
+$(U_{a'}+P_0)c$ by first using the deeper encoding on each separate
+label and address, then performing $P_0$ transforms for the extra
+member of the pair. Copying an existing scalar uses the same wire.
+
+There are $t=2^{31}$ classes. The rate bound just proved
+for a reduction, including additions, is
+\begin{equation}\label{eq:smallerstep}
+   c+3m(\rho+1)+1+
+   t\,64^{31}\big(D(a',c)+c+mv_0+2\big)+t+2 .
+\end{equation}
+For a numerical check put $u=2^{512L_{a'}}(c+2^{8a})$.
+It bounds $c,D(a',c),m,m\rho,mv_0$ and one. Thus
+\eqref{eq:smallerstep} is at most $(t+1)2^{200}u$.
+Finally $232+512L_{a'}\le512L_a$,
+which gives~\eqref{eq:smaller}. This proves all the claims,
+including the cost of every intermediate representation.
+\end{proof}
+
+\section{The sharper recurrence}\label{sec:strong}
+
+\begin{theorem}\label{thm:strong}
+Over any finite field with $0,\ldots,h$ distinct, if $h\le 2^{2z}$,
+the rate of $\Wal_h$ is at most
+\[
+                   C_*(z)=2^{z+2^{18}\bits(z)^2}.
+\]
+For $h$ tending to infinity this gives size
+$2^h\sqrt h\,2^{O((\log\log h)^2)}$.
+\end{theorem}
+
+\begin{proof}
+Write $j_z=\bits(z)-1$. For induction use
+\[
+  D_z=64\bits(z)+\floor{\frac{z}{2^{\max(j_z-5,0)}}},\qquad
+  S_z=2^{z+2048\bits(z) D_z}.
+\]
+The floor term is less than 64, so $D_z\le128\bits(z)$ and
+$S_z\le C_*(z)$. We prove a rate bound of $S_z$ by strong induction.
+For $z<64$ the elementary $3h$ suffices.
+
+Otherwise take $u=\floor{z/32}\ge2$ and $y=z-u$.
+Then $D_y+1\le D_z$. Indeed, if $j_y<j_z$ this follows from the
+bound of 63 on the second term. In the other case the denominator
+is unchanged and $u\ge2^{j_z-5}$. In particular $S_y\le S_z$.
+If $h\le2^{2y}$ simply use induction at $y$. In the remaining case put
+\[
+     U=2^u,\quad a=2u,\quad m=U^2,\quad r=m^2,\quad
+     k=2U,\quad d=4u+4,\quad g=kd .
+\]
+Thus $k^2\ge2m$, $2^d=16r$ and $4u+U\le r\le2^{2y}<h$.
+The field supplies the distinct integers through $r$, hence also through $2^a$.
+
+Choose the largest even $f=2i$ that fits in
+\begin{equation}\label{eq:widths}
+      h=4u+U+(m+U)f+t,\qquad 0\le t<2(m+U).
+\end{equation}
+Since $mf\le2^{2z}$, the widths $i$ and $f$ are at most $2^{2y}$.
+By induction each unnormalized transform has rate at most $c=S_y$,
+where $c\ge 2^{8a}$ since $y\ge16u$.
+
+\paragraph{Allocation.}
+Use $m$ main axes of $f$ bits each. Here the queries are $H_j$
+themselves, with product the normalized transform on all the main
+bits. Either parity of $m$ works. Reserve $4u$ bits for the $r$
+independent rows used in prediction and correction. By
+Lemma~\ref{lem:pencil}, at most $U(f+1)$ more bits are required to
+supply the ordinary rows of its encoding. Use this many of the
+available bits as needed. The $t$ residual bits and any unused
+portion of the allocation just index independent copies. This works
+exactly since every ordinary row count in that lemma is a power of
+two. Encoded rows beyond the ordinary ones are produced by gates.
+
+\paragraph{Main transform.}
+Use the prediction and correction of Section~\ref{sec:walsh},
+taking the identity on the ordinary row index of the encoding in
+the spectral basis. The spectral signs and all the arguments after
+Lemma~\ref{lem:axis} apply with $P=0$, since they require just
+commuting involutions, their signs and their product.
+Write
+\[
+   p=2^{\bits(a)},\qquad W=2^{512\bits(a)}(c+1+2^{8a}).
+\]
+For each of the $r$ rows use the encoding of
+Lemma~\ref{lem:pencil} with normalized transform rate $c+1$.
+Prepare it once at the beginning of the polynomial evaluation.
+Each step of Horner's rule evaluates a pencil at rate $W$ on the
+stored scalars and combines the result with a multiple of the
+encoded original input, maintaining the encoding by linearity.
+Select the ordinary output rows and apply the final sign. Including
+the initial zero, the cost per ordinary scalar of one prediction is
+at most
+\[
+        Q=p\big(U(c+1)+(2g+1)(W+2)+1\big)+1 .
+\]
+This charge includes preparing the encoding anew for each prediction.
+Use~\eqref{eq:repaircost} with prediction cost $Q$, basis rate
+$e=m(c+2)$ and $r=m^2$. The main transform has rate at most
+\[
+                        7Q+6(c+2)+6m+17.
+\]
+
+\paragraph{Remaining bits and total.}
+Now transform all the bits outside the main axes. By~\eqref{eq:widths}
+these can be grouped as $4u+U+t$ separate bits and $U$ more axes of
+width $f$, independently of their earlier use. Elementary butterflies
+and the induction circuits therefore suffice. Including two scalings
+to undo normalizations on the two groups of axes, the additional
+rate is at most
+\[
+             3(4u+U+t)+U(c+1)+2.
+\]
+To check the sum, put $L=2^{512\bits(z)}$. We have
+$p\le L$, $g\le16UL$, $W\le3Lc$ and $U\le m\le c$.
+In particular
+\[
+    U(c+1)+(2g+1)(W+2)+1
+       \le 2Uc+33UL\cdot 5Lc+1\le170UL^2c .
+\]
+Using $u\le U$ and $t<2(m+U)$, the total rate is at most
+\[
+    2048L^3 Uc\ \le\ 2^{2048\bits(z)}2^u S_y\ \le\ S_z ,
+\]
+where the last step uses $D_y+1\le D_z$ and $u+y=z$.
+This closes the induction. Taking $z=\floor{\floor{\log h}/2}+1$
+for $h>0$ gives the stated asymptotic size.
+\end{proof}
+
+\section{A uniform construction of all tables}\label{sec:tables}
+The proof above uses arbitrary field coefficients, permutations and
+choices from finite sets. We now explain why the time guarantee is for
+a uniform algorithm. The RAM searches for a circuit \emph{by size},
+so it has no need to compute the parameters of the circuit proof, or
+even to know the threshold where that circuit beats a butterfly.
+
+\subsection{Circuit description and search}
+Compute $K$ by starting at one and, on each of $n$ iterations,
+incrementing while the power of two at the current exponent is at most
+$n$. Then try $i=1,\ldots,K$ and retain the greatest index passing
+$i2^{8i}\le K^2$, with initial value zero. The largest trial is at
+most $2^{9K}<2^w$. These loops take $O(N)$ steps. Compute
+\eqref{eq:params} by word arithmetic in the large branch. Put
+\[
+   D=128W,\qquad U=2^D,\qquad U^{1024}\le 2^K=N .
+\]
+All scalar table arguments will be in $[U]$. Choose the least prime
+$p$ with $s<p\le 2s$ by trial division. Existence is Bertrand's
+postulate. Find $s^{-1}\bmod p$ by trying residues.
+
+Allow $G=3sh$ gates. Number the wires $0$ for zero, $1$ to $s$
+for the inputs, then $s+1+j$ for gate $j$ starting at $j=0$.
+Use $S=s+1+G\le M$ slots, each of $\delta=8h$ bits, per column.
+Indeed $s\ge16$ and $h<s$ give $S\le s^3$. All valid indices
+and coefficients fit since $M<2^\delta$ and $p\le2s$. The five
+columns of a description contain two input indices and two
+coefficients for each gate, and one output index for each of the
+$s$ outputs. Unused slots can be zero. With $\tau=S\delta$, we have
+$5\tau\le40W<D$. A whole description is below $U$.
+
+For gate count $g\in[0,G]$ check a description
+$c<2^{5\tau}$ by the following finite predicate.
+\begin{enumerate}
+\item Require each gate input index to precede its gate, and every
+      output index to be less than $s+1+g$.
+\item For every $x<2^\tau$ there must exist a $y<2^\tau$ as follows.
+      Take the first $s$ fields of $x$ reduced modulo $p$ as input.
+      In $y$ require the zero wire and the input fields, each gate
+      equation reduced modulo $p$, and equality at the output wires
+      to the direct Walsh sums reduced modulo $p$. Check all equations
+      by extracting $\delta$-bit fields. Use
+      $1+(p-2)(\sum_\nu i_\nu j_\nu\bmod 2)$ for the sign of
+      entry $(i,j)$ with index bits $i_\nu,j_\nu$.
+\end{enumerate}
+For an ordered circuit all used fields of a valid trace are forced
+by induction on gate number. Every field vector has an input encoding.
+Thus the predicate implies correctness on all inputs, and conversely
+canonical residues supply a trace for every input to a correct
+circuit. Coefficients can be arbitrary $\delta$-bit integers interpreted
+modulo $p$. Select the least feasible $g$ and then the least accepted
+description for that $g$. A butterfly guarantees feasibility. Since
+$p>s>h$, Theorems~\ref{thm:walsh} and~\ref{thm:strong} apply. The selected size
+therefore satisfies
+\begin{equation}\label{eq:select}
+     g\le s\min\{3h,C(z),C_*(z)\}\qquad (h\le2^{2z}).
+\end{equation}
+Even if the second bound exceeds $G$, the first bound suffices.
+
+
+\subsection{Bounded calculations, including invalid arguments}
+Here are precise ways to implement these predicates and lookups. Use
+a fixed expression language with variables, constants below $256$,
+the constant $U-1$, binary arithmetic and sums. Values are in $[U]$.
+After each binary operation reduce modulo $U$. Subtraction is
+truncated, quotient and remainder take the second operand plus one
+as divisor, and a power operator on $x$ returns $2^{x\bmod D}$. A
+bounded sum with bound $b<U$ evaluates its body at $0,\ldots,b-1$,
+reducing after each addition. This convention makes the expressions
+safe even at unneeded table entries and on malformed descriptions.
+Ordinary division by positive $v$ uses second operand $v-1$.
+Use less-than, comparison to zero and arithmetic on indicators to
+form predicates. A universal test checks for zero counterexamples.
+An existential test checks for a positive count. These counts are at
+most the bound of the sum and never wrap. The least solution to a
+nonempty predicate on $[b]$ is the number of $i<b$ strictly smaller
+than every solution. This implements the searches above using only
+bounded sums. On a failed ordering test no meaning is required of
+the trace check. The conjunction still returns false.
+
+Each leaf has depth one. Each operation, power or sum has depth two
+plus the maximum depth of its arguments, including the sum body.
+For $D\ge8$ a term of depth $d$ can be computed in at most $U^d$
+steps. Compile recursively in the fixed source, with one scratch
+cell and scoped registers holding saved results and loop indices.
+For example, for a sum, compute the bound, save it, set the cell to
+zero and repeat, saving the old partial sum before evaluating the
+body into the cell. Then store the reduced addition. With child
+depth at most $j$, the bound, at most $U$ evaluations of the body
+and the instructions for the loop cost at most
+$(U+1)(U^j+64)\le U^{j+2}$. Binary and power operations fit the
+same bound. A leaf needs at most $U$ steps. The unreduced arithmetic
+uses values below $U^2$, with divisors at most $U$ and shifts below
+$D$. These all fit by~\eqref{eq:room}. This is compilation of fixed
+expressions with finite register demands. The recursion in the
+circuit proof generates no runtime stack.
+
+On valid arguments a field extraction is
+$\floor{x/2^{ij}}\bmod 2^j$ for field $i$ of width $j$.
+Assemble fields by summing their products with $2^{ij}$.
+The required field positions in a circuit column are below $\tau$,
+and all five columns occupy fewer than $D$ bits. The ordered
+indices ensure that a trace is only read within its slots. Products
+and sums for a gate on candidate fields are below $2^{2\delta+1}$,
+and a direct Walsh sum of canonical products is below $s p^2$,
+both below $U$. The other search bounds are at most $2^{5\tau}$
+or $2s+1$, also below $U$. Thus reductions in the expression
+language preserve the intended values on every required case.
+
+\subsection{The table library}
+Use one bank per function in Table~\ref{tab:books}. Each function
+is filled for all $U^4$ indices $x+U(y+U(z+Uu))$ for $x,y,z,u<U$.
+Unused arguments are set to zero when reading. The field extraction
+and assembly formulas suffice for the lane operations and the piece
+permutations. For exclusive-or use sums of pairs of bits modulo two,
+then assemble the result. This uses no extra machine instruction.
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}clc@{}}
+\toprule
+Bank & Function & Expression depth\\
+\midrule
+10 & Packed gate on two coefficients and two words & 23\\
+11 & Scale and apply column signs to a frequency row & 37\\
+12 & Permute blocks within a row by exclusive-or & 33\\
+13, 14 & Spread lanes and shrink lanes & 15, 19\\
+15, 16 & Reduce and split records, reassemble records & 29, 29\\
+17 & Extract the tags of a word & 23\\
+18 & Permute a row of pieces according to the tag string & 31\\
+19, 20 & Tag frequency and starting offset & 19, 15\\
+21 & Internal inversion count on $M$ short fields & 19\\
+22, 23 & Update record residues and batch counters & 41, 23\\
+\bottomrule
+\end{tabular}
+\caption{Uniform table construction. Only the loose common bound
+$512$ is used in the analysis.}\label{tab:books}
+\end{table}
+
+For example, if $z_i$ are the $M$ tags and $y_i$ the $a$-bit pieces,
+write $f_{j,i}=\sum_{l<i}[z_l=j]$ and $o_j=\sum_l[z_l<j]$.
+The middle lookup forms
+\[
+     \sum_{j<s}2^{a o_j}
+        \sum_{i<M}2^{a f_{j,i}}[z_i=j]y_i .
+\]
+The nonzero contributions occupy distinct fields in stable order.
+The exponents are at most $Ma=W$, and the result is below $2^W$.
+The internal count for width $j\le3h$ is the double sum of the
+pair indicators with extracted fields. It is at most $M^2$.
+The other valid assembly widths are at most $3W$, and field products
+in the modular lane operations have operands below $2^\delta$.
+These bounds also account for the intermediate shifts, additions
+and multiplications. The formal program treats whole lists longer
+than a word only as mathematical specifications of the individual
+word accesses.
+
+In the fixed source, the fourteen expressions setting registers
+$8$ through $21$ have respective depths
+\[
+  57,\ 33,\ 121,\ 107,\ 3,\ 5,\ 7,\ 3,\ 5,\ 9,\ 7,\ 5,\ 9,\ 3 .
+\]
+The first four find the prime, inverse, gate count and description.
+The rest give the layout constants. The depth bound for these and
+all fourteen tables follows by the syntax above and is checked on
+the actual expressions. Only the vector program uses the last two
+tables, described in Section~\ref{sec:vector}. Each setup calculation costs at most
+$U^{512}\le N$. Each table costs at most
+$7+2U^4+U^4(U^{512}+64)\le80N$, including decoding its four
+arguments. Lookup indices are below $U^4\le N$ and extraction of
+the circuit instructions from the description costs a constant
+number of word operations per gate. This proves that the entire
+preprocessing uses $O(N)$ time and space, including tests of
+unsuccessful candidates.
+
+
+\section{Completing the RAM bound}\label{sec:time}
+\subsection{The binary branch}\label{sec:small}
+When $h<64$ use a separate implementation of binary partition,
+including for $n=0$. This keeps the program uniform even on the
+large initial range where~\eqref{eq:params} would be inappropriate.
+Let
+\[
+  l_0=\floor{\sqrt{K+3}}-1,\quad R=2^{l_0},\quad
+  D_0=R^{l_0},\quad T_0=R^{l_0+1}.
+\]
+The search for $l_0$ starts at one and tests the defining square
+inequality for at most $K$ increments. We have $l_0\ge1$,
+$l_0^2\le K$, $K\le l_0^2+4l_0$ and $RT_0\le4N$. Process all $K$
+bits in strips of up to $l_0$ bits each, from low strips to high
+strips. Each strip uses the same regrouping scan as before. Process
+its bits one at a time from high to low in each parent.
+
+A packet holds at most $l_0$ records, each in $[R]$. To encode a
+packet of length $j$, add the sentinel $R^j$ above its base-$R$
+digits. For each threshold $a<R$ and $z<T_0$, fill a table entry
+at $aT_0+z$ in increasing $z$. It gives both fragment lengths,
+the packed low fragment of records below $a$, the packed high
+fragment with $a$ subtracted, and the number of high-before-low
+pairs. Interpret $z<R$ as empty. Otherwise prepend $z\bmod R$ to
+the packet for $\floor{z/R}$. This updates the corresponding packed
+fragment by multiplying by $R$ and adding the new digit. Increment
+its length and, if prepending a high record, add the old low length
+to the pair count. This recurrence works on all indices, and
+recovers the intended packet whenever a sentinel was supplied.
+The five arrays occupy at most $4N$ cells each. Packed fragments
+are below $D_0\le N$, and internal counts are at most $l_0^2$.
+
+With $e>0$ unresolved bits use threshold $2^{e-1}$. Copy the parent
+and process $\floor{c/l_0}+1$ packets for a parent of size $c$,
+including an empty last packet if needed. Append each fragment by
+the two-store rule of Section~\ref{sec:move} in base $R$ and charge
+the internal count plus the product of the earlier high length and
+the new low length. This is~\eqref{eq:cross} for two tags. All
+intermediate count additions are bounded even by the loose
+$4N^2<2^w$. At each level the packet count is at most $N/l_0$ plus
+the number of parents. In one strip the parent counts double from
+one level to the next and sum to less than $N$ because each final
+child is nonempty and there are at most $N$ such children. This
+gives $O(N)$ time per strip and $O(Nl_0)$ total time.
+
+\subsection{Time and memory accounting}
+We give more detailed operation counts to connect the asymptotic
+argument to~\eqref{eq:quartic}. These are upper budgets for the
+syntax of the accompanying programs. They include address
+expressions, copying and loop costs. For example, a table entry
+test is not a single instruction. The bounds of
+Section~\ref{sec:tables} cover its compiled code.
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lr@{}}
+\toprule
+Part of program & Budget\\
+\midrule
+Optional stable ranking with overhead & $3200N$\\
+Binary table generation & $310N$\\
+Binary strip including grouping & $681N$\\
+Entire binary branch including searches, excluding ranking & $4400Nl_0$\\
+\midrule
+Large branch setup including searches and generation & $1500N$\\
+Bottom count and outer initialization & $260N$\\
+Collect batch tags & $60s$\\
+One transposition (two circuits) & $600s+400g$\\
+Complete batch reordering & $1600s+800g$\\
+Scan child intervals and append, per batch & $620s$\\
+Whole parent, per batch including its share of copying & $2800s+800g$\\
+One entire digit level, excluding enclosing loop & $(N/M)(3000s+800g)$\\
+\bottomrule
+\end{tabular}
+\caption{Selected nested budgets. A containing row already pays for
+its subroutines. The gate count of the selected circuit is $g$.}
+\label{tab:cost}
+\end{table}
+
+For the binary branch, a table cell takes at most $72$ steps.
+A parent of size $c$ takes at most $220(\floor{c/l_0}+1)$.
+Including iteration over parents, a level with $p$ parents costs
+at most $280(p+\floor{N/l_0})$. Grouping costs at most $110N$.
+The geometric sum above gives the strip budget in
+Table~\ref{tab:cost} with loop overhead. Each outer iteration costs
+at most $720N$ and there are at most $l_0+4$ iterations.
+By maximality of $h$,
+\[
+  K^2<(h+1)2^{8(h+1)},\qquad H\le9(h+1).
+\]
+If $h<64$ this gives $H\le576$. With ranking, $T\le7600Nl_0$,
+so $T^4 H\le 2^{128}(n+1)^4 K^2$ as required.
+
+
+For the large branch, put
+\[
+    z=\floor{\floor{\log h}/2}+1,\qquad X=2^z,\qquad
+    E=2^{\min\{96J,2^{18}J_*^2\}},\qquad
+    R_0=\ceil{(K-3h)/L}.
+\]
+Here $4h\le H\le18h$, by $h2^{8h}\le K^2$ and the upper bound on
+$H$ above. Thus $2z\le\floor{\log H}$, so $256z<144J^2$ and
+$\floor{\sqrt{256z}}+1\le12J$. Also $\bits(z)\le J_*$.
+This gives $g\le sXE$
+by~\eqref{eq:select}. From the definition of $h$,
+\[
+ hB^4\le K^2 < 512hB^4,\qquad
+ h\le X^2\le4h,\qquad K\le32 B^2 X.
+\]
+Equation~\eqref{eq:room} gives $R_0\le2^{18}B$. Also
+$R_0 L\le2K$ and $h\mid L$.
+
+There are $N/M$ batches per level, summed over all parents. In
+Table~\ref{tab:cost} the parent budget includes the full scratch
+copy and the clear operation. Each batch includes the extraction
+of the complete tag word, three local reordering passes, two
+transpositions, the internal count, the two extra zero writes, and
+the scan of at most $s$ children with at most $2s$ windows in all.
+The two circuits within one transposition include a copy in, a list
+of $g$ packed gates and a copy out each. Denote the level budget by
+$T_*=(N/M)(3000s+800g)$. Allowing $60$ more steps per level,
+\[
+  (T_*+60) B \le 4096 N X E.
+\]
+This follows from $M=sB$, $B\le N$, and $XE\ge1$. Thus
+\begin{align*}
+ R_0 (L/h)(T_*+60)
+   &\le \frac{2K}{h}\frac{4096 N X E}{B}
+    \le 2^{20}N B E .
+\end{align*}
+Including all other costs gives
+\begin{align*}
+ T &\le 3200N+1500N+260N+
+ R_0\big(180N+(L/h)(T_*+60)+40\big)\\
+   &\le 2^{28}N B E .
+\end{align*}
+Here $180N$ covers the stable regrouping and level setup for a strip,
+and the outer loop is charged separately. Since $H\le18h$,
+$N\le2(n+1)$ and $hB^4\le K^2$, this yields
+\[
+  T^4 H \le (n+1)^4 K^2 \cdot 2^{128} E^4
+           \le (n+1)^4 K^2\,2^\Lambda.
+\]
+The budget $R_0(L/h)$ allows a full set of levels even for the short
+strip at the top.
+
+The program reuses memory between ranking, setup, parents and
+strips. In the large branch it uses banks $0,1$ for ranks and
+answer, $2$ for lengths, $3,4$ for streams and their scratch copy,
+$5$ for the batch, $6$ for the running count, $7$ for circuit wires,
+$8$ for the assembled tags, $10$ through $21$ for tables, $30$ for
+the height search and $31$ for expression evaluation. Before the
+tables are filled, bank $10$ also holds a search variable. The
+binary branch uses banks $5$ through $9$ for its five table columns.
+Ranking uses banks $2$ through $5$ as scratch and the counting
+program initializes the cells it relies on. Each bank fits in $16N$
+cells by the stream, table and wire bounds, even with the extra cells
+in the append and extraction routines. All shifts in the counting
+code have amounts bounded by $8K$ or by a single chosen representation
+width below $w$. The bound $2^w$ also covers $4N^2$, all the setup
+powers, table indices and unreduced products discussed above.
+This proves the first two program claims of Theorem~\ref{thm:main}.
+
+
+\subsection{Removing quotient and remainder}\label{sec:divide}
+Here we use $8w$-bit words. All inputs remain below $2^w$.
+We give details since even the generation of tables used quotient
+and remainder. Put $b=K+4$, $S=2^b=16N$, and $F=2^{3w}$. Prepare
+two tables for $0\le j\le S$,
+\[
+   L_j=\begin{cases}0&j=0,\\ \bits(j)&j>0,\end{cases}
+      \qquad G_j=\floor{S^2/(S+j)}.
+\]
+Starting at $L_0=0,G_0=S$, increase the length by one if
+$j+1\ge 2^{L_j}$. Decrease $G_j$ by one if $(S+j+1)G_j>S^2$.
+The second update is exact because the real quotient decreases by
+at most one between successive denominators. This needs no division.
+Place the two tables at indices $S$ through $2S$ of banks $28,29$.
+Keep $K$ from an initial execution of the length search in cell zero
+of bank $10$, shifting all simulated bank-$10$ addresses by one.
+The original cells have indices below $S$ before this shift. With
+$3S$ cells per bank there is no overlap and all addresses fit.
+Setup takes at most $3500N$ steps.
+
+For $0<y<2^w$ find its bit length using $16$ limbs of $b$ bits
+by shifts and subtraction. To keep the low $b$ bits of $z$ use
+$z-(\floor{z/2^b}2^b)$, whose subtrahend is at most $z$. The maximum
+over nonzero limbs of their table length plus their bit offset is the
+answer, since $w\le16b$.
+Write $a=w-\bits(y)$ and $d=y2^a$, so $2^{w-1}\le d<2^w$.
+Set
+\[
+ \lambda=w-(b+1),\quad \mu=3w-(w-1+b),\quad
+ t=\floor{d/2^\lambda},\quad q=G_{t-S+1},\quad r_0=q2^\mu .
+\]
+Here $S\le t<2S$, $F=S^2 2^{\lambda+\mu}$,
+$(t+1)q\le S^2$ and $S^2\le tq+3S$, the last inequality following
+from $S^2<(t+1)(q+1)$ and $q\le S$. Hence
+\[
+   0\le (F-dr_0)/F\le 3/S\le 2^{-(K+2)}.
+\]
+Refine four times by $r'=\floor{r(2F-dr)/F}$, with a right shift.
+If the relative error $(F-dr)/F$ is in $[0,2^{-e-1}]$,
+the new error lies between zero and $2^{-2e-2}+d/F$ by expansion
+of the square and rounding down. For $2e\le w$ the latter bound
+is at most $2^{-2e-1}$. Thus the four steps starting at $e=K+1$
+give $e=w$.
+
+For $0\le x<2^w$, use
+\[
+    q_0=\floor{x r_4/2^{3w-a}} .
+\]
+Before flooring, this underestimates $x/y$ by at most
+$(x/y)2^{-w-1}<1$. Add one if $(q_0+1)y\le x$. This gives the
+quotient, and subtraction of its product with $y$ gives the remainder.
+All reciprocals are at most $F$ and all product operands are at
+most $2F$, with $4F^2<2^{8w}$. The shift counts, even the offsets
+in the fixed limb scan, are below $8w$.
+
+Replace each occurrence by these fixed expressions. All original
+operations on the smaller words preserve their value. An induction
+on expressions proves the simulation for values, then an induction
+on commands proves it for memory and time, using the same evaluated
+loop bounds and branch outcomes. For an explicit multiplier, let $W_p$
+sum the sizes of all expanded expressions at command sites in the
+original code $p$, counting both branches once, each loop body once,
+translated addresses, and an extra unit per store or skip. Each
+executed command's expression charges increase by a factor of at
+most $W_p+1$ even with duplicated subexpressions. The other charges
+are unchanged. The initial $3500N$ steps and sequence overhead fit
+by increasing the multiplier to $W_p+3$ on the budget including
+ranking. Its fourth power is the promised constant for this translation.
+
+\subsection{Removing multiplication}
+Apply another translation to the entire division-free program,
+including its table generation. Keep the word size $8w=128(K+1)$.
+Now each bank has $64N$ cells. Reserve cell zero in bank $10$ as
+before, shifting the previous image of this bank by one more cell.
+Rerun the length search to fill the new cell. Put $l=K+1$,
+$R=2^l=2N$. At indices $48N+i$ of bank $30$, for $0\le i\le4N$,
+build the squares $C_i=i^2$. Start at zero and update by
+$C_{i+1}=C_i+i+i+1$. The offset is $3$ shifted left by $K+4$.
+All squares are at most $16N^2$, indices are below $64N$, and the
+setup costs at most $350N$ steps, allowing $40N$ for length search
+and $60$ per square in addition to loop control and initialization.
+
+For digits $u,v<R$ the product is
+$(C_{u+v}-C_u-C_v)/2$, using a single right shift for the division
+by two. Both subtractions are exact. To multiply words $x,y$, first
+define the product with a single digit by expanding $x$ from the low
+end. If $x=x_0+Rx'$ with $x_0<R$, use
+\[
+    xv=x_0 v+R(x'v).
+\]
+Then expand $y=y_0+Ry'$ and use $xy=xy_0+R(xy')$. Unroll each
+expansion to $128$ digits, returning zero at depth $128$. Each
+quotient is a right shift and the low digit uses two shifts and a
+subtraction. Scaling by $R$ uses one left shift. In either expansion
+both summands and the unshifted recursive product are at most the
+full product of that call. Induction therefore gives a legal exact
+evaluation whenever the original product fits, even with a zero
+operand and a maximal other operand.
+
+The previous addresses were all below $48N$. They still address the
+simulated data after translation, and no translated store reaches
+the squares. The same execution induction applies. If $p'$ is the
+division-free program and $W'_{p'}$ the expression weight for this
+second translation, $W'_{p'}+2$ times the previous budget covers
+both the execution and the new startup since that budget exceeds
+$350N+1$. The constant in \eqref{eq:quartic} can thus be taken as
+$((W_p+3)(W'_{p'}+2))^4$. This proves Theorem~\ref{thm:main}.
+\hfill$\square$
+
+
+\section{All inversion counts in one run}\label{sec:vector}
+We prove Theorem~\ref{thm:vector}. The obstacle to returning the
+entire sequence $I$ is the width of a partial answer. It can take
+$K$ bits even when a record occupies $L$ bits. We store only a
+residue. To recover the answer, an estimate with a large additive
+error suffices. We will get such an estimate by updating just one
+counter per point.
+
+\subsection{The contribution of one strip}
+Stable ranks preserve the truth of $A[j]>A[i]$ whenever $j<i$.
+Append the same increasing suffix as in Section~\ref{sec:count}.
+It changes no old answer and its new answers are zero.
+For padded rank $x_i$ and integer $b>0$ write
+\[
+  D_i(b)=\sum_{j<i}[\floor{x_j/b}>\floor{x_i/b}].
+\]
+Initially all entries in bank nine are zero. We maintain
+$I_i-D_i(b)$ there, starting with $b=1$.
+For a strip of radix $d$ put
+\[
+ u_i=\floor{x_i/b},\qquad g_i=\floor{u_i/d},\qquad t_i=u_i\bmod d.
+\]
+The desired increment is
+\begin{equation}\label{eq:piece}
+ F_i=D_i(b)-D_i(bd)=\sum_{j<i}[g_j=g_i,\ t_j>t_i].
+\end{equation}
+The equality follows by splitting the comparison at the quotient.
+The next base is $bd$. At $b=N$ every $D_i(b)$ is zero. A final
+scan sums the entries into bank one.
+
+For a binary strip, $F_i$ is zero for odd $u_i$, and for even $u_i$
+it is the number of earlier occurrences of $u_i+1$. A frequency
+array indexed by $u$ gives a linear-time scan. Clear indices through
+$N$ so even the unused sibling read for an odd key is valid.
+Use this version on all bits if $h<64$, and just the lowest $3h$
+bits otherwise.
+
+\subsection{Computing short residues}
+In the large branch set
+\[
+  l_*=\floor{L/4},\qquad C=2^{3l_*}.
+\]
+Take strips of $l_*$ bits, shortening the last as before, so that
+$d\le 2^{l_*}$, $dC\le2^L$ and $2d^2\le C$. We compute
+$v_i=F_i\bmod C$. Group the $t_i$ by $g_i$ and pack as before.
+Multiply each occupied word (including the final partial or zero
+word) by $C$. Each original field is below $d$, so this puts the
+digits above empty residue fields with no carry between records.
+The product is below $2^W$. The algorithm visits exactly the
+allocated word prefixes in each group.
+
+When the remaining radix is $e$, the record for $i$ has value
+\begin{equation}\label{eq:vec}
+  (u_i\bmod e)C + \big((D_i(be)-D_i(bd))\bmod C\big)
+\end{equation}
+in the stream for $\floor{u_i/e}$, in order of $i$.
+This holds for $e=d$. Consider splitting from $ek$ to $e$, where
+$k\le s$ is the next digit radix. The next tag is the record divided
+by $eC$ and rounded down. It equals $\floor{u_i/e}\bmod k$.
+By~\eqref{eq:piece}, the increment in the low field is precisely
+the number of earlier larger tags in this parent, reduced modulo $C$.
+
+Prepare a scratch copy of the parent with these increments applied.
+Start a word $P$ at zero, using $s$ fields of $L$ bits. Field $P_t$
+is the number of tags above $t$ in the preceding batches, modulo
+$C$. Assemble all $M$ current tags in a word $Z$ as in the scalar
+program. For each input word of the batch, the bank-$22$ table takes
+its row number $a_0$, the word itself, $Z$ and $P$. In the field for
+$j\in[B]$ put $r=a_0B+j$, $t=Z_r$ and replace the old value $x$ by
+\[
+  \floor{x/C}C+
+   \left(\left(x+P_t+\sum_{l<r}[Z_l>t]\right)\bmod C\right).
+\]
+After all rows the bank-$23$ table on $P,Z$ adds
+$\sum_{l<M}[Z_l>t]$ to each $P_t$, reducing modulo $C$.
+These formulas are bounded expressions of Section~\ref{sec:tables}.
+The counter word occupies $sL\le W$ bits. All summands are small
+enough that even $2\cdot 2^L+M<U$, and $C\mid 2^L$ ensures the
+updated fields still fit. The expression language also defines
+each unused entry safely.
+
+Only residues have changed, so the scalar code can route the
+scratch copy with divisor $eC$. This retains the remainder modulo
+$eC$ in each child and proves~\eqref{eq:vec} by induction. For this
+reuse the implementation resets the scalar accumulator per parent
+and discards its scalar answer, which still satisfies the original
+overflow bound. Bank one holds $P$ only during preparation.
+Since $M\mid b$, every child fits the original full-batch layout.
+At $e=1$ the stream for $u_i$ holds just the residues, in input order.
+It starts at address $4bu_i$ of bank three. With
+$c_u=\abs{\{j<i:u_j=u\}}$, the field for $i$ is at word offset
+$\floor{c_{u_i}/B}$ and lane $c_{u_i}\bmod B$. Its ordinal is below
+$b$, the exact size of that stream. The final scan computes these
+ordinals as it goes. No inverse permutation or stored original
+position is needed.
+
+\subsection{A rotating estimate}
+Along with the frequency array $c$, maintain an array $G$ of $N$
+estimates. Clear both at the start of a strip. At position $i$
+first read $v_i$ as above, then compute
+\begin{equation}\label{eq:recover}
+  A_i=G[u_i]+d^2,\qquad
+  F_i=A_i-\big((A_i+C-v_i)\bmod C\big).
+\end{equation}
+Add $F_i$ to the appropriate output entry. Finally set
+$r=c_{u_i}\bmod d$. If $r<t_i$, increase $G[g_i d+r]$ by $d$.
+Then increment $c_{u_i}$. These updates cost constant time. In
+particular there is no loop over the possible target digits.
+
+To verify the estimate, fix group $g$ and target digit $r$.
+A higher digit $t$ with $c$ occurrences so far has contributed
+$d$ times the number of integers in $[c]$ congruent to $r$ modulo
+$d$. Each full cycle of $d$ occurrences contributes $d$.
+A partial cycle contributes zero or $d$, so the absolute difference
+from $c$ is at most $d-1$. Summing over fewer than $d$ higher
+digits gives
+\[
+     |G[u_i]-F_i|<d^2.
+\]
+Consequently $F_i\le A_i<F_i+C$. Since $v_i<C$, the inner
+subtraction in~\eqref{eq:recover} is nonnegative, the remainder
+equals $A_i-F_i$, and the outer subtraction is exact.
+During this scan the estimates stay below $N+d^2$ and
+$A_i+C\le N+2d^2+C\le3N$, since $C\le U\le N$. The only
+estimate address updated is strictly below $u_i$.
+The frequency and estimate arrays reuse banks two and four.
+For binary strips the implementation also performs the rotating
+updates, but the sibling count already gives the answer.
+
+For a numerical example take $d=4$, $C=64$, $b=128$ and a query
+digit of one. Suppose digits two and three of the same group have
+appeared $73$ and $69$ times. The correct increment is $142$.
+The stream yields $14$ after two wraps. The estimate is
+$4(18+17)=140$, since neither partial cycle has reached slot one.
+The upper endpoint is $156$, and subtracting
+$(156+64-14)\bmod 64=14$ gives $142$.
+
+\subsection{Cost of the vector program}
+A sweep includes clearing counters, reading each rank with padding,
+computing a contribution, and updating both arrays and the answer.
+The recovery expression costs $38$ operations, including field
+extraction. Allow $230$ per point and $300N$ per sweep with loop
+overhead and clearing. The answer array is initialized separately.
+The binary branch, including ranking, costs at most
+$3200N+700KN\le3900KN$. Thus
+\[
+  T^4H \le (n+1)^4 K^2\,2^{2H+70}.
+\]
+For $H\le576$, $2H+70\le512J$, by splitting at $H=128$.
+Also $2H+70\le 2^{21}J_*^2$ in this range.
+
+For the large branch, $4l_*=L$ since $4\mid s$. There are
+$R_1=\ceil{(K-3h)/l_*}\le4R_0$ strips. Each strip uses at most
+$L/h$ digit levels. Per batch the preparatory copy costs at most
+$240s$ for reading, tag collection, the row lookups and the
+counter lookup. Including all parent overhead, the new level
+budget is
+\[
+       T_{**}=(N/M)(3400s+800g)\le2T_*.
+\]
+In addition to the original regrouping, opening the residue fields
+costs at most $100N$ per strip, since each group takes at most $80$
+times its length plus constant loop costs. Including the recovery
+scan, the total satisfies
+\begin{align*}
+ T &\le 3200N+1800N+100N+960hN\\
+   &\quad+R_1\big(620N+(L/h)(T_{**}+60)+40\big)
+      \le 2^{32}NBE .
+\end{align*}
+Here the setup includes building two more tables. We used $h\le B$
+and the previous bounds on $R_0$ and $R_0(L/h)(T_*+60)$.
+It follows that $T^4H\le(n+1)^4K^2\,2^{144}E^4$, which
+implies~\eqref{eq:quartic} since $J\ge2$ and $J_*\ge1$ on this branch.
+All scratch arrays and the extra tables fit in the same bank
+capacities. Neither arithmetic translation shifts the two output
+banks. Applying both translations proves the restricted variant and
+completes the proof of Theorem~\ref{thm:vector}.
+\hfill$\square$
+
+\subsection{Offline dominance and rectangle counts}
+\begin{corollary}\label{cor:offline}
+Given a list of red points and a list of closed axis-aligned
+rectangles, count the red points in each rectangle, with
+multiplicity. Let $n$ be the combined length and each coordinate
+an unsigned $16(K+1)$-bit word. A fixed program on $128(K+1)$-bit
+words using addition, truncated subtraction, comparison, shifts and
+memory achieves~\eqref{eq:quartic} up to a constant multiplier on the
+right with $32$ banks of $256(n+1)$ words each. This includes weak
+dominance queries by taking the lower corner to be the origin.
+\end{corollary}
+
+\begin{proof}
+Write a rectangle as $[a,b]\times[c,d]$, with $a\le b$ and $c\le d$.
+We first describe one corner calculation. Regard the corner of each
+query as a blue point. Each coordinate imposes either a weak upper
+test ($x\le b$) or a strict lower-endpoint test ($x<a$), and
+similarly for $y$. Number the $r$ red points first, followed by the
+blue points in query order. Assign distinct increasing ranks
+$X_i,Y_i\in[n]$ separately in the two coordinates. For a weak
+test use stable ranks in the given order. For a strict test
+reverse the input before ranking and undo the reversal on the
+array of ranks. Thus for a red $i$ and a blue $j$,
+$X_i<X_j$ is precisely the first test, including its tie rule.
+The analogous assertion holds for $Y$.
+
+Scatter $n-Y_i$ to position $X_i$ and run the vector program
+of Theorem~\ref{thm:vector}. Gather its entries at positions
+$X_j$. Repeat with every red key replaced by zero and all blue
+keys unchanged. At a blue $j$, the second answer counts just the
+earlier blue positions with larger key, since blue keys are positive.
+Subtracting it from the first gives the number of red $i$ passing
+both tests. Both calls use length $n$, even for an empty color class.
+
+Let $U$ denote a weak upper test and $L$ a strict lower-endpoint
+test. With the two letters denoting the choices for $x$ and $y$,
+return $UU+LL-LU-UL$. For each red point this is the expansion of
+\[
+   ([x\le b]-[x<a])([y\le d]-[y<c]).
+\]
+The sum of the two positive counts is at most $2r$ and at least
+the sum of the negative counts. Neither subtraction truncates.
+No endpoint arithmetic is required.
+
+\paragraph{Storage and charges.}
+The register holding $n$ is unchanged. At offset $D=128(n+1)$,
+banks zero through three hold the $a,b,c,d$ columns, each
+prefixed by the corresponding red coordinate array. For instance
+$x$ occurs at the start of both the $a$ and the $b$ column.
+Bank four holds $r$ at $D$. This input layout takes a linear copy
+from ordinary coordinate pairs. The fixed program starts with the
+four columns. It saves $X,Y$ in banks six and seven, the first
+gathered vector in bank eight, and the four corner results in
+banks ten through thirteen, each starting at $D$. Bank five
+receives the final answers from cell zero in query order.
+All saved indices are below $2D$ and $32\cdot 2D\le 2^{128(K+1)}$.
+
+Each of the sixteen jobs uses the first $64N\le D$ cells per bank.
+Clear the first $D$ cells of all banks before each job, then
+populate bank zero. A job cannot change saved data. Indeed an
+execution with a smaller bank capacity extends to the larger one
+while preserving all higher cells, by induction on expressions and
+commands. Clearing costs at most $32001(n+1)$, populating at most
+$110(n+1)$, and saving at most $120(n+1)$, by counting the fixed
+loops and their address expressions. Let $T_0$ be the budget of the
+ordinary word-key vector algorithm, including its $3200N$ ranking
+allowance. It also covers a ranking job alone. For either source
+program $p$, put
+\[
+  F_p=(W_p+3)(W'_{p'}+2)+34000
+\]
+with the two weights of Section~\ref{sec:time}. Each job including
+its surrounding scans costs at most $F_p T_0$, since $T_0\ge n+1$.
+The final scan costs at most $120T_0$. There are eight ranking
+jobs and eight vector jobs. With sixteen sequence charges the
+multiplier in~\eqref{eq:quartic} can be taken to be
+$(8F_{\rm rank}+8F_{\rm vector}+136)^4$.
+\end{proof}
+
+\section{Formalization and limitations}\label{sec:formal}
+The Lean~4 development uses finite code and a checked execution
+relation \lean{Inv.RAM.Run}. Each successful expression evaluation
+requires word-sized operands and result, a legal operation and,
+for a read, an in-range index. Stores and loops have their own
+address and iteration rules. A weakening rule permits an upper
+budget. By induction on derivations, \lean{Inv.RAM.Run.sound}
+identifies the resulting memory with the deterministic interpreter
+and bounds its charge. Intermediate memories in the loop rule are
+witnesses to executing each iteration in sequence. No arbitrary
+memory transition has a rule. The pair specification is a double
+sum of indicators over index ranges.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Claim & Lean declaration\\
+\midrule
+First circuit & \lean{Fast.Scale.closed}\\
+Commutator polynomial & \lean{Fast.Cascade.bounded_conjugation}\\
+Block selection & \lean{Fast.Cascade.Flexible.select}\\
+Selected conjugations & \lean{Fast.Cascade.marked_cost}\\
+Smaller weighted sums & \lean{Fast.Cascade.supply}\\
+Stronger circuit & \lean{Fast.Cascade.closed}\\
+Permutations & \lean{Inv.RAM.exact_inversion_bound}\\
+Interpreter corollary & \lean{Inv.RAM.exact_inversion_execute}\\
+Word keys with ties & \lean{Inv.RAM.exact_word_inversion_bound}\\
+Without division & \lean{Inv.RAM.division_free_inversion_bound}\\
+Add and shift & \lean{Inv.RAM.multiplication_free_inversion_bound}\\
+Inversion sequence & \lean{Inv.RAM.exact_word_inversion_vector}\\
+Restricted sequence & \lean{Inv.RAM.multiplication_free_inversion_vector}\\
+Rectangle counts & \lean{Inv.RAM.offline_rectangle_bound}\\
+Asymptotic comparison & \lean{Inv.RAM.every_fixed_loss}\\
+\bottomrule
+\end{tabular}
+\caption{Entry points. The main RAM results are in \lean{Fast/Main.lean}.}
+\end{table}
+
+Eight RAM theorems have independent statements in
+\lean{Challenge.lean}. The scalar programs are
+\lean{Fast.Tab.program} and \lean{Fast.Tab.onWords}.
+The vector program is \lean{Fast.Vec.onWords}. Both word-key programs
+can be translated by \lean{Fast.Arith.compile} followed by
+\lean{Fast.Shift.compile}. The individual specification
+\lean{Inv.inversionsEndingAt} sums indicators over the prefix before
+a given index. For Corollary~\ref{cor:offline},
+\lean{Fast.Geo.program} computes the length of the list filtered by
+the four inclusive inequalities, separately for each rectangle.
+
+For every integer $Q\ge1$ and $D\ge0$, beyond a threshold
+depending only on these parameters and the final program, we have
+\[
+    D T^{4Q} H^Q \le (n+1)^{4Q} K^{2Q} H .
+\]
+Indeed $D(c\,2^{512J})^Q\le H$ eventually for every fixed
+multiplier $c$. Taking $1/(4Q)\le\eta$ gives the little-$o$
+comparison in the introduction. No such threshold is needed as input.
+The historical comparison, interpretation of asymptotic notation and
+experimental checks are separate from the formal integer claims.
+
+The bound is intended for asymptotic analysis. Both the activation
+threshold and the cost of exhaustive circuit search rule out a
+practical implementation of the fast branch at ordinary sizes.
+Tests of the exported program on small permutations exercise the
+binary branch. Separate small-parameter tests of the packed counting
+code use elementary Walsh circuits and evaluate tables on demand.
+They do not execute the full search at its intended parameters.
+The expanded arithmetic expressions are also tested separately, with
+equal subtrees shared for value checks. The cost proof charges the full
+expansion. Even the replacement for a product of two registers has
+over $43$ million expression nodes.
+
+\paragraph{Limits of the method.}
+The factor $\loss$ remains. Each reduction of a weighted sum
+uses a constant number of smaller weighted sums. Those constants
+multiply over the reductions within a transform. A polynomial
+in the logarithm of the width remains, and this factor recurs as the
+transform width shrinks. This leaves open the exact square-root
+rate for Walsh circuits. The depth and size results of
+Ye \cite[Appendix A]{ye} also give fixed-loss bounds near that
+regime. For inversions, even a constant transposition rate in a
+strip method has a limitation. With strips of width $l$, digit
+width $h$ and rate $F$, the two terms to balance are of order
+$nK/l$ for grouping and $nlF/h$ for the packed levels. A choice
+$h=O(H)$ and $F=1$ still gives a minimum of order
+$n\sqrt{K/H}$ for this expression. This observation concerns
+that accounting only. It gives no general lower bound.
+In particular, the construction does not achieve
+$O(n\log^{0.49}n)$ or $O(n\log\log n)$.
+
+\paragraph{Related formalizations.}
+The \href{https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/130.md}
+{Lean development} for~\cite{fourier} includes the circuit bounds
+for general finite abelian groups with a fixed positive exponent
+loss in the upper bound. Sussman's
+\href{https://github.com/jacobalansussman/wht-power-saving-lean/tree/0788bc656827ff2e7e44f5a77299eea19f0002fe}
+{exact-arithmetic Fourier development} addresses a different RAM
+model. The \href{https://github.com/rtyu-1/coded-sorting-lean/tree/b6028c386af83ed545ddbb65a8814db846f87112}
+{formalization of coded sorting} by Li, Li and Liu counts
+external-memory transfers. We use independent Lean proofs and charge
+all word operations in the inversion program.
+
+\begin{thebibliography}{9}
+\bibitem{cp}
+Timothy M. Chan and Mihai P\u{a}tra\c{s}cu.
+\href{https://people.csail.mit.edu/mip/papers/invs/paper.pdf}
+{Counting inversions, offline orthogonal range counting, and related
+problems}. In \emph{SODA}, 2010.
+
+\bibitem{hvh}
+David Harvey and Joris van der Hoeven.
+\href{https://arxiv.org/abs/2503.22848v1}
+{Integer multiplication is at least as hard as matrix transposition}.
+arXiv:2503.22848v1, March 28, 2025.
+
+\bibitem{fourier}
+OpenAI.
+\href{https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-logarithmic-exponent-of-finite-Fourier-transforms-November-24-2026}
+{The logarithmic exponent of finite Fourier transforms}.
+Preprint, November 24, 2026.
+
+\bibitem{tape}
+OpenAI.
+\href{https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-logarithmic-exponent-of-integer-multiplication-on-tapes-November-24-2026}
+{The logarithmic exponent of integer multiplication on tapes}.
+Preprint, November 24, 2026.
+
+\bibitem{ye}
+Lixi Ye.
+\href{https://arxiv.org/abs/2612.27217v1}
+{Depth--size tradeoffs for the Walsh--Hadamard transform}.
+arXiv:2612.27217v1, December 16, 2026.
+
+\bibitem{yin}
+Mingxuan Yin.
+\href{https://hexagonmath.org/2612.03386v2}
+{Counting inversions on the word RAM via block transposition}.
+Hexagon 2612.03386v2, December 17, 2026.
+
+\bibitem{zhou}
+Mingxun Zhou.
+\href{https://hexagonmath.org/2612.04206v2}
+{Sub-$N\log N$ oblivious sorting and permutation: Breaking the
+balls-and-bins lower bound}.
+Hexagon 2612.04206v2, December 19, 2026.
+\end{thebibliography}
+\end{document}

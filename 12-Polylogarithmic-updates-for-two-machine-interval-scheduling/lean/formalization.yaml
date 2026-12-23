@@ -1,0 +1,124 @@
+version: v0.4
+
+project:
+  name: Polylogarithmic updates for two-machine interval scheduling
+  description: >-
+    An exact deterministic online algorithm maintains the maximum number
+    of half-open intervals schedulable on two identical machines. Insertions
+    and deletions by handle have amortized cost O(log^8 n) at logarithmic
+    arithmetic width and O(log^9 n) with quadratic bit charges.
+    Preprocessing and peak space are near-linear in the maximum live size n. A projection returns the count. A separate
+    call lists an optimal subset of size a from s live jobs in worst-case
+    time O(1 + a log(2 + s/(a+1))), including output. Handles and endpoints
+    are ordered symbols. Intervals can coincide, nest or touch. One fixed
+    program and two absolute constants cover all legal histories without advance size
+    information. The proof compiles sparse samples of two coupled greedy
+    trajectories to finite programs with explicit work charges. It also proves
+    the equivalence with partition into chronological lists and the
+    uniqueness of execution results and costs.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS]
+  msc2020: [68P05, 68W27, 90B35]
+
+sources:
+  - title: Polylogarithmic updates for two-machine interval scheduling
+    type: paper
+    relationship: formalizes
+    location: >-
+      Theorem 1.1 and the schedule equivalence in Section 2 of
+      ../paper/main.pdf relative to this file in the same revision.
+    note: >-
+      The manuscript and the formal development were produced together.
+      This project develops the two-machine construction, including
+      the second trajectory, the repair rule for a maximum and the
+      charging argument for repeated changes.
+  - title: Exact dynamic interval scheduling with polylogarithmic update time
+    authors: [Takuya Akiba]
+    type: paper
+    id: https://hexagonmath.org/2612.05435v1
+    relationship: adapts
+    note: >-
+      We use the one-machine ideas of maintaining cumulative versions
+      and exploiting a common old finish. The two-machine case needs an
+      additional action and accounting for many distinct old finishes.
+  - title: Sublinear Dynamic Interval Scheduling (on one or multiple machines)
+    authors: [Paweł Gawrychowski, Karol Pokorski]
+    type: paper
+    id: https://arxiv.org/abs/2203.14310v2
+    relationship: background
+    note: >-
+      The multiple-machine greedy rule and the earlier exact two-machine
+      bound in Theorem 18 provide the comparison. We give a full greedy
+      proof and a different dynamic algorithm.
+  - title: New Partitioning Techniques and Faster Algorithms for Approximate Interval Scheduling
+    authors: [Spencer Compton, Slobodan Mitrović, Ronitt Rubinfeld]
+    type: paper
+    id: https://arxiv.org/abs/2012.15002v5
+    relationship: background
+    note: Theorem 20 allows a multiplicative approximation on multiple machines.
+
+related_formalizations:
+  - id: https://github.com/iwiwi/algorithm-proofs/tree/922c325a3dddd24d511c1235da05bc51e8296b7c/07-Exact-dynamic-interval-scheduling-with-polylogarithmic-update-time
+    relationship: builds-on
+    note: >-
+      The earlier one-machine project informed the mathematical approach
+      and the presentation. The present development does not import its
+      Lean sources. It verifies its own first-order programs, machine model
+      and resource bounds.
+
+status:
+  scope: >-
+    Two.two_machines proves equivalence of depth at most two and partition
+    into chronological machine lists. Two.execution_unique proves uniqueness
+    of both result and charge. Two.dynamic_two_machines gives a uniform
+    algorithm and two absolute constants. For m initial jobs, q edits,
+    peak size n, L = 2 + floor(log2(n+1)) and any pricing width 1 <= w <= L,
+    startup with the first report costs O((m+1)L^6/w), total work costs
+    O(((m+1)L^6 + q L^9)/w) and peak charge is O((n+1)L^9/w).
+    The trace counts every edit, export, renewal and subsequent count.
+    All count states additionally support a separately charged listing.
+    The proof uses the concrete witness Two.scheduler. The additional
+    interpreter theorem Two.Ordered.Driver.verified replays both kinds
+    of output and bounds the extra total charge and temporary space.
+    It uses a persistent 2-3 tree of tickets and charges its construction
+    to subtree joins.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: >-
+        Lean 4, Lake, Comparator, kernel replay, Python differential tests,
+        a C++ instruction simulator and pdfLaTeX.
+      prompting_notes: >-
+        The user posed the two-machine problem, suggested composing greedy
+        frontiers, supplied prior work and requested a new proof and
+        resource analysis. Codex investigated the sources, developed the
+        algorithm and arguments, wrote the Lean code, paper, tests and
+        documentation, and performed local checks.
+
+fidelity:
+  divergences: >-
+    Ordered symbols use one linear order. Separate handle and time orders
+    can be combined by a tagged ordered sum. The bounds use the stated
+    machine with an allocation charge for all work in each live arena.
+    Width discounts only integer arithmetic. No worst-case update time,
+    small constants, weighted objective or extension to three machines
+    is claimed.
+    The separate executable examples and simulator are diagnostic only.
+
+review:
+  status: self-assessed
+  notes: >-
+    The development agent checked statements, dependencies, proof replay,
+    charges and finite tests. The separate Challenge contains three
+    intentional statement placeholders. The proof counts cover Solution
+    and its dependencies. No independent human review is asserted.

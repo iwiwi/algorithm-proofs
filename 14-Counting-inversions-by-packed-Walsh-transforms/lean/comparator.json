@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Fast.Main",
+  "theorem_names": [
+    "Inv.RAM.exact_inversion_bound",
+    "Inv.RAM.exact_word_inversion_bound",
+    "Inv.RAM.division_free_inversion_bound",
+    "Inv.RAM.multiplication_free_inversion_bound",
+    "Inv.RAM.exact_word_inversion_vector",
+    "Inv.RAM.multiplication_free_inversion_vector",
+    "Inv.RAM.offline_rectangle_bound",
+    "Inv.RAM.every_fixed_loss"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

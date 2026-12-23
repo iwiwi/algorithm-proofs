@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Diameter.exact_planar_diameter",
+    "Diameter.signed_planar_diameter",
+    "Diameter.banded_planar_diameter",
+    "Diameter.phased_planar_diameter",
+    "Diameter.hub_planar_diameter"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

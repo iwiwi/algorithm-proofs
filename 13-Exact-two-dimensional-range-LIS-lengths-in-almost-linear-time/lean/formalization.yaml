@@ -1,0 +1,144 @@
+version: v0.4
+
+project:
+  name: Exact two-dimensional range LIS lengths in almost-linear time
+  description: >-
+    Given a permutation of length n and up to n closed rectangles in the
+    index–value plane, a deterministic word RAM program computes all strict
+    longest increasing subsequence lengths in n^(1+o(1)) worst-case total
+    time and words. This includes preprocessing. An offline variant reduces
+    peak space to O(n log^3 n) words within the same time.
+    A static index with n^(1+o(1)) construction time and space answers
+    a rectangle in O(log-star n) worst-case time. For each fixed positive integer d,
+    another index uses O_d(n^(1+1/d)) preprocessing and constant time
+    per query. These times are independent of the output lengths.
+    Two further programs emit the values of one optimal subsequence in
+    order within the same bounds plus time linear in the number emitted.
+    The algorithms share trees of score increments at each index cut.
+    A winner from the last row on which a block wins directs searches on
+    earlier rows. Two moments of partial ranks identify a vector of
+    comparisons in the fastest search.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS, math.CO]
+  msc2020: [68P05, 68Q25]
+
+sources:
+  - title: Exact two-dimensional range LIS lengths in almost-linear time
+    type: paper
+    relationship: formalizes
+    location: >-
+      paper/main.pdf in this project at the same revision,
+      Theorems 1.1 and 1.2, Table 3 and Propositions 7.2, 9.4, 12.1 and 13.1
+    note: >-
+      The manuscript and the Lean proof were developed together.
+      The proof covers both batch algorithms, the static length indexes
+      and the output-sensitive variant.
+  - title: Fully dynamic longest increasing subsequences with near-square-root update time
+    type: paper
+    relationship: adapts
+    location: December 2026 manuscript, Sections 3 and 4
+    note: >-
+      Adapt the sweep on possible first letters and the representation by
+      normalized profiles. The new construction handles four query endpoints
+      on a fixed permutation. It requires no result on dynamic updates.
+  - title: Near-linear preprocessing for range weighted longest increasing subsequence queries
+    type: paper
+    authors: [Keisuke Korogi]
+    id: https://arxiv.org/abs/2610.20983v1
+    relationship: background
+    location: Theorem 1.1 and Lemma 4.1
+    note: >-
+      A single crossing lets a persistent tree merge two envelopes.
+      We prove the needed comparison and the stronger valley property
+      directly for unit weights.
+  - title: Range longest increasing subsequence and its relatives
+    type: paper
+    authors: ["Karthik C. S.", Saladi Rahul]
+    id: https://doi.org/10.4230/LIPIcs.ITCS.2026.87
+    relationship: background
+    location: Theorems 1 and 3
+    note: >-
+      Gives a randomized offline reporting bound and distinguishes colored
+      queries. We study the uncolored case and separate the cost of
+      obtaining a length from that of emitting a chain.
+  - title: Deterministic algorithms for range LIS and its relatives
+    type: paper
+    authors: [Filippo di Gravina, Francesco Damiano Di Gregorio]
+    id: https://arxiv.org/abs/2611.40031v1
+    relationship: background
+    location: Theorems 2.1, 5.1 and 5.2
+    note: >-
+      Compare the output-sensitive reporting bound and the length bound
+      obtained by setting all weights to one and using a single color.
+  - title: An almost optimal edit distance oracle
+    type: paper
+    authors: [Panagiotis Charalampopoulos, Paweł Gawrychowski, Shay Mozes, Oren Weimann]
+    id: https://arxiv.org/abs/2103.03294v1
+    relationship: background
+    location: Theorem 1 and the point-location construction
+    note: >-
+      Motivates searching among sites at a cut. The proof constructs the
+      search structures from sparse increasing-subsequence profiles.
+
+related_formalizations:
+  - id: DynamicLIS.Square.RAM.exact_dynamic_lis
+    relationship: other
+    note: >-
+      The Lean development accompanying the December 2026 dynamic LIS
+      manuscript concerns the global length under rank edits. We studied
+      it and developed a separate implementation and proof for rectangles.
+      The only library dependency is the standard library bundled with Lean.
+
+status:
+  scope: >-
+    Comparator targets RangeLIS.range_lis, RangeLIS.static_range_lis,
+    RangeLIS.accelerated_range_lis, RangeLIS.packet_range_lis,
+    RangeLIS.constant_range_lis, RangeLIS.reporting_range_lis,
+    RangeLIS.output_linear_range_lis and RangeLIS.range_lis_space. All eight prove termination,
+    attained optimal lengths, deterministic time and peak space bounds
+    on a word RAM. Static queries use the same prepared state with
+    a proved restoration law. Rectangles have ordered inclusive endpoints
+    in the grid. Empty intersections and the empty permutation are covered.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: >-
+        Lean 4, Lake, kernel replay, Comparator, Python, C++ and pdfLaTeX
+      prompting_notes: >-
+        The human posed the exact problem, asked for a fixed power saving
+        and an end-to-end Lean proof, suggested previous work and requested
+        independent checks.
+  notes: >-
+    Codex developed the algorithms and arguments, wrote the Lean sources,
+    manuscript and tests, and performed the local verification.
+
+fidelity:
+  divergences: >-
+    The programs implement the paper's asymptotic bounds by explicit
+    integer inequalities. The uniform targets quantify the powers
+    in the subpolynomial estimates after the programs. The two targets
+    for fixed exponents allow the programs to depend on the exponent. The
+    iterated logarithm uses bit lengths until reaching at most three.
+    Sites in the code use zero-based offsets. The reporting programs
+    emit values, which uniquely identify points of a permutation. Examples
+    and tests are outside the compared statements. The smaller-space
+    batch theorem charges a fixed array controller around repeated runs
+    of the word program. Scans, grouping and answer placement use
+    direct list semantics with explicit linear charges.
+
+review:
+  status: self-assessed
+  notes: >-
+    Local checks include statement comparisons, axiom audits, kernel
+    replays and independent executions. The eight deliberate statement
+    holes in Challenge are outside the solution. Human review remains outstanding.

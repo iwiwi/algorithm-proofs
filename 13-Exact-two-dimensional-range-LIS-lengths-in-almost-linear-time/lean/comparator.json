@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "RangeLIS.range_lis",
+    "RangeLIS.static_range_lis",
+    "RangeLIS.accelerated_range_lis",
+    "RangeLIS.packet_range_lis",
+    "RangeLIS.constant_range_lis",
+    "RangeLIS.reporting_range_lis",
+    "RangeLIS.output_linear_range_lis",
+    "RangeLIS.range_lis_space"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

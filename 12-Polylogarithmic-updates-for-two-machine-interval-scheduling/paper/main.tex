@@ -1,0 +1,2569 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Latin Modern glyph mappings adapted from the one-machine paper
+% of Akiba in this series, distributed under Apache-2.0.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Polylogarithmic updates for two-machine interval scheduling},
+  pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\lean}[1]{{\small\ttfamily\detokenize{#1}}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textit{#1}\enspace}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\len}{\operatorname{bits}}
+\newcommand{\adj}[1]{#1^{*}}
+\newcommand{\nxt}[1]{\operatorname{next}_{#1}}
+\newcommand{\tip}[1]{\operatorname{tip}_{#1}}
+\newcommand{\floorof}[1]{\operatorname{floor}_{#1}}
+\newcommand{\gate}{\pi}
+\newcommand{\syn}{\operatorname{sync}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\gain}{\operatorname{gain}}
+\newcommand{\pre}{\operatorname{pre}}
+\newcommand{\cross}{\operatorname{cross}}
+\newcommand{\sel}{\operatorname{sel}}
+\newcommand{\pass}{\operatorname{pass}}
+\newcommand{\rel}{\operatorname{rel}}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\fl}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\card}[1]{\lvert #1\rvert}
+\newcommand{\B}{\mathcal B}
+\newcommand{\M}{\mathcal M}
+\newcommand{\R}{\mathcal R}
+\newcommand{\U}{\mathcal U}
+\newcommand{\cL}{\mathcal L}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\blank}{\varnothing}
+\newcommand{\softO}{\widetilde O}
+\newcommand{\bitsize}{\lambda}
+\title{Polylogarithmic updates for\\two-machine interval scheduling}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a deterministic online algorithm that maintains the exact
+maximum number of intervals schedulable on two identical machines.
+With maximum live size $n$, insertions and deletions take
+$O(\log^9 n)$ amortized time with quadratic bit charges for integer
+arithmetic and $O(\log^8 n)$ with logarithmic arithmetic width.
+Peak space and preprocessing are near-linear. A single projection reads the count.
+With $s$ live jobs, a separate traversal lists an optimal subset of
+size $a$ in $O(1+a\log(2+s/(a+1)))$ worst-case time. No advance
+size bound is required.
+We lift the two greedy availability times to integers so that their
+quotients also record the objective. A marked first trajectory leaves
+a monotone scalar action for the other machine. Deleting one job can
+change this second action on many distinct old outputs. We show how
+to preserve historical actions on just the required inputs, and how
+to propagate changes through a maximum with coefficient one on the
+number of incoming changes. A Lean 4 proof verifies the answers and
+resource bounds for fixed finite programs.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+If an interval disappears from a one-machine greedy scan, all scans
+that took it had the same final finish. They all continued from the
+deleted interval. On two machines the other availability can remember
+where the scan began. In fact, a single deletion can change arbitrarily
+many distinct second outputs even when the first finish is constant.
+Our main task is to recover a useful form of the one-machine observation
+at every level of a balanced tree.
+
+\subsection{Result}
+An occurrence consists of a handle and a half-open interval $[\ell,r)$
+with $\ell<r$. Insertions supply a free handle and the two endpoints.
+Deletions specify a live handle, which can then be reused. Intervals can
+coincide, touch or nest, and all endpoint ties are allowed. The depth
+of a collection at $t$ counts occurrences with $\ell\le t<r$.
+Write $\OPT$ for the largest cardinality of a subcollection of depth at
+most two everywhere. Equivalently, the selected occurrences can be
+scheduled without overlap on two machines. We prove this equivalence
+in Section~\ref{sec:greedy}. In asymptotic bounds we write
+$\log x$ for $\log_2\max\{2,x\}$. For listing $a$ jobs out of $s$ live jobs put
+\[
+ d(s,a)=1+\fl{\log_2\max\{1,s/(a+1)\}},\qquad
+ \Lambda(s,a)=1+a\,d(s,a).
+\]
+
+\begin{theorem}\label{thm:main}
+There is a deterministic fully dynamic algorithm reporting $\OPT$ at
+initialization and after every update. Start with $m$ occurrences in
+any order and perform $q$ legal updates. Let $n$ be the maximum number
+of live occurrences, including the initial state, and put
+$L=2+\fl{\log_2(n+1)}$. For absolute positive constants $k,C_0$
+and every integer pricing width $1\le w\le L$, the following are
+upper bounds in the model below.
+\[
+\begin{array}{lr}
+\text{initialization including its report} & k(m+1)L^6/w,\\
+\text{total work including every report} & k((m+1)L^6+qL^9)/w,\\
+\text{peak space charge} & k(n+1)L^9/w .
+\end{array}
+\]
+A count uses one projection and a delivery charge of $16L$. With
+$s$ live jobs a separate call can list an optimal subset of $a=\OPT$
+occurrences, with their handles and endpoints, using at most
+$C_0\Lambda(s,a)$ additional work and temporary space. Both reporting
+bounds are worst case. No capacity, future
+operation or bound on key ranks is supplied to the programs.
+Requests may depend on all earlier answers.
+\end{theorem}
+
+We count comparisons and copies of ordered symbols or stable references
+at unit cost. Handles and times may use different totally ordered
+alphabets. A pointer or a constant-size record costs one unit up to a
+constant factor. An integer operation with total operand length
+$b$ pays $\max(b,\fl{b^2/w})$, counting at least two bits per operand.
+Only this arithmetic price varies with $w$. At $w=1$ the amortized
+edit charge is $O(L^9)$, at $w=L$ it is $O(L^8)$.
+The programs do not see $w$.
+Persistent dictionaries on these integers use binary
+tries with explicit traversal charges. We count all allocations by
+charging all work in the current arena until it is discarded. The peak
+includes simultaneously live old and new arenas. Section~\ref{sec:machine}
+specifies the exact costs, including transmission of the input, an edit,
+an exported list and the output. Reading a cached count by reference
+costs one unit. The $16L$ allows for copying its digits. The theorem
+gives no small constant and no worst-case update bound.
+
+In particular, listing after each edit and at initialization costs
+at most $C_0\sum_{i=0}^q\Lambda(s_i,a_i)$ extra, where $s_i,a_i$
+are the live size and optimum after $i$ edits. We have
+$a+1\le\Lambda(s,a)\le 1+a+s$ since $d(s,a)-1\le s/(a+1)$.
+Thus the combined peak is at most $k(n+1)L^9/w+C_0(2n+1)$.
+The list can have length $n$, even on the first request.
+
+\subsection{Earlier results}
+Gawrychowski and Pokorski~\cite{GP} maintain the exact count on any
+fixed number of machines. For two machines they follow two greedy paths
+up to a common ancestor and precompute transitions on a reduced family
+of states in each block. Akiba~\cite{Akiba} uses sparse maps for the
+one-machine problem. We use the idea of cumulative versions and the
+common old finish after an erasure. The second coordinate requires a
+different repair argument. Table~\ref{tab:prior} separates exact and
+approximate guarantees.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lclll@{}}
+\toprule
+Result & Machines & Guarantee & Update & Query\\
+\midrule
+\cite{GP}, Thm.~3 & 1 & exact & $\softO(N^{1/3})$ & $\softO(N^{1/3})$\\
+\cite{Akiba}, Thm.~1.1 & 1 & exact & $O(\log^3 n_0)$ & $O(1)$\\
+\cite{CMR}, Thm.~20 & $M$ & $1+\varepsilon$ & $O(M\log n/\varepsilon)$ & $O(\log n)$\\
+\cite{GP}, Thm.~18 & 2 & exact & $\softO(\sqrt N)$ & $\softO(\sqrt N)$\\
+Theorem~\ref{thm:main}, $w=1$ & 2 & exact & $O(\log^9 n)$ & $1+16L$\\
+Theorem~\ref{thm:main}, $w=L$ & 2 & exact & $O(\log^8 n)$ & $1+16L$\\
+\bottomrule
+\end{tabular}
+\caption{Unweighted dynamic scheduling. The bounds of~\cite{CMR}
+are worst case. The exact updates and the bounds of~\cite{GP} are
+amortized. Our query includes output delivery.}
+\label{tab:prior}
+\end{table}
+
+The theorem numbers refer to the versions in the bibliography.
+In~\cite{GP}, $N$ counts operations. The authors use distinct endpoints
+after perturbation and describe size epochs.
+In~\cite{Akiba}, $n_0$ is a fixed capacity.
+In~\cite{CMR}, the parameter $\varepsilon$ permits approximation.
+For a direct comparison with the exact two-machine bound, start empty,
+use distinct endpoints and ask for the count after each of $q\ge1$
+updates. Then $N=2q$, $n\le q$ and our total is
+$O(q\log^9 q)$ even at width one. Our guarantee also applies to arbitrarily long
+histories with small peak size.
+
+\subsection{How the proof fits together}
+A block of jobs has a first map $F$ and a diagonal second map $G$.
+Together they act on arbitrary pairs, including the change in objective.
+The truncation $D=\min(F+P,G)$ for a suitable period $P$ has a simple
+product rule. It is the upper envelope of the first maps after at most
+one erasure. Only when $F$ has a single output modulo $P$ can $D$
+lose information. At those vertices we send one special input to the
+children. This input depends only on the vertex's own first map, so
+a point edit changes requests only on one path and its siblings.
+
+We use a second tree dimension for time. Its logarithmically many
+versions differ by batches of insertions and undergo only erasures
+between rebuilds. Each vertex stores samples for moving between versions.
+Exact second maps would still be too expensive. We keep the newest map
+exact for its requested input and let older maps increase in a controlled
+way. A pointwise maximum corrects the composition of two child responses.
+A new output can win this maximum even when it did not win before.
+Section~\ref{sec:credit} accounts for these switches without multiplying
+the number of changes at every level. Sections~\ref{sec:cost}
+and~\ref{sec:machine} combine the charges, including all changes of
+integer labels and all rebuilds.
+
+
+\section{The greedy state}\label{sec:greedy}
+Sort the jobs by nondecreasing finish, breaking ties in any order.
+For the moment assume integer keys in $[0,P)$ for a positive integer
+$P$. The initial availability times are $0,0$. For general ordered
+keys one can use a formal bottom element. Write $x\le y$ for the two
+availability times and $c$ for the count. The usual greedy rule
+for identical machines~\cite[Section 3]{GP} makes the transition
+\begin{equation}\label{eq:greedy}
+(x,y,c)\longmapsto
+\begin{cases}
+(x,r,c+1)& y\le\ell,\\
+(y,r,c+1)& x\le\ell<y,\\
+(x,y,c)& \ell<x .
+\end{cases}
+\end{equation}
+Thus it uses the latest available machine that can take the job.
+The bound $y\le r$ holds before every step.
+
+\begin{lemma}\label{lem:full}
+A collection has depth at most two if and only if it can be partitioned
+into two chronological lists, with each finish at most every subsequent
+start in the same list. On such a collection the greedy scan accepts
+every job.
+\end{lemma}
+\begin{proof}
+Two such lists give depth at most two. In the other direction, consider
+the accepted prefix up to any step. For every $t<y$ in the time domain
+there is a point of depth at least one in $[t,y)$. For every $t<x$
+there is a point of depth at least two in $[t,y)$. These assertions
+are vacuous initially. The first follows thereafter from the last job
+finishing at $y$. When a new job replaces $y$, the second assertion
+persists with the same witness. When it replaces $x$, the new smaller
+availability is the old $y$. For $t<y$, use the first assertion at
+$\max(t,\ell)<y$. Its witness is covered also by the new job.
+Rejection preserves both assertions.
+
+At a rejection, the second assertion at $t=\ell$ gives a point of old
+depth two below $y\le r$, contradicting depth at most two with the new
+job. Thus the scan accepts everything. The jobs assigned to each
+machine form the required list.
+\end{proof}
+
+\begin{lemma}\label{lem:optimal}
+The final count in~\eqref{eq:greedy} is $\OPT$.
+\end{lemma}
+\begin{proof}
+Compare the scan with the same rule on an arbitrary sublist. Just
+before each step let the respective states be $(x,y,c)$ and $(u,v,d)$.
+We claim
+\[
+ c\ge d,\qquad
+ c=d\ \Longrightarrow\ x\le u,\ y\le v,\qquad
+ c=d+1\ \Longrightarrow\ x\le v.
+\]
+If only the first scan accepts, the only new constraint can arise from
+a tie. Its new smaller time is at most $y\le v$. If both accept, their
+larger times become $r$. From a tie, when $v\le\ell$ both replace their
+larger times, and otherwise the new first smaller time is at most
+$y\le v$, the new second smaller time. A lead of one is also preserved.
+If only the sublist accepts then $u\le\ell<x$, ruling out a tie.
+For a lead of one, $x\le v$ implies $\ell<v$, so the sublist moves to
+$(v,r,d+1)$ and $x\le v$, $y\le r$. For a lead of two use $x\le r$.
+All remaining cases preserve the inequalities immediately.
+The claim holds initially, so Lemma~\ref{lem:full} bounds the size of
+every feasible sublist by the full count. The jobs accepted by the full
+scan are feasible.
+\end{proof}
+
+\head{Example.}
+Take $A=[0,3)$, $B=[1,4)$, $C=[2,5)$ and $D=[3,5)$,
+in that order. With just $A,B$ the count is two. Inserting $C$ leaves
+it at two. Inserting $D$ gives three since $D$ can follow $A$.
+Erasing $A$ gives two. Inserting $[0,1)$ with the freed handle gives
+three, since it can precede $B$ while $C$ runs on the other machine.
+We will use the four-job state again.
+
+\section{A scalar representation of both machines}\label{sec:lifts}
+\subsection{Turns and gates}
+Call a nondecreasing map $f\colon\Z\to\Z$ a \emph{lift} if
+$f(x+P)=f(x)+P$. We use ordinary integer order, even for values with
+different numbers of turns. A set of residues is identified with its
+periodic extension whenever used for membership. Write $[y]$ for the
+residue of $y$ in $[0,P)$. For an integer $b$ let $\langle x\rangle_b$
+denote the unique translate of $x$ in $(b-P,b]$.
+
+For $b-P<a\le b$ the gate
+\begin{equation}\label{eq:gate}
+ \gate_{a,b}(x)=\min\{x,a+P\ceil{(x-b)/P}\}
+\end{equation}
+collapses every translate of $[a,b]$ to its left endpoint, fixing
+the remaining points. It is a lift between $x-P$ (strictly) and $x$.
+For a job take $a=r-P$, $b=\ell$. A first input $p$ and a second
+input $x$ undergo
+\begin{equation}\label{eq:pair}
+ p\longmapsto f(p)=\gate_{a,b}(p),\qquad
+ x\longmapsto h_p(x)=\gate_{\max\{a,\langle p\rangle_b\},b}(x).
+\end{equation}
+The marked input $p$ follows the one-machine scan. The other action
+depends only on $[p]$. For a block, write $F$ and $H_p$ for the maps
+obtained by iterating~\eqref{eq:pair}, always using the current mark.
+Both are lifts in their argument, $F(x)\le H_p(x)\le x$, and for
+consecutive blocks $A,B$ we have
+\begin{equation}\label{eq:prod}
+ F_{AB}=F_B F_A,\qquad
+ H_{AB,p}=H_{B,F_A(p)}H_{A,p}.
+\end{equation}
+Juxtaposition of maps denotes composition, the right factor first.
+
+\begin{lemma}\label{lem:quotients}
+Suppose both input residues are at most the first finish of the block.
+The two output residues, sorted, are the greedy output times.
+The count added is the decrease in the sum of the two floor quotients
+by $P$.
+\end{lemma}
+\begin{proof}
+Subtract each input's own multiple of $P$ for the single-job calculation.
+For $0\le p,x\le r$, if $p\le\ell$, the first output is $r-P$.
+The second is $\min(p,x)$ when $x\le\ell$, and $x$ otherwise.
+If $p>\ell$ the mark stays at $p$ and the other input undergoes the
+ordinary gate, taking $r-P$ exactly when $x\le\ell$. Thus each acceptance
+removes one turn in total and has the effect of~\eqref{eq:greedy} on
+the sorted pair. The upper bound for the next step follows from finish
+order. Translation gives the assertion for arbitrary lifts of the inputs.
+\end{proof}
+
+In particular, starting both inputs at zero, the answer is
+\begin{equation}\label{eq:answer}
+ -\fl{F(0)/P}-\fl{H_0(0)/P}.
+\end{equation}
+For $A,B,C,D$ in the example, use $P=8$. The lifted pair evolves as
+\[
+ (0,0)\ \to\ (-5,0)\ \to\ (-5,-4)\ \to\ (-5,-4)\ \to\ (-11,-4).
+\]
+The two residues are $5,4$. The count is $2+1$.
+
+\subsection{A diagonal for all pairs}
+Set $G(x)=H_x(x)$. This single map and $F$ determine every $H_p$.
+
+\begin{lemma}\label{lem:meeting}
+For any two inputs,
+\[
+ H_p(x)=
+ \begin{cases}
+ F(x)&[F(p)]\ne[F(x)],\\
+ G(\min\{x,p+F(x)-F(p)\})&[F(p)]=[F(x)].
+ \end{cases}
+\]
+The map $G$ is a lift. If $F(x)<F(y)$ with distinct residues, then
+$G(x)\le F(y)$.
+\end{lemma}
+\begin{proof}
+Two first trajectories with distinct final residues have distinct
+residues at every earlier step. A marked single-job gate can differ
+from the ordinary gate on the other trajectory only if both ordinary
+images have the same residue. This proves the first case by induction.
+
+For equality of the lifted first outputs, take the lower input $u$
+and the higher $v$. If $u<v$, consider the first gate merging their
+ordinary trajectories. Immediately before it let their values be
+$s<t$. They have distinct residues, since unequal translates stay
+unequal translates. For the prefix, the diagonal at $u$ lies in $[s,t]$
+by $F\le H_u$ and $H_u(u)\le H_u(v)=t$. Both $s,t$ lie in one closed
+collapse interval. Marking $s$ sends every input in $[s,t]$ to $s$,
+and marking $t$ leaves $s$ fixed. Thus either marking and the double
+start at $u$ give the same pair after this gate, and hence thereafter.
+Equality at the start is immediate. For equal residues at the end,
+translate $p$ by $F(x)-F(p)$ to reduce to equality of lifted outputs.
+
+The diagonal commutes with translation by $P$. For $x\le y$ with
+distinct final residues, $G(x)\le H_x(y)=F(y)\le G(y)$.
+For equal residues set $d=F(y)-F(x)\ge0$. If $x+d\le y$, the
+equal-output case gives $G(x)+d=H_y(x+d)\le G(y)$.
+Otherwise $H_x(y)=G(y)$ and monotonicity of $H_x$ suffices.
+\end{proof}
+
+\subsection{A table for a block}
+There is a direct way to summarize the whole two-input action. This
+also illustrates the difference between composing blocks and maintaining
+the product under edits.
+
+\begin{corollary}\label{cor:table}
+For $m$ jobs, $4m+1$ triples of integers suffice to apply the lifted
+action to any input pair. The tables of two consecutive blocks
+determine the table of their concatenation.
+\end{corollary}
+\begin{proof}
+Keep the triple $(u,F(u),G(u))$ at $u=0$ and at $e,e+1$ for
+each occurrence of an endpoint $e$. Retain repeated cuts and allow
+$P$ as a cut. For $0\le x<P$, take the largest cut $u\le x$.
+For either map $f$ with stored value $y=f(u)$, use
+\[
+ f(x)=
+ \begin{cases}
+ y+x-u&[y]=u,\\
+ y&[y]\ne u .
+ \end{cases}
+\]
+To see this, suppose $u<x$. There is no endpoint in $[u,x]$, since
+a cut at the endpoint or at its successor would contradict the choice
+of $u$. For $u\le z\le x$ let $M_z$ send $[u,x]$ to $z$, do the
+same on all translates by multiples of $P$ and fix all other points.
+This lift commutes with each job of~\eqref{eq:pair} when applied to
+both coordinates. Indeed it fixes $r-P$ and preserves minima and
+maxima. Moving an input $v$ to $M_z(v)$ preserves the multiple
+$v-\langle v\rangle_\ell$ of $P$, since no collapsed interval
+straddles a translate of $\ell$. Thus it also commutes with the
+operation $v\mapsto\langle v\rangle_\ell$. Use
+$\gate_{a,b}(v)=\min\{a,\langle v\rangle_b\}+v-\langle v\rangle_b$.
+Consequently $f(z)=M_z(f(u))$. Taking $z=u$ shows that if
+$[y]\in[u,x]$ then $[y]=u$. Taking $z=x$ proves the formula.
+Translate to read at arbitrary arguments. Two reads now suffice
+by Lemma~\ref{lem:meeting}. Lemma~\ref{lem:quotients} recovers
+the objective offset for a compatible greedy input.
+
+For a join keep one initial zero and the endpoint cuts from both
+blocks. At a cut $x$ set $p=F_A(x)$, $q=G_A(x)$,
+$u=F_B(p)$ and $v=F_B(q)$. Then $F_{AB}(x)=u$ and
+\[
+ G_{AB}(x)=
+ \begin{cases}
+ v &[u]\ne[v],\\
+ \min\{G_B(q),G_B(p)+v-u\}&[u]=[v].
+ \end{cases}
+\]
+This is~\eqref{eq:prod} and Lemma~\ref{lem:meeting}, using
+monotonicity and translation by $v-u$ in the second case.
+\end{proof}
+
+With sorted tables a join takes a linear number of scalar operations.
+Merge the cuts and scan $A$ for $p,q$. Each of these two argument
+sequences is nondecreasing and spans at most one turn. Each can
+therefore read $B$ with a forward scan and at most one restart.
+Values here have $O(\log P+\log m)$ bits for $m$ jobs in
+the combined block, since each job moves an input by at most $P$.
+The following example of a large change will explain why we avoid
+recomputing such tables after an edit.
+
+\subsection{The one-erasure envelope}
+The diagonal need not fit within one turn above $F$. Define
+\begin{equation}\label{eq:duo}
+ D(x)=\min\{F(x)+P,G(x)\}.
+\end{equation}
+We always have the \emph{gap property}
+\begin{equation}\label{eq:gap}
+ F\le D,\qquad F(x)<F(y)\ \Longrightarrow\ D(x)\le F(y).
+\end{equation}
+For distinct residues this is Lemma~\ref{lem:meeting}, and for equal
+residues the larger output is at least a turn higher. If $F$ has at
+least two output residues then $D=G$. Indeed there is an attained value
+strictly between $F(x)$ and $F(x)+P$ for each $x$.
+
+\begin{lemma}\label{lem:duo}
+The map $D$ is the pointwise maximum of the first maps obtained by
+omitting at most one job. If the left block has pair $(a,b)=(F_A,D_A)$
+and the right has $(c,d)=(F_B,D_B)$, the product is
+\[
+ F=ca,\qquad D=\max\{cb,da\}.
+\]
+For a singleton the pair is its gate and the identity.
+\end{lemma}
+\begin{proof}
+For a single gate $f=\gate_{a,b}$, let $h_p$ be as
+in~\eqref{eq:pair}. For $p\le x$,
+\begin{equation}\label{eq:singleD}
+ \min\{f(p)+P,h_p(x)\}=\max\{p,f(\min\{x,p+P\})\}.
+\end{equation}
+Translate both inputs so $b-P<p\le b$. If $p\le a$ then $f(p)=p$
+and $h_p=f$, which proves the identity by monotonicity.
+If $p>a$, both sides equal $p$ up to $x=b$, then
+$\min\{x,a+P\}$ up to $x=p+P$, then $a+P$ thereafter.
+
+Apply~\eqref{eq:singleD} to the prefix values $p=F(u)$, $x=G(u)$.
+Appending a job changes $D(u)$ to $\max\{F(u),f(D(u))\}$, corresponding
+to skipping this job or keeping it. The empty maps are identities.
+Monotonicity allows the finite maximum to pass through a first map,
+giving the interpretation and the product formula.
+\end{proof}
+
+\head{Why the envelope alone is insufficient.}
+For an integer $m\ge2$ take $P=5m+6$ and the following jobs in order,
+with each family indexed by $0\le i<m$.
+\begin{align*}
+ &[m,m+1),\quad [i,m+2+i),\quad
+ \text{optionally }[m+1,2m+2),\\
+ &[2m+2,2m+3),\quad [m+2+i,2m+4+i).
+\end{align*}
+Write $\delta=1$ when the optional job is present and $0$ otherwise.
+For $0\le x<m$ the double start at $x$ gives
+\[
+ F(x)=2m+3-(2+\delta)P,\qquad
+ G(x)=2m+4+\delta x-2P .
+\]
+Indeed the first family leaves the two times $m+1,m+2+x$. The optional
+job moves the first time to $2m+2$. The next job consumes the later
+time, leaving $m+1$ without the option and $m+2+x$ with it. These
+choose respectively the first and the $x$th job (numbered from zero)
+in the last family. Deletion therefore changes $m-1$ distinct old
+diagonal values on just one first fiber. The truncated value when
+$\delta=1$ is constant there. A repair strategy that explicitly lists
+every changed old diagonal output would already be too expensive.
+
+
+\section{Which second map to maintain}\label{sec:space}
+\subsection{Lifts and queries}
+All maps in this section are lifts. Define the right adjoint, last
+point of a fiber, preceding attained value and strict successor by
+\begin{align*}
+ f^*(y)&=\max\{x:f(x)\le y\},&
+ \tip f(x)&=f^*(f(x)),\\
+ \floorof f(y)&=f(f^*(y)),&
+ \nxt f(y)&=f(f^*(y)+1).
+\end{align*}
+The adjoint exists by translation and satisfies $x\le f^*(y)$
+exactly when $f(x)\le y$. It is itself a lift, with
+$(f^*)^*(x)=f(x+1)-1$. In particular a nonempty fiber is the integer
+interval $[f^*(y-1)+1,f^*(y)]$ of length at most $P$.
+The algorithm implements adjoints directly. In particular
+$(gf)^*=f^*g^*$, the adjoint of a maximum is the minimum of the
+adjoints and conversely, by the threshold characterization.
+
+\subsection{Local requests}
+Use a complete binary tree in finish order, with at most one job per
+leaf. Empty subtrees will require no initial storage. For the exact
+choice of addresses see Section~\ref{sec:labels}. A request to a
+vertex is either a residue $p$, asking for $H_p$ of its block, or
+$\bot$, asking for $F$. The root always receives zero.
+
+Call $F$ \emph{synchronized} if it has only one output residue.
+One test suffices,
+\[
+ [\nxt F(F(0))]=[F(0)].
+\]
+Indeed the next output is at most $F(0)+P$, so equality of residues
+forces a gap of one full turn. Either factor of a product being
+synchronized implies that the product is synchronized.
+
+At an internal vertex choose $q=\tip F(0)$ if $F$ is synchronized
+and $q=\bot$ otherwise. Send $[q]$ to the left child and
+$[a(q)]$ to the right, where $a$ is the first map of the left child.
+If $q=\bot$, send $\bot$ to both. Thus every synchronized vertex
+receives an actual request. The choice sent down depends only on the
+jobs in the vertex. It is independent of the request to that vertex.
+
+Write $U,V$ for the responses of the children. Put $T=VU$, or $T=F$
+at a leaf. For a set $S$ of active output residues define
+\begin{align}
+ Q_S(x)&=\begin{cases}D(x)&[F(x)]\in S,\\ F(x)&\text{otherwise},\end{cases}
+ &
+ C_p&=\begin{cases}
+ \gate_{p,\tip F(p)}&p\ne\bot,\\
+ \id&p=\bot .
+ \end{cases} \label{eq:mask}\\
+ W&=\max(T,Q_S)\,C_p .\label{eq:light}
+\end{align}
+Here and below the maximum of maps is pointwise. By~\eqref{eq:gap},
+$Q_S$ is a lift for \emph{every} $S$. The gate is defined since
+$p\le\tip F(p)<p+P$. It preserves $F$ and only changes inputs in
+the translates of the fiber of $p$. On the fiber with output $F(x)$
+congruent to $F(p)$, it sends $x$ to $\min\{x,p+F(x)-F(p)\}$.
+
+\begin{lemma}\label{lem:exact}
+For a vertex receiving $p$, take $S=\{[F(p)]\}$ if $p\ne\bot$,
+and $S=\blank$ otherwise. Given exact responses to its two outgoing
+requests,~\eqref{eq:light} is the exact response to $p$.
+\end{lemma}
+\begin{proof}
+If $F$ is unsynchronized then $T=F$ and $D=G$. If the vertex is a
+leaf, $T=F$ and again $D=G$, since $F(x)>x-P$ and $G(x)\le x$.
+In either case apply Lemma~\ref{lem:meeting} using the formula for
+$C_p$. At a synchronized internal vertex,~\eqref{eq:prod} gives
+$T=H_q$. Every first fiber is a translate of the fiber ending at $q$,
+so Lemma~\ref{lem:meeting} gives $H_q=G$ everywhere. Here $D\le G$
+and $p\ne\bot$, so $W=G C_p=H_p$.
+\end{proof}
+
+A point change affects first maps only on one path. Only children
+of vertices on this path can receive different requests. Hence a
+request alone can require work at an off-path sibling, with no further
+propagation of the request. Section~\ref{sec:first} shows how to read the required
+first maps on descent from unaffected old subtrees. All repairs
+proceed from the children up.
+
+\subsection{A row of versions at each vertex}\label{sec:row}
+One integer edit assigns a job at an address or clears that address.
+It may overwrite an occupied leaf, clear an empty leaf or repeat a write.
+Slot $0$ is a permanent empty sentinel with identity maps. Slot $1$
+is the initial collection. After $t$ edits the other slots correspond
+to the set bits of $t$, in decreasing order of bit index. A bit of
+rank $e$ represents $2^e$ consecutive edits. These batches partition
+the history from left to right. Every positive slot is a cumulative
+version through the end of its batch, with all addresses written
+subsequently erased. Thus the visible collections increase along a
+row and the last is current.
+
+For an edit, keep the baseline and the digits above the trailing ones,
+say slots $1,\dots,k$. Erase the address from all kept versions.
+Discard the other digits and give the new slot $k+1$ the updated
+current collection. It represents the swallowed suffix together with
+the new singleton, at the rank given by the binary carry. At a vertex
+we use the restriction of each version to its subtree.
+
+For example, from empty, write $A,B,C,D$ of Section~\ref{sec:greedy}
+at distinct addresses, then erase $A$. The two batches now have
+sizes four and one. The older version has lost $A$ because of the
+later write to its address. Both versions show $B,C,D$. If the sixth
+edit replaces $B$ by $B'$ at the same address, the size-four batch
+survives, showing $C,D$. The new size-two batch absorbs the fifth
+edit and its cumulative version shows $B',C,D$.
+
+A vertex is touched directly if it is on the edited path or is a
+child of a vertex on the path. The baseline touches every vertex
+containing a job at initialization. A batch touches a vertex if any
+of its edits does. The row is stored only up to the last positive slot
+whose batch touches the vertex. If there is none, the row is absent.
+All later slots copy the last stored state, or the sentinel if absent,
+with empty difference tables. We call the last such state and its
+copies \emph{fresh}. Other positive slots are \emph{historical}.
+The distinction is local to the vertex.
+
+Visit a vertex if it is touched directly or its stored length exceeds
+$k$. In the latter case some swallowed batch touched it. The visit
+condition propagates to ancestors, so the traversal can stop at the
+first failed test. At a visit all kept positive slots become historical,
+even those previously implicit, and the new slot is fresh. Without a
+visit the current jobs and request are unchanged and the copy convention
+continues to apply. Thus an untouched region can be skipped even on a carry.
+The number of visits on a single edit can still be large.
+
+\head{The information at a slot.}
+The first two maps $F,D$ are always exact for its visible jobs.
+A fresh slot has the response of Lemma~\ref{lem:exact}. An untouched
+empty vertex may simply use the identity with no request or labels.
+A historical slot has the same formula~\eqref{eq:light}, with the
+clamp removed ($p=\bot$), child responses for that slot and a growing
+set $S$. Its response need not be an exact marked action. We require
+two directions of monotonicity.
+\begin{itemize}
+\item Within a row, each of $F,D,W$ is pointwise nonincreasing as we
+move to younger versions.
+\item On a kept slot, each map is pointwise nondecreasing during
+an edit.
+\end{itemize}
+We will maintain sparse certificates for both comparisons and show
+that the total number of changes that must be communicated is small.
+The intentional freedom in historical $W$ is essential for the second
+direction.
+
+\section{Sampling a moving map}\label{sec:samples}
+We give the common algorithm for all the tables. Sets in this section
+are stored in one period only. For a lift $f$ and a residue set $A$,
+write $f[A]=\{[f(x)]:x\in A\}$. In formulas involving sets all images
+and memberships are interpreted modulo $P$. Scalar inequalities and
+function values always use the full integers.
+
+\subsection{Overlay queries}
+To sample $f$ on $A$, store for each $y\in f[A]$ the least integer
+$\pre_{f,A}(y)$ with $f(x)=y$ and $[x]\in A$. Extend keys and values
+together by translations. To compute one entry, find the first element
+of the periodic extension of $A$ at least $f^*(y-1)+1$ and check that
+it is at most $f^*(y)$. A successor in a periodic set is one ordinary
+successor and possibly a wrap to its first key. Emptiness is checked
+separately.
+
+Suppose $v(x)\le b(x)$, and $v(x)<b(x)$ implies $[v(x)]\in A$.
+A sample of $v^*$ on $A$ suffices to evaluate $v$ given $b$. Look up
+the first sampled image $z\ge x$ in the periodic extension and return
+\begin{equation}\label{eq:overlay}
+ \min\{b(x),\pre_{v^*,A}(z)\},
+\end{equation}
+using just $b(x)$ for an empty sample. The second argument of the
+minimum is the least allowed threshold $y$ with $v^*(y)\ge x$, or
+equivalently $y\ge v(x)$. It is exact whenever required.
+We call~\eqref{eq:overlay} an overlay. The fallback $b$ need not be a
+lift. Samples at successive slots will be read by one pass from
+the identity, with no spatial recursion.
+
+\subsection{Repairs and image gains}
+For a change $f\to f'$ and $A\subseteq A'$ write
+\[
+ I=f[A],\quad I'=f'[A'],\quad
+ \gain(f,A)=I'\setminus I,\qquad \Delta |I|=|I'|-|I|.
+\]
+The changes are understood from context. A set $E$ \emph{covers}
+the motion on $A$ if $f(x)\ne f'(x)$ with $[x]\in A$ implies
+$[f(x)]\in E$. A global cover imposes no restriction on $x$.
+For a pointwise rise, we call the actual old output residues where
+a rise occurs the \emph{releases}. A cover can be larger.
+
+\begin{lemma}[Sample repair]\label{lem:repair}
+Given a cover $E$ of the motion on $A$, ordered access to both domains,
+the additions $A'\setminus A$ and point queries to both maps, we can obtain the exact gains and
+repair the sample. Apart from the additions, the number of iterations
+of the plateau scans, including one termination test per plateau, is
+at most $\Delta|I|+5|E|$. All work takes a constant times
+\[
+ 1+|A'\setminus A|+\Delta|I|+5|E|
+\]
+operations on sets and lifts, allowing adjoint queries. Exact gains
+can be obtained without storing the old sample.
+\end{lemma}
+\begin{proof}
+For each $w\in E$ use its representative in $[0,P)$ and form the old
+fiber $[l,r]=[f^*(w-1)+1,f^*(w)]$. Enumerate the distinct lifted
+$f'$-values on the periodic $A'$ there. Starting from the first
+eligible $x\ge l$, output $y=f'(x)$ and jump to the first eligible
+$x\ge (f')^*(y)+1$. Stop on passing $r$ or on an empty domain.
+Put the residues enumerated, $E$ itself, and $f'[A'\setminus A]$
+on a list. Outside this list, the sets of preimages on the domains
+are unchanged. Indeed a changed old input has its old image in $E$
+and its new image in a scan. Every new input was included separately.
+At each listed residue recompute the old and new least preimages to
+decide gain, insertion, replacement or removal. Deduplicate using an
+ordered set.
+
+It remains to bound repeated work \emph{before} deduplication.
+On a nonempty old fiber allow its two endpoint values $f'(l),f'(r)$
+for free in this count. For any strictly interior value $y$ enumerated,
+its whole new lifted fiber lies in $[l,r]$. If $[y]\in I$, choose
+an old preimage of $y$ in the periodic $A$. Either it changed, giving
+$[y]\in E$, or it still maps to $y$, giving $y=w$. Hence $[y]$ is
+a gain or belongs to $E$. It can be charged only in the scan for
+$[f((f')^*(y))]$. Interior values on this fiber have distinct
+residues since $f'(r)-f'(l)\le P$. The total number of iterations
+is at most $|\gain(f,A)|+4|E|$. Finally $I\setminus I'\subseteq E$
+because the domain grows, so $|\gain(f,A)|\le\Delta|I|+|E|$.
+\end{proof}
+
+\head{Example of a repair.}
+Erase job $A$ from our four jobs and take the entire period as the
+sample domain. The values at $0,\ldots,7$ are
+\[
+\begin{aligned}
+ F  &:\quad -11,\ -4,\ -3,\ -3,\ -3,\ -3,\ -3,\ -3,\\
+ F' &:\quad  -4,\ -4,\ -3,\ -3,\ \phantom{-}4,\ \phantom{-}4,\
+                  \phantom{-}4,\ \phantom{-}4.
+\end{aligned}
+\]
+Five inputs change, all with old output residue $5$. At the old
+lifted fiber $[10,16]$ of $5$ the scan finds the two new values
+$5,12$. It recomputes the sample entries for residues $5,4$.
+Neither is gained or lost, but the least preimage of $4$ moves
+from $9$ to $4$.
+
+\head{Rules for forming covers.}
+If $f,g$ have global covers $K,J$, a cover for $gf$ is
+$J\cup g[K]$, using the old outer map. For a pointwise rise of $f$,
+a cover for the change of $f^*$ is $f^*[K]$. In fact if the adjoint
+retreats at $y$, $x=f^*(y)$ must rise under $f$, and $x=f^*(f(x))$.
+Thus $\floorof f$ costs at most $2|K|$ cover entries. Fixed translations
+have empty covers. These rules apply even when later compositions of
+the maps move in both directions.
+
+\head{Growing receivers.}
+Suppose a stored set already contains $f[A]$ and must now contain
+$f'[A']$ while retaining all old entries. It suffices to send the
+gains, charged by Lemma~\ref{lem:repair}. Direct inclusion of another
+growing set takes only its additions. At birth, build a union from
+its sources in full. Each projected source has its own image size in
+the analysis, even if the stored sets overlap. This convention avoids
+an erroneous charge to the size of a union for repeated equal
+contributions.
+
+
+\section{Certificates for the first two maps}\label{sec:duocert}
+Two comparisons use exactly the same rule. The lower maps in a
+comparison are either those of a younger version or those before an
+erasure. The upper maps are those of its predecessor or those after
+the erasure. Bars will denote the upper maps, independently of which
+comparison is made.
+
+\begin{definition}\label{def:book}
+A certificate $\B=(K,O,J)$ for $(F,D)\le(\bar F,\bar D)$ consists
+of three residue sets. Besides the pointwise inequalities, it asserts
+the following implications at every argument, suppressed below.
+\begin{align}
+ F<\bar F&\ \Longrightarrow\ F\in K, \label{eq:shift}\\
+ D<\bar D&\ \Longrightarrow\ F\in K\text{ or }D\in K,\label{eq:touch}\\
+ F<\bar F<D&\ \Longrightarrow\ \bar F\in O,\label{eq:inner}\\
+ D<\bar D,\ D\ne\bar F&\ \Longrightarrow\ D\in J.\label{eq:extra}
+\end{align}
+Write $\U(\B)=K\cup O\cup J$, $\mathcal I(\B)=K\cup O$ and $|\B|=|K|+|O|+|J|$.
+\end{definition}
+
+The first implication alone gives the overlay for $F$ using $K$.
+The main issue is that a changing $D$ can equal $\bar F$ on a large
+set of different outputs. Use the fallback
+\begin{equation}\label{eq:fallback}
+ b(x)=
+ \begin{cases}
+ \bar F(x)&F(x)<\bar F(x)\text{ and }\bar F(x)\notin O,\\
+ \bar D(x)&\text{otherwise}.
+ \end{cases}
+\end{equation}
+It dominates $D$ by~\eqref{eq:inner}. For $D\notin\U(\B)$ we have
+$b=D$. Indeed if $D=\bar D$ this follows from $D\le b\le\bar D$.
+Otherwise~\eqref{eq:extra} forces $D=\bar F$ and~\eqref{eq:touch}
+forces $F\in K$, whence $F<\bar F$ and $\bar F\notin O$.
+Thus~\eqref{eq:overlay} applies with a sample of $D^*$ on $\U(\B)$.
+The set $O$ prevents an incorrect switch of fallback.
+
+\head{Reading in reverse.}
+We store each sampled pair $z\mapsto x=\pre_{v^*,A}(z)$ also as
+$-x\mapsto-z$, normalizing by a common multiple of $P$. The least
+preimages of distinct outputs are distinct. A successor at $-y$
+therefore gives, after negation, the largest $v^*(x)$ for $x\le y$
+in the periodic domain. Write $M(v,A,y,t)$ for the maximum of this
+value and $t$, returning $t$ on an empty domain. On a repair delete
+the old reversed pairs for all dirty entries before installing the
+new ones. This costs a constant number of additional operations per
+entry, including when just the preimage changed.
+
+Given $u=\bar F^*(y)$, $v=\bar D^*(y)$ and $z=\bar F(u)$, evaluate
+\[
+ u'=M(F,K,y,u),\qquad
+ v_0=\begin{cases}
+ v&z\in O,\\
+ \min\{u,M(F,K,z-1,v)\}&z\notin O,
+ \end{cases}
+ \quad v'=M(D,\U(\B),y,v_0).
+\]
+Then $u'=F^*(y)$ by~\eqref{eq:shift}. Similarly $v'=D^*(y)$, as
+we now verify. On $(v,u]$, $\bar F$ is constant at $z$, since
+a later increase would give $\bar D\le z\le y$ at the earlier
+point by the gap property. On $(v,v_0]$ we have $F<z$ and $z\notin O$,
+so $D\le z$ by~\eqref{eq:inner}. Thus $v_0$ is safe. Conversely any
+$t>v$ with $D(t)\le y$ and $D(t)\notin\U(\B)$ must have
+$F(t)\in K$ and $F(t)<D(t)=\bar F(t)$ by the fallback argument.
+Hence $t\le u$, $D(t)=z\notin O$ and $t\le v_0$. Every other
+improvement is sampled. To continue the pass recover $F(u')$
+with the forward overlay, using default $z$ if $u'=u$, and $y$
+otherwise. In the latter case $\bar F(u')>y\ge F(u')$ forces
+sampling. The reverse update for $W$ uses $M$ exactly as for $F$.
+Thus one pass through the row suffices in either direction.
+
+\subsection{Product rule}
+Let $(a,b),(c,d)$ be the lower pairs at the left and right children,
+and use bars for their upper counterparts. Use subscripts $l,r$ on
+child sets. Define two projections
+\[
+ t_c(z)=\floorof a(c^*(z)),\qquad e_a(z)=\floorof a(z-1).
+\]
+In $t_{\bar c}$ we still use the \emph{lower} $a$.
+A product certificate is given by the following unions, which can be
+enlarged arbitrarily.
+\begin{align}
+ K&=c[K_l]\cup K_r,\label{eq:K}\\
+ O&=\bar c[O_l]\cup O_r\cup(\bar c\,t_c)[K_r],\label{eq:O}\\
+ J&=c[J_l]\cup J_r\cup d[K_l]\cup(d\,e_a)[K_l]\notag\\
+  &\hspace{1.3em}{}\cup(d\,t_{\bar c})[K_r]\cup(d\,t_{\bar c})[O_r]\cup K_r .
+ \label{eq:J}
+\end{align}
+At a single job compared with an empty leaf use $K=\{[r-P]\}$ and
+$O=J=\blank$. Its lower $D$ is the identity, so these sets suffice.
+Equal leaves permit the empty certificate.
+
+\begin{lemma}\label{lem:book}
+Equations~\eqref{eq:K}--\eqref{eq:J} satisfy
+Definition~\ref{def:book} for the products.
+\end{lemma}
+\begin{proof}
+Fix $x$, and put $u=a(x)$, $v=b(x)$ with corresponding barred
+values. Thus $u\le v$,
+$F=c(u)$ and $D=\max(c(v),d(u))$.
+By the gap property there is no output of $a$ strictly between $u$
+and $v$. Consequently
+\[
+ u<v\ \Longrightarrow\ e_a(v)=u,\qquad
+ c(u)<c(v)\ \Longrightarrow\ t_c(c(u))=u.
+\]
+The second assertion follows because $u\le c^*(c(u))<v$, and holds
+also with $\bar c$ instead of $c$. Also $c(v)<d(u)$ implies
+$c(v)=c(u)$, by the gap property for the right child.
+
+The two product inequalities follow by monotonicity. If $F<\bar F$,
+either $u<\bar u$ or $c(u)<\bar c(u)$, giving~\eqref{eq:shift}.
+Suppose $D<\bar D$ and $F\notin K$. Then $u=\bar u$,
+$c(u)=\bar c(u)$ and $u\notin K_l$.
+If $c(v)<\bar c(\bar v)$, either $c(v)<\bar c(v)$ or $v<\bar v$.
+In the latter case~\eqref{eq:touch} at the left child gives $v\in K_l$.
+Both cases give $c(v)\in K$. Since $c(v)<d(u)$ would imply
+$c(v)=F$, we have $D=c(v)\in K$. Otherwise $c(v)=\bar c(\bar v)$
+and $\bar d(u)>D$. If $\bar c(u)<\bar c(\bar v)$, the upper gap
+property gives $\bar d(u)\le\bar c(\bar v)$, impossible. Thus
+$c(v)=c(u)$, $D=d(u)$, and~\eqref{eq:touch} at the right child gives
+$D\in K_r$. This proves~\eqref{eq:touch}.
+
+For~\eqref{eq:inner}, suppose $F<\bar F<D$. If $\bar F<d(u)$ then
+$c(\bar u)=c(u)$ by the gap property, so
+$c(\bar u)<\bar c(\bar u)<d(\bar u)$ and $\bar F\in O_r$.
+Otherwise $\bar F<c(v)$, whence $\bar u<v$. If $u<\bar u$ we get
+$\bar u\in O_l$. If $u=\bar u$ then $c(u)\in K_r$ and
+$t_c(c(u))=u$. Either way~\eqref{eq:O} includes $\bar F$.
+
+For~\eqref{eq:extra}, suppose $D<\bar D$ and $D\ne\bar F$.
+First take $D=c(v)$. A rise of $c$ at $v$ puts $D$ in $K_r$.
+Otherwise $D=\bar c(v)$, so $v\ne\bar u$. If $v<\bar v$ then
+$v\in J_l$. If $v=\bar v$, we have
+$\bar F<\bar c(\bar v)=D$ and $\bar d(\bar u)\le D$, contradicting
+the rise of $D$.
+
+It remains that $D=d(u)>c(v)=c(u)$. If $u<\bar u$, use $d[K_l]$.
+If $u=\bar u$ and $d(u)<\bar d(u)$, use $J_r$.
+Now assume $u=\bar u$ and $d(u)=\bar d(u)$. We have
+$\bar F<D<\bar c(\bar v)$. If $v<\bar v$, the left child gives
+$u\in K_l$ or $v\in K_l$. Either $d[K_l]$ or $(d\,e_a)[K_l]$
+suffices, since $e_a(v)=u$ when $u<v$.
+Finally let $v=\bar v$. Then $t_{\bar c}(\bar F)=u$.
+If $F<\bar F$, the right child gives $\bar F\in O_r$. Otherwise
+$\bar F=c(v)<\bar c(v)$ gives $\bar F\in K_r$.
+The last projected terms of~\eqref{eq:J} cover both cases.
+\end{proof}
+
+\subsection{Paired repairs}\label{sec:paired}
+During a repair let the bars mean the post-erasure values, and let
+$A$ grow to $A'$. Define
+\[
+ E_0=\U(\B)\cup\nxt F[K].
+\]
+This notation uses the old $F$. The following observation accounts
+for a changing $D$ outside $K\cup J$
+\begin{equation}\label{eq:exception}
+ D(x)<\bar D(x),\ D(x)\notin K\cup J
+ \ \Longrightarrow\ F(x)<\bar F(x)=D(x).
+\end{equation}
+This follows from~\eqref{eq:touch} and~\eqref{eq:extra}.
+Moreover, if $F(x)<\bar F(x)\le D(x)$ and $\bar F(x)$ is an old
+$F$-output, then $\bar F(x)=\nxt F(F(x))\in\nxt F[K]$ by the gap
+property. Attainment of a residue suffices by translation.
+
+\begin{lemma}\label{lem:paired}
+The following sets cover the indicated motions on $A$.
+\begin{enumerate}
+\item If $h\to h'$ has global cover $B$, a cover for $Dh\to\bar D h'$ is
+\[
+ E_0\cup D[B]\cup\gain(Fh,A).
+\]
+The gain compares $Fh$ with $\bar Fh'$.
+\item A cover for $D^*\to\bar D^*$ is
+\[
+ D^*[\U(\B)]\cup F^*[K]\cup
+ (z\mapsto\bar F^*(z-1))[O]\cup\gain(F^*,A).
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+In the first case a change of $h$ uses $D[B]$. For unchanged input
+$u=h(x)=h'(x)$ use~\eqref{eq:exception}. If $\bar F(u)=D(u)$
+is not already an old sampled first output it is a gain. If it is,
+the successor observation applies.
+
+For the second case suppose the adjoint retreats at $y\in A$.
+Put $z=D^*(y)$, so $D(z)\le y<\bar D(z)$ and $D^*(D(z))=z$.
+If $D(z)\in\U(\B)$ we are done. Otherwise
+$F(z)<\bar F(z)=D(z)$. If $F(z)<F(z+1)$, then
+$z=F^*(F(z))\in F^*[K]$. Assume $F(z+1)=F(z)$.
+If $\bar F(z+1)\le y$ we have
+\[
+ F(z+1)<\bar F(z+1)\le y<D(z+1).
+\]
+Thus $\bar F(z+1)\in O$, and it differs from $\bar F(z)=D(z)\notin O$.
+Hence $z=\bar F^*(\bar F(z+1)-1)$. In the remaining case
+$z=\bar F^*(y)$. It cannot have been an output of $F^*$, since
+$F(z+1)=F(z)$. This is an adjoint image gain.
+\end{proof}
+
+\head{Cost of pairing.}
+Use Lemma~\ref{lem:repair} first on the ordinary image, then on the
+second using Lemma~\ref{lem:paired}. In both cases let $I_1,I_2$ be
+the two sampled images, $C=|\B|+|B|$ (take $B=\blank$ for adjoints).
+The first cover has size at most $C$, the second at most
+$2C+|\gain_1|$. The first gain has size at most $\Delta|I_1|+C$.
+Thus the sum of scan iterations is at most
+$\Delta |I_2|+6\Delta|I_1|+20C$.
+We may use the larger nonnegative budget
+\begin{equation}\label{eq:paired-cost}
+ \Delta\bigl(|I_2|+10|I_1|\bigr)+60C
+\end{equation}
+since $\Delta|I_1|\ge-C$. It also pays for the cover lists and gains
+up to a constant factor. Add $1+|A'\setminus A|$ for the domain
+updates. Importantly, the receiving set for a second image need only
+receive the second gains. The auxiliary first image in the charge
+can be counted without storing it. This accounts for all projections
+in~\eqref{eq:K}--\eqref{eq:J}, using the covers for compositions
+and adjoints from Section~\ref{sec:samples}. In~\eqref{eq:O}
+and~\eqref{eq:J}, the other right map $\bar c$ comes from the
+preceding temporal slot. For incremental maintenance its own erasure
+certificate supplies its motion cover.
+
+
+\section{Historical responses}\label{sec:history}
+We now specify the third coordinate. At each vertex use $F,D,T,Q_S,W$
+as in Section~\ref{sec:space}. We refer to $T$ as the raw response.
+All sets described below store residues. The notation $f[p]$ for a
+request means $\{[f(p)]\}$, or $\blank$ for $p=\bot$.
+
+\subsection{Three comparison sets}
+For $u\ge F$ keep sets $(X,Y,Z)$ satisfying
+\begin{equation}\label{eq:tags}
+ F<u\ \Longrightarrow\ F\in X,\qquad
+ D<u\ \Longrightarrow\ D\in Y,\qquad
+ F<u<D\ \Longrightarrow\ u\in Z .
+\end{equation}
+Enlarging the sets is harmless. We use one triple for $T$ and a
+second, \emph{public} triple for $W$, which the parent can read.
+
+\begin{lemma}\label{lem:tags}
+For $T=VU$, let the public triples of the children carry subscripts
+$l,r$. Valid sets for~\eqref{eq:tags} with $u=T$ are
+\begin{align}
+ X_0&=c[X_l]\cup X_r, \label{eq:taglow}\\
+ Y_0&=c[Y_l]\cup Y_r\cup d[X_l]\cup X_r,\label{eq:taghigh}\\
+ Z_0&=V[Z_l]\cup Z_r\cup(Vt_c)[X_0].\label{eq:tagmid}
+\end{align}
+For a fresh exact response to $p$ the public triple can be
+$(F[p],F[p],W[p])$.
+\end{lemma}
+\begin{proof}
+Use $u=a(x)$, $v=b(x)$ and $s=U(x)\ge u$.
+If $c(u)<V(s)$ then $s>u$ or $c(u)<V(u)$, giving the first set.
+If $D<V(s)$ and $D=d(u)$, use $Y_r$ for $s=u$ and $d[X_l]$ for
+$s>u$. If $D=c(v)$, use $c[Y_l]$ for $s>v$ and $X_r$ otherwise,
+since then $c(v)<V(v)$.
+
+Now suppose $c(u)<V(s)<D$. If $V(s)<d(u)$, the gap property forces
+$c(s)=c(u)$, so $c(s)<V(s)<d(s)$ and $V(s)\in Z_r$. Otherwise
+$V(s)<c(v)$, hence $s<v$. Use $V[Z_l]$ for $s>u$. For $s=u$ we
+have $t_c(c(u))=u$ and $c(u)\in X_0$, giving the last term.
+
+For a fresh response with $p=\bot$ all implications are vacuous.
+Otherwise Lemma~\ref{lem:meeting} gives $W\le G$ and $W>F$ only on
+the marked output residue. If $W>D$, then $D=F+P$ has this same
+residue. If $F<W<D$, then $W<G$, so the minimum in
+Lemma~\ref{lem:meeting} must use the translated mark. Thus $W$
+has residue $[G(p)]=[W(p)]$.
+\end{proof}
+
+At birth store $(X,Y,Z)=(X_0,Y_0,Z_0)$ for $T$. On a kept slot take
+the union with the previous raw sets. Transmit the last term of
+\eqref{eq:tagmid} from the two sources of $X_0$ separately.
+In particular it uses the current projection~\eqref{eq:taglow},
+without having to project all previously retained raw labels.
+A fresh triple for $T$ has constant size by the lemma.
+At a leaf use a virtual left child with its one-job or empty pair and
+$U=a$, and an empty right child. Both virtual children have empty
+public triples.
+
+\subsection{Activation}
+For each positive slot $i$ let $\B_i$ be the certificate from $i$ to
+$i-1$. At birth compute it by~\eqref{eq:K}--\eqref{eq:J}. On a kept
+slot retain all old entries and add the current product contributions.
+A separate certificate $\widehat\B_i$ compares the slot before this edit
+to the same slot after erasure. Compute it from scratch by the same
+product rule on the children's erasure certificates. Here $a,c,d$
+in the rule are pre-edit maps and $\bar c$ is the post-erasure right
+first map at the \emph{same} slot.
+
+At a visit let $i=k+1$ be the new slot. Set $S_{k+1}=F_{k+1}[p]$.
+For each $1\le i\le k$ take the union of three groups of sets.
+\begin{enumerate}
+\item its previous $S_i$ and its updated raw $X_i$,
+\item the middle sets $\widehat O_j$ of the erasure certificates for
+$i\le j\le k$,
+\item the additions to $\mathcal I(\B_j)$ for $i<j\le k$, and the entire sets
+$\mathcal I(\B_{k+1})$ and $S_{k+1}$.
+\end{enumerate}
+This gives the new $S_i$. The unions involving younger slots take
+only logarithmically many batches of additions. Later we bound these
+batches and show how to use $X_i$ without scanning it again.
+
+At a kept positive slot drop the clamp, set $W=\max(T,Q_S)$ and
+enlarge its public triple by $(S,Y,\blank)$. In particular the
+third public set retains only the birth label, if any. Its public first set is now
+exactly $S$, since it already was before the edit. These sets satisfy
+\eqref{eq:tags} for $W$. Indeed $X\subseteq S$ and $F\le Q_S\le D$.
+In fact we have the stronger property
+\begin{equation}\label{eq:saturated}
+ \text{on each first fiber, either }W=F\text{ throughout or }
+ W\ge D\text{ throughout}.
+\end{equation}
+Outside $S$, $T=F$ by~\eqref{eq:tags}. On $S$, $Q_S=D$.
+
+\begin{lemma}[Inheritance]\label{lem:inherit}
+At each vertex, for every $i>1$ the preceding positive slot satisfies
+\[
+ S_{i-1}\supseteq S_i\cup\mathcal I(\B_i).
+\]
+\end{lemma}
+\begin{proof}
+Use induction on edits, and within an edit from children to parents.
+For implicit copies the assertion follows from equality and the empty
+certificate. The initial row has only one positive slot.
+The contributions of the new slot are sent explicitly. For kept
+slots the old sets already passed to the predecessor, and the erasure
+and younger-slot additions at $i$ also reach $i-1$. It remains to
+explain the raw $X_i$.
+
+Consider a current contribution in~\eqref{eq:taglow} at $i$.
+A right public first label occurs at the preceding right slot by
+induction. A left public first label is likewise present at the preceding
+left slot. If its right first projection changes between these slots,
+its younger image belongs to $K_r$ by~\eqref{eq:shift}, hence to
+$K_i$. Otherwise its projection is the same. Thus every contribution
+is either in the updated $X_{i-1}$ or in $\mathcal I(\B_i)$, both included
+in the new $S_{i-1}$.
+
+An old raw label of a historical slot was already in $S_i$. For a
+previously fresh slot its raw first set was exactly~\eqref{eq:taglow}
+on the old children. Apply the same argument before the edit. This
+places the label in the old $X_{i-1}$, retained in the updated raw
+set, or in the old $\mathcal I(\B_i)$, already in $S_{i-1}$.
+The virtual leaves use empty public triples, so the induction starts
+there.
+\end{proof}
+
+\subsection{Bridging versions}
+For a certificate $\B$ between a lower and an upper pair, suppose
+$\bar S\supseteq S\cup O$. Then $Q_S\le\bar Q_{\bar S}$. The only
+case needing a check is $Q_S=D>\bar F$. If $F=\bar F$ the active
+label is inherited, and otherwise~\eqref{eq:inner} activates $\bar F$.
+This argument applies both to kept-slot erasures and to adjacent
+positive slots. Against slot zero use $Q_S\le D\le\id$.
+
+Two further observations will also be used for erasures. First,
+\begin{equation}\label{eq:maskdiff}
+ Q_S<\bar Q_{\bar S}\ \Longrightarrow\ Q_S\in K\cup J\cup\bar S .
+\end{equation}
+For inactive $F$ use~\eqref{eq:shift} if $F$ changes, and use
+$\bar S$ otherwise. For active $F$ we have $D<\bar D$, so use
+\eqref{eq:extra} unless $D=\bar F$, in which case $\bar F$ must
+be active. Second, write
+\begin{equation}\label{eq:held}
+ B=X\cup Y,\qquad E=Z\cup S .
+\end{equation}
+Then $Q_S<T$ implies $Q_S\in B$, and $T<Q_S$ implies $T\in E$,
+by~\eqref{eq:tags}. Both sets grow on kept slots.
+
+Define $\R=B\cup E$ at a historical slot, and $\R=\blank$ at a
+fresh slot or the sentinel. For a temporal edge keep a growing set
+$A$ containing the currently strict labels $[W(x)]$ with
+$W(x)<\bar W(x)$. Insert just the genuine strict labels as they occur
+(see Section~\ref{sec:algorithm}). At virtual jobs use the ordinary
+finish set. Maintain a fourth edge set $K_W$ at
+each positive slot by including
+\begin{equation}\label{eq:wire}
+ V[A_l]\cup A_r\cup K\cup J\cup\R_{\rm prev}\cup W[p].
+\end{equation}
+Here $\R_{\rm prev}$ belongs to the preceding time slot at this
+vertex, and $p=\bot$ on kept slots. At birth take exactly this union.
+On kept slots retain previous entries as well.
+
+\begin{lemma}\label{lem:chronology}
+On an edge from a younger slot to its predecessor, $W\le\bar W$,
+and $K_W$ covers the strict rises. During an edit all kept $W$'s
+rise weakly. At every positive slot the samples
+\[
+ F^*\text{ on }K,\qquad D^*\text{ on }\U(\B),\qquad W^*\text{ on }K_W
+\]
+give exact access to all three maps, starting at the sentinel.
+\end{lemma}
+\begin{proof}
+At the virtual left child of a leaf, use $K_W=K$, the finish residue
+for a nonempty birth, empty for an empty birth. Retain both sets on
+erasure. All its maps except the identity $D$ are the ordinary gate
+or the identity. Since an older view either has the same job or is
+empty, the single-leaf rule suffices. The virtual right child always
+uses identities and empty sets.
+
+For the inductive step, $T$ rises under either comparison by
+monotonicity and the child inequalities. In the temporal comparison
+the first two terms of~\eqref{eq:wire} cover these rises by composition.
+We have already proved the inequalities for $Q_S$. Removing a clamp
+can only raise the response, and the old outputs changed by this
+removal belong to $W[p]$, since the gate moves an input only to a
+translate of $p$. The upper side of either comparison uses no clamp
+at a visited vertex. This proves monotonicity.
+
+On the temporal edge, after removing the lower clamp, consider a
+strict rise of the maximum. If the old winning term rises, use the
+cover for $T$ or~\eqref{eq:maskdiff}. If it stays fixed and the
+other overtakes it, that old value is the smaller term at the upper
+slot, hence in its $B$ or $E$. The predecessor is historical, or
+is the sentinel where both terms are the identity and no overtaking
+is possible. These values are all covered by~\eqref{eq:wire}.
+Implicit trailing edges compare identical responses and need no
+entries. Finally use~\eqref{eq:overlay} three times, with
+\eqref{eq:fallback} for $D$.
+\end{proof}
+
+\head{Why copying an edge is safe.}
+The rule for an implicit trailing slot copies the preceding state
+except for the four edge sets, their samples and $A$, which are empty.
+All child edge sets there are empty as well. The predecessor is fresh,
+so its $\R$ is empty. Thus all required contributions to the edge
+are empty except possibly $W[p]$. That term is needed only to remove
+a clamp. There is no clamp change on the copied edge, and at the
+first visit all kept slots drop their clamps together. Raw sets still
+contain the child projections, with equality in~\eqref{eq:taglow}
+for a fresh copy. This establishes the starting conditions for
+incremental repairs even on previously omitted slots.
+
+
+\section{Finding the releases of a response}\label{sec:erase}
+On an erasure, the analogue of~\eqref{eq:wire} with the entire new
+$\R$ could be very expensive. Many erasures can revisit the same large
+set. We need both an efficient search for releases and a sharp bound
+on the number passed to a parent. We solve these problems separately.
+
+In this and the next section take a single kept slot at a visited
+vertex. Use primes for the new maps and sets. Abbreviate the erasure
+certificate $\widehat\B$ to $(K,O,J)$ and write $Q=Q_S$,
+$Q'=Q'_{S'}$. Both $T$ and $Q$ rise weakly. For $T=VU$ use the cover
+\[
+ k=V[\rel(U)]\cup\rel(V),
+\]
+where $\rel$ denotes the set of actual releases. At a virtual leaf
+the gate erasure has the single finish residue as cover if a job
+is removed, and an empty cover otherwise. A child that does no work
+supplies an empty cover.
+
+\subsection{The selected map}
+A cover for $Q\to Q'$ is
+\begin{equation}\label{eq:sides}
+ L_Q=K\cup O\cup J\cup\nxt F[K]\cup (F'F^*)[K]
+       \cup(S'\setminus S)\cup F'[\gain(F^*,S)].
+\end{equation}
+Indeed if $F(x)$ is inactive and $Q$ rises at $x$, use $K$ if $F$
+changes, and $S'\setminus S$ otherwise. For an active input the rise
+implies $D<D'$. By~\eqref{eq:exception} we need only deal with
+$F(x)<F'(x)=D(x)$, where $F'(x)$ must be active in $S'$.
+Put $z=(F')^*(F'(x))$. If $z$ is absent from the old $F^*[S]$,
+the last term suffices since $F'(z)=F'(x)$. Otherwise $z=F^*(F(z))$.
+If $F(z)<F'(z)$, use $(F'F^*)[K]$. If they are equal, use
+$\nxt F[K]$ by the gap property. This proves~\eqref{eq:sides}.
+For local queries, $Q^*(y)$ equals $D^*(y)$ if $F(F^*(y))$
+is active and $F^*(y)$ otherwise. Indeed, on $(D^*(y),F^*(y)]$
+the first value is constant by the same gap argument.
+The adjoint of $\gate_{a,b}$ is
+$y\mapsto\max\{y,b+P\fl{(y-a)/P}\}$ directly from~\eqref{eq:gate}.
+The only scan in the construction of~\eqref{eq:sides} is an ordinary adjoint gain with
+cover $F^*[K]$.
+
+\subsection{Overtaking at a maximum}
+Here $a,b$ stand for any two lifts rising to $a',b'$, with covers
+$k,l$. Let $s\subseteq s'$ cover the smaller outputs of $b$ and $b'$
+respectively, in the sense that
+$b(x)<a(x)$ implies $b(x)\in s$, and likewise after the change.
+Define
+\begin{align}
+ \cross(a,b)&=\min(a,b)\,b^*,\label{eq:cross}\\
+ \pass(a,b;k,l;s)&=k\cup l\cup(ba^*)[k]\cup
+      \gain(\cross(a,b),s).\label{eq:pass}
+\end{align}
+A cover for the motion of $\cross(a,b)$ is
+$k\cup l\cup\cross(a,b)[l]$, by the rules for adjoints and products
+and the fact that the minimum changes only if an old minimizer rises.
+In particular~\eqref{eq:pass} requires one application of
+Lemma~\ref{lem:repair}.
+
+\begin{lemma}\label{lem:pass}
+If $a'(x)>\max\{a(x),b(x)\}$, the old maximum belongs to
+$\pass(a,b;k,l;s)$.
+\end{lemma}
+\begin{proof}
+Put $w=a(x)$, $y=b(x)$. Since $w\in k$ it suffices to treat $w<y$
+and $y\notin l$. The end $p=b^*(y)$ of the $y$-fiber is unchanged,
+with $b'(p)=b'(x)=y$. In particular $y\in s'$.
+If $a(p)>w$, the point $a^*(w)$ lies between $x$ and $p$, so
+$b(a^*(w))=y$. Otherwise $a(p)=w$. Now
+$\cross(a',b')(y)=y$, since $a'(p)\ge a'(x)>y$.
+Unless this is a gain, some $z$ has $\cross(a,b)(z)=y$, using
+translation. At $t=b^*(z)$ we have $\min\{a(t),b(t)\}=y$.
+We cannot have $b(t)=y$ since that would imply $t\le p$ and
+$a(t)\le w$. Hence $a(t)=y$. But $w<y<a'(x)$ implies $t>x$
+and $a'(t)>a(t)$, giving $y\in k$.
+\end{proof}
+
+Apply the lemma in both orders, using~\eqref{eq:held}. The union
+\begin{equation}\label{eq:local}
+ W[p]\cup\pass(T,Q;k,L_Q;B)\cup\pass(Q,T;L_Q,k;E)
+\end{equation}
+covers $W\to W'$. As before, the singleton term covers the removal
+of the old clamp. For each residue $y$ in~\eqref{eq:local}, keep it
+precisely if
+\begin{equation}\label{eq:filter}
+ W(W^*(y))=y<W'(W^*(y)).
+\end{equation}
+Monotonicity of $W'$ shows that this test detects any rise anywhere
+in an old fiber. This is how we find $\rel(W)$.
+
+The work to produce and filter~\eqref{eq:local} is linear in
+$1+|k|+|L_Q|$, the domain additions and the two scan lengths, in
+units of set operations and lift queries. This bound will suffice
+for local work. Propagating the same bound through a spatial tree
+could lose a constant factor at each level. The next argument
+accounts only for the residues surviving~\eqref{eq:filter}.
+
+
+\section{An additive bound for the maximum}\label{sec:credit}
+Write $k$ for the incoming cover of $T$, as above. Our objective
+is a bound with coefficient \emph{one} on $|k|$. At a maximum a
+single released value $w$ of $T$ could be responsible both for a
+rise at level $w$ and for a rise past a higher, unchanged level of
+$Q$. We show how to choose which level to charge to $w$. The other
+is accounted for by a change of one of three sets local to the vertex.
+
+\subsection{The shape of a child response}
+Consider the left child with maps $(a,b,U)$. There is a set of at
+most two exceptional residues such that, away from these residues
+of $U(x)$,
+\begin{equation}\label{eq:child}
+ U(x)<b(x)\quad\Longrightarrow\quad
+ U(t)=a(x)\quad\text{for all }t\text{ with }a(t)=a(x).
+\end{equation}
+For a historical child this follows from~\eqref{eq:saturated}
+without exceptions. For a fresh child exclude the first and third
+sets of its public triple, each of size at most one. If $a(x)<U(x)<b(x)$
+the third set applies. Otherwise $U(x)=a(x)$, and any strict rise above
+$a$ on the same fiber would put this output in the first set.
+Virtual children satisfy~\eqref{eq:child} without exceptions.
+The same property holds for the right child.
+
+\begin{lemma}\label{lem:narrow}
+There are a lift $g$ and a set $N$ of at most four residues such that
+if $F(x)<T(x)<D(x)$ and $T(x)\notin N$, then
+\[
+ T(x)=g(F(x)),\qquad
+ F(t)=F(x)\ \Longrightarrow\ T(t)\le T(x).
+\]
+The statement holds separately before and after erasure.
+\end{lemma}
+\begin{proof}
+Take $g=Vt_c$ and exclude the right exceptional residues together
+with the $V$-image of the left ones. If $T(x)<d(a(x))$,
+the gap property gives $c(U(x))=c(a(x))$ since
+$c(U(x))\le T(x)$. But $V(U(x))<d(U(x))$ now implies
+$V(U(x))=c(U(x))$ by~\eqref{eq:child}, a contradiction.
+Thus $T(x)<c(b(x))$. We obtain $U(x)<b(x)$, and hence $U=a(x)$
+on the whole $a$-fiber of $x$. Also $c(a(x))<c(b(x))$, giving
+$t_c(F(x))=a(x)$ as in Lemma~\ref{lem:book}. For $t\le x$ the
+second assertion is automatic. For $t>x$ with $F(t)=F(x)$ we
+must have $a(t)=a(x)$, since $a(t)>a(x)$ would give
+$a(t)\ge b(x)$ and $F(t)>F(x)$. This proves the claim.
+\end{proof}
+
+\subsection{Three sets used only for counting}
+Define
+\begin{align*}
+ \mathcal A&=\{z\in S:z\text{ is attained by }F\},\\
+ \cL&=\{z\in\mathcal A:T(Q^*(z))>z\},\\
+ \cH&=\{y:\exists t,\ F(t)<Q(t)=y<T(t)\},\\
+ \Psi&=10|\mathcal A|+|\cL|+|\cH|.
+\end{align*}
+As usual these are residues, and witnesses for any chosen lift of a
+residue can be obtained by translation. The last set is included in
+$Y$ because $F<Q$ forces $Q=D$. Thus $\Psi\le 11|S|+|Y|$.
+We use $C^+=C'\setminus C$, $C^-=C\setminus C'$ for any of these
+sets, and put
+\[
+ I=L_Q\cup K\cup\nxt F[K],\qquad
+ I_+=I\cup\mathcal A^+ .
+\]
+
+\begin{lemma}\label{lem:lost}
+We have $\mathcal A^-\subseteq K$, $\cL^-\subseteq I$ and
+$\cH^-\subseteq I_+$.
+\end{lemma}
+\begin{proof}
+An old active label stays active, so a loss from $\mathcal A$ requires
+an $F$-release. We record two consequences of monotonicity.
+
+First, if $F(i)<z\le F'(i)$ for some $i$ and $z$ was attained by
+$F$, then $z\in\nxt F[K]$. Indeed $j=F^*(z-1)$ satisfies $j\ge i$,
+$F(j)<z\le F'(j)$, and the next old output is exactly $z$.
+In particular
+\begin{equation}\label{eq:arrive}
+ F(i)<F'(i)\in S'\quad\Longrightarrow\quad F'(i)\in I_+ ,
+\end{equation}
+since a previously unattained value gives a gain of $\mathcal A$.
+
+Second, for $z\in\mathcal A$,
+\begin{equation}\label{eq:skip}
+ Q(i)\le z<Q'(i)\quad\Longrightarrow\quad z\in I .
+\end{equation}
+For equality on the left use $L_Q$. For $Q(i)<z$ we have $F(i)<z$.
+If $z\notin\mathcal A'$ use $K$. Otherwise $z$ is still attained
+and $F'(i)\ge z$ by the new gap property and $Q'\le D'$. The first
+observation applies.
+
+Now take $z\in\cL^-$ still in $\mathcal A'$. Put $i=Q^*(z)$,
+so $T'(i)\ge T(i)>z$. We must have $Q'(i)>z$ or $i$ would still
+witness membership in $\cL'$ by monotonicity. Use~\eqref{eq:skip}.
+For $y\in\cH^-$ take an old witness $i$. We still have $T'(i)>y$.
+If $Q'(i)>y$ use $L_Q$. Otherwise $F'(i)=Q'(i)=y$ by loss of the
+witness. Since $F'<T'$ at $i$, the updated raw label $F'(i)$
+belongs to $X'\subseteq S'$. Use~\eqref{eq:arrive}.
+\end{proof}
+
+
+\subsection{Charging a released value just once}
+\begin{lemma}[Additive release bound]\label{lem:unit}
+At a kept slot of a visited vertex,
+\begin{equation}\label{eq:unit}
+ |\rel(W)|+\Psi
+ \ \le\ |k|+\Psi'+31\bigl(|L_Q|+|K|+1\bigr).
+\end{equation}
+\end{lemma}
+\begin{proof}
+First ignore the old clamp, which costs at most one additional
+release. Let
+\[
+ h(w)=Q(T^*(w)),\qquad
+ \phi(w)=
+ \begin{cases}
+ h(w)&w\in\mathcal A\text{ and }h(w)>w,\\
+ w&\text{otherwise}.
+ \end{cases}
+\]
+This rule commutes with translation, so $\phi[k]$ has size at most
+$|k|$ even though we need no monotonicity of $\phi$.
+Use the old and new witnesses $(g,N)$ and $(g',N')$ of
+Lemma~\ref{lem:narrow}. We first allow the set
+\[
+ C=\phi[k]\cup I_+\cup\cL^+\cup\cH^+\cup h[N].
+\]
+Fix an input $i$ with a strictly rising maximum.
+
+\head{A winning input rises.}
+If $Q(i)$ attains the old maximum and rises, use $L_Q\subseteq C$.
+If $w=T(i)\ge Q(i)$ and $T'(i)>w$, then $w\in k$.
+If $\phi$ leaves $w$ unchanged, we are done. Otherwise
+$w\in\mathcal A$ and $Q(T^*(w))>w$. Thus $Q^*(w)<T^*(w)$
+and $T(Q^*(w))\le w$, so $w\notin\cL$.
+If $w$ leaves $\mathcal A$ use $K$. If $Q'(i)>w$
+use~\eqref{eq:skip}. In the remaining case $Q'(i)\le w<T'(i)$,
+so $w\in\cL^+$. This is what allows an incoming release to be
+assigned to a different level.
+
+\head{$T$ overtakes $Q$.}
+Suppose $w=T(i)<Q(i)=Q'(i)=y<T'(i)$. If $F'(i)=y$, then
+$F(i)<F'(i)\in X'\subseteq S'$, giving $y\in I_+$.
+Otherwise $y\in\cH'$. A gain is already in $C$, so consider a
+witness $t$ for $y\in\cH$. We have
+\[
+ F(i)<Q(i)=Q(t)=y<T(t),\qquad F(t)<y.
+\]
+Since $t>i$, the gap property forces $F(t)=F(i)$.
+The point $T^*(w)$ lies between $i$ and $t$, giving $h(w)=y$.
+If $F(i)<w$, then $F(i)<w<D(i)$ and $T(t)>w$, so $w\in N$
+by Lemma~\ref{lem:narrow}. Use $h[N]$.
+If $F(i)=w$, the strict inequality $F(i)<Q(i)$ puts $w$ in
+$\mathcal A$. We have $w\in k$ and $\phi(w)=y$, as required.
+
+\head{$Q$ overtakes $T$.}
+The remaining case is $Q(i)<T(i)=T'(i)=y<Q'(i)$.
+Here $Q(i)\in L_Q$. We claim
+\[
+ F'(i)\in C_*=
+ I_+\cup L_Q\cup(z\mapsto\floorof F(z-1))[L_Q].
+\]
+If $F$ rises at $i$, use~\eqref{eq:arrive} since
+$F'(i)\le T'(i)<Q'(i)$ forces activation. If it stays fixed,
+$F(i)$ is either $Q(i)$ or the immediately preceding attained
+value of $F$ by the gap property. This proves the claim.
+Since $F'(i)\le y<D'(i)$, the new shape lemma gives
+$y\in C_*\cup g'[C_*]\cup N'$.
+
+These cases exhaust all strict rises, including ties. Allowing one
+more for the clamp yields
+\[
+ |\rel(W)|\le |k|+3|I_+|+4|L_Q|+9+|\cL^+|+|\cH^+|.
+\]
+By Lemma~\ref{lem:lost} the last two terms sum to at most
+$\Delta(|\cL|+|\cH|)+|I|+|I_+|$. Use $|I|\le |L_Q|+2|K|$,
+$|I_+|\le |I|+|\mathcal A^+|$ and
+$4|\mathcal A^+|\le10(\Delta|\mathcal A|+|K|)$ to
+obtain~\eqref{eq:unit}.
+\end{proof}
+
+The proof uses both the uniform shape of a corrected child and the
+small exceptional sets of an exact child. An unchanged child can be
+fresh even when its parent is being corrected. Assuming
+\eqref{eq:saturated} for every child in this argument would miss
+precisely that situation.
+
+
+\section{Executing an integer edit}\label{sec:algorithm}
+Here is the order of evaluation. This also specifies which sets and
+changes need to be available together.
+
+\subsection{Storage}
+Keep the current assignment of jobs to addresses, the binary counter and the sparse spatial tree. A spatial
+vertex stores a length and a list of slot records. Each record has
+\begin{itemize}
+\item $\B$, $\U(\B)$, $K_W$, $A$ and the three samples of
+Lemma~\ref{lem:chronology},
+\item $p$, a flag distinguishing fresh and historical states, $S$,
+both triples of Section~\ref{sec:history}, $B,E$ from~\eqref{eq:held}
+and $\R$,
+\item at leaves, the corresponding virtual job and its edge set.
+\end{itemize}
+The last item can be stored in a separate list. All maps except
+the individual gates are implicit. To access an argument of a stored
+triple $(F,D,W)$ fold the overlays over the row prefix at that
+argument. For $D$ use the preceding $F,D$ and the newly obtained $F$
+in~\eqref{eq:fallback}. Access beyond the stored length uses the
+copy rule. An absent subtree has empty rows, so all three maps are
+identities. The virtual job records likewise copy only the job, with
+an empty edge set.
+
+\subsection{Traversal and messages}
+Perform the point assignment on the current jobs. Compute the carry and $k$ of Section~\ref{sec:row}. Start
+the spatial traversal at the root with request zero. A call knows
+its address range and whether the parent range contained the edit.
+Use these tests and the stored row length to decide whether to visit.
+At an internal vertex compute the two requests as in
+Section~\ref{sec:space} on the \emph{updated} jobs and call the
+children. Retain references to the old and new child rows.
+A child supplies, for $1\le i\le k$,
+\begin{enumerate}
+\item its erasure certificate $\widehat\B_i$ and the actual releases
+of its $W_i$,
+\item the additions to each of $K_i,O_i,J_i,A_i$ and to each
+component of its public triple.
+\end{enumerate}
+A skipped child has empty messages. At a leaf use the virtual factors
+of Section~\ref{sec:history}. Clear the virtual job on kept slots
+only on a hit to this address, retaining their old edge sets. On a
+new slot use the current job, if any, and its finish residue, even
+if the visit was due solely to a swallowed batch. The right factor
+is always empty. These rules agree with the increasing row of
+visible collections at a leaf. In particular, if the job in a new
+slot differs from its predecessor, that predecessor is empty.
+
+At a visited vertex do the following work after its children.
+\begin{enumerate}
+\item For each kept slot obtain the erasure certificate by the
+product rule, using child queries and messages. Update the edge
+$\B$ and the raw triple by the growing-receiver rule of
+Section~\ref{sec:samples}. For $\bar c$ on an edge use the right
+child at the preceding slot, with its own erasure message.
+At the newborn slot form the edge and raw triple from scratch.
+This reads the newborn edges and small public triples of the
+children. A skipped child's newborn edge is empty.
+\item Collect the activations of Section~\ref{sec:history}, using
+the just computed ordinary edge additions and the erasure middle
+sets, from youngest to oldest. Compute the new $S$, public triples,
+$B,E,\R$ and the formula for $W$ at each slot. A formerly fresh
+slot may transfer its entire old raw triple to initialize this
+correction. It has constant size. Thereafter only additions are
+needed. Use Section~\ref{sec:erase} to compute the releases on the
+kept slots.
+\item Complete~\eqref{eq:wire} from older to younger. On kept
+slots only the additions to the predecessor's $\R$ are needed.
+On the newborn slot read the whole predecessor set.
+Repair the samples for $F^*$ and $W^*$ by the adjoint rule, and
+for $D^*$ by Lemma~\ref{lem:paired}. At birth start with empty
+domains. Store the resulting row and return the messages.
+\end{enumerate}
+The passes need no access to a partially repaired domain in a child.
+Preload both child rows and their messages as aligned lists,
+using the copy rule for trailing entries. Keep references to the
+appropriate prefixes. Carry a cumulative union in the activation
+pass. In the last pass carry the predecessor record, its changes
+and its releases. Its updated response can be evaluated on the
+updated child prefixes with that record's active set and no clamp,
+also at the sentinel. No point query recurses down the spatial tree.
+
+\head{Which labels to send.}
+For clarity write $W\le B_0$ for the responses at a slot and its
+predecessor, and $W'\le B_0'$ for the updated pair. For a proposed
+label $y$, take $i=(W')^*(y)$ and test
+$W'(i)=y<B_0'(i)$. This is exact by monotonicity of $B_0'$.
+At birth filter all of $K_W$. On a kept slot filter just
+\[
+ \rel(B_0)\ \cup\
+ W'\bigl[\gain(W^*,K_W)\cup W^*[\rel(W)]\bigr].
+\]
+Keep only new labels in the repaired $K_W$. The gain comes from
+the same repair as the sample. To see completeness, consider a
+new strict label at $i$. If $W$ attained $y$, its last preimage
+$j$ satisfies $j\ge i$. Since $y$ had not been sent,
+$B_0(j)=y<B_0'(j)$, giving a predecessor release. Otherwise
+$i$ occurs in the new adjoint image by Lemma~\ref{lem:chronology}.
+If it is absent from the old image, use the gain. If present,
+it is the last point of its old fiber and $W(i)<W'(i)$, giving
+the last term. This proves that only actual strict labels need
+be added to $A$, with the previously specified virtual-leaf
+convention. A skipped copy has empty $A$ and $K_W$.
+
+\subsection{Initialization and exactness}
+Load the jobs. Construct slot $1$ directly by
+the birth rule, with only the sentinel preceding it. Recurse on
+a range only if it contains a job, as determined by a successor
+query on occupied addresses. Use empty rows for all other ranges.
+Empty blocks give the identity for every request, so this convention
+is valid even for a nonempty request from the parent.
+
+\begin{lemma}\label{lem:execute}
+After initialization and after any sequence of integer assignments
+the current root maps evaluated in~\eqref{eq:answer}, with $W$ in
+place of $H_0$, give the exact optimum.
+\end{lemma}
+\begin{proof}
+Induct on assignments. In a skipped subtree no address changed,
+no request changed and no swallowed batch touched the subtree.
+The omitted suffix therefore still gives the required copies.
+For visited vertices use spatial induction. The virtual factors
+are exact for the visible jobs at each leaf. Composition and
+Lemma~\ref{lem:duo} give the correct $F,D$ at every positive slot.
+By Lemma~\ref{lem:exact}, the new current slot gives the requested
+response since its children are current and have the requests
+computed on descent. The assertions about the raw and public
+triples, inheritance and monotone comparisons follow from
+Lemmas~\ref{lem:tags}, \ref{lem:inherit} and~\ref{lem:chronology}.
+The repair and release rules preserve every required inclusion
+and every sample, including at the first visit to an omitted slot.
+The initial construction is the same induction with no kept slots.
+Finally apply Lemmas~\ref{lem:quotients} and~\ref{lem:optimal}.
+\end{proof}
+
+
+\section{Total cost of the spatial tree}\label{sec:cost}
+Fix the period $P$ and height $h$. Start with $m$ occupied addresses
+and make $t$ assignments. Choose $H\ge10^8$ bounding $h+2$, $\len(P)+2$
+and $3\len(t)+1$, where $\len$ is binary length with an extra bit
+(and $\len(0)=2$). Count an ordered set operation, an arithmetic
+operation or a pointer operation as one elementary operation here.
+Section~\ref{sec:machine} prices them. A point query, in either
+direction, on a preloaded row or on a fixed formula over such rows
+takes $O(H)$ elementary operations, by Section~\ref{sec:duocert}.
+We first count items processed, including unsuccessful searches and
+all candidates before deduplication.
+
+\subsection{Widths, ages and discarded slots}
+At an internal vertex of remaining height $d$ give an assignment
+mass $d+1+2H$ on its path, one at an off-path sibling and zero
+elsewhere. A leaf has mass $H+1$ if touched and zero otherwise.
+Child masses sum to at most the parent's, including when $d=1$.
+At virtual children put the mass on the left. Let $w_i$ be the
+total mass here of batch $i$, using the initial number of jobs
+in the subtree for the baseline. At any time define
+\begin{equation}\label{eq:age}
+ f_i=\sum_{j>i}w_j,\qquad \sigma_i=w_i+f_i,\qquad
+ \eta_i=\sum_{j>i}(2r_j+j)w_j ,
+\end{equation}
+where $r_j$ is the bit rank. These are younger mass, span and age.
+They too dominate the corresponding sums at the children.
+We have $f_i\le\eta_i\le Hf_i$, $f_{i-1}=\sigma_i$ for $i>1$,
+and $\sum_{j>i}\sigma_j\le\eta_i$ by counting multiplicities.
+
+With $k$ kept slots and direct mass $a$, the newborn width is
+$v=a+\sum_{j>k}w_j$. We visit exactly when $v>0$. At each kept
+slot $f_i$ increases by $a$ and the age increases by at least
+\[
+ (k+1)a+\sum_{j>k}(j-k)w_j
+       =(k+1)a+\sum_{j>k}\sigma_j .
+\]
+Indeed a swallowed bit at $j$ gains $j-k$ in rank and moves to
+position $k+1$. This pays for the newborn width and the discarded
+spans. Throughout any prefix of slot $i$'s lifetime the sum of all
+younger final spans, counting also the currently live ones, is at
+most $2\eta_i$ by telescoping. The number of visits after birth
+is at most $\eta_i$. Globally at one vertex, with direct mass $M$,
+\begin{equation}\label{eq:all}
+ \sum_{\text{all slots}}\sigma_i^{\rm end}\le w_1+2HM .
+\end{equation}
+Indeed each mass unit enters at most $H$ births, and contributes to
+$f_i$ only for slots already present and kept when that unit arrives.
+Lifetimes here and below may be truncated at any prefix.
+
+\subsection{Ordinary maps and activation}
+Fix one such lifetime and write $f,\sigma,\eta$ for its terminal
+values. For every projection $g[A]$ used in a growing set, the
+initial image plus the total number of gains is bounded by
+\begin{equation}\label{eq:sumimage}
+ |A_{\rm end}|+\sum |E_g|
+\end{equation}
+by Lemma~\ref{lem:repair}, since an image loss needs an old covered
+output. The paired rule can charge another copy of the domain
+and the first covers, by applying this same inequality to the
+auxiliary first image. We use paired rules only on nonrecursive
+sources in the following size recurrences. If a bound at one vertex
+is the sum of the child quantities plus $O(u)$ for a mass $u$
+dominating the child sum, summing by depth gives $O(Hu)$, including
+leaf charges of $O(u)$. When the quantity has a constant bound at
+$u=0$, apply this argument to its excess above that constant,
+absorbing constants at positive $u$. In particular the coefficient
+of each recursive quantity must be one.
+
+\head{Ordinary edges.}
+The erasure triple is empty off the path. On the path its three
+sizes are $O(1),O(H),O(H^2)$ respectively by
+\eqref{eq:K}--\eqref{eq:J}. The number of path hits after birth
+is at most $f/H$. In~\eqref{eq:K} the local losses in~\eqref{eq:sumimage}
+are at most one per hit. Thus $|K|=O(\sigma)$, including the
+virtual-leaf widths. In~\eqref{eq:O} the two recursive terms again
+have coefficient one. The last term costs $O(\sigma)$ from $K_r$
+and constant first-map covers per hit, also for adjoints. Therefore
+$|O|=O(H\sigma)$. In~\eqref{eq:J} the other domains are from
+$K_l,K_r,O_r$. Paired projections using $d$ and first-map projections
+cost $O(H\sigma)$ in all per vertex, including $O(H^2)$ per hit.
+The two recursive terms still have coefficient one. This gives
+$|J|=O(H^2\sigma)$, also bounding the total sizes of the images
+used to construct the ordinary edge here.
+
+\head{A sharper first-set bound.}
+For $i>1$ we need $H|K_i|\le\sigma_i$. A simple charge for every
+lost projection at every height would waste a factor $H$. Count as
+a miss a label in $\widehat K$ outside the old $K$. At a vertex
+count the retained labels of $K$ outside the current right side
+of~\eqref{eq:K}. A new such label must be a right miss inside the
+old parent $K$, since both child stores grow. A parent miss comes
+from a left miss or a right miss \emph{outside} that parent set.
+Thus the increase of the outside count plus the number of parent
+misses is at most the sum of child misses. At birth the outside
+count is zero. Summing over the subtree and lifetime bounds all
+outside labels by virtual-leaf misses. Adding the virtual-leaf
+birth labels bounds $|K_i|$ by at most one per touched leaf at
+birth plus one per subsequent leaf hit. Each costs at least $H$
+units of span. This also proves the claim for implicit births.
+
+\head{Activations outside the raw set.}
+We claim $|S\setminus X|=O(1+f)$. For a younger edge $j$ write
+$M_j=(\bar c\,t_c)[K_r]$ for the local term of~\eqref{eq:O}.
+By the sharper bound $|K_j|+|M_j|\le2\sigma_j/H$.
+Count only additions to these two sets, including their births,
+over the younger lifetimes. By~\eqref{eq:sumimage}, this costs
+$O(\eta/H+f)$, since each hit changes the first projections on
+at most $H$ positions. The same estimate covers the local
+erasure middle terms (one per hit per position). A newborn request
+adds at most one per direct touch. On a pure carry with positive
+swallowed mass the current request and jobs are unchanged. Its
+old fresh label is already inherited at the kept positions.
+Here positive mass ensures an actual earlier visit.
+
+These charges suffice. Each remaining erasure middle term is
+projected from a child erasure middle set, which is active there
+after the edit, so belongs to the updated raw first projection.
+Likewise the two nonlocal terms of a younger $O_j$ project into
+the raw first projection at $j-1$ by inheritance at the children.
+Move such a projection back one edge at a time toward $i$.
+It stays a raw first projection or encounters a changing right
+first value, hence a $K$ on that edge. If that $K$ label was old,
+it was already inherited. Otherwise we counted it. This proves
+the claim, allowing one initial label.
+
+In~\eqref{eq:taglow} the sum of child active sizes pays for the
+current projection. Obsolete raw first labels cost at most one
+per right first erasure by~\eqref{eq:sumimage}. We obtain
+$|S|+|X|=O(1+Hf)$ by the unit-coefficient recurrence for $|S|$.
+In~\eqref{eq:taghigh} the extra terms cost $O(1+Hf)$ by the
+paired rule, including $O(H^2)$ per hit. Recursing on the public
+second set therefore gives $|Y|=O(1+H^2 f)$. At $f=0$ all these
+sets have constant size.
+
+\subsection{Counting the responses}
+\head{Joint support for the first two values.}
+Using $Y$ directly in the estimate for $\Psi$ would lose a power
+of $H$. For $(a,b,U)$ at a child introduce two proof-only sets
+$L_0,D_0$. The first contains the public first set and every
+value of $a$ or $b$ strictly below $U$ at the same input.
+The second contains every value $a=b<U$. Use $R_0,E_0$ at the
+right child $(c,d,V)$. We claim the sum of the two required
+sizes at a vertex is $O(1+Hf)$.
+
+First form supports for the raw response. Set
+$A_0=c[L_0]\cup R_0$. Call $z\in L_0$ spare if $c(z)\in R_0$ or a
+strictly later point of the periodic $L_0$ has the same lifted
+$c$-value. Writing $I$ for the spare set gives
+$|A_0|+|I|\le|L_0|+|R_0|$ by keeping the last witness for each new
+image residue. Put $B_0=d[I\cup D_0]$. The required two sets for
+$T=VU$ and the first projection $X_0$ are
+\[
+ A_0\cup B_0,\qquad E_0\cup(A_0\cap B_0).
+\]
+Their combined size is at most the sum at the children.
+
+Indeed $ca<VU$ is covered by $A_0$ according as $a<U$ or $a=U$.
+If $cb\ge da$ and $cb<VU$, use $b<U$ or $c(b)<V(b)$.
+For a strict win by $da$ below $VU$, or when
+$ca=\max(cb,da)<VU$, we have $ca=cb$ by the gap property.
+If $a=U$, use the right support for $da$ and its second set
+for a double value. Otherwise $a<U$. For $U\le b$ we have
+$c(U)=ca<V(U)$, making $a$ spare. For $b<U$, either $b>a$ gives
+a later witness or $a=b$ gives a second unit in $D_0$.
+Thus $da$ belongs to $B_0$ and in the double case also to $A_0$.
+
+Passing to $W$ cannot create a new strict high witness $D<W$,
+since $W\le\max(T,D)$. Add to the first support just public
+first labels outside $X_0$. These cost $O(1+f)$ by the activation
+and obsolete-label bounds. At a fresh slot use the tiny public
+triple directly. The unit-coefficient summation proves the claim,
+also for the raw support before this last enlargement.
+
+\head{Releases and remaining tags.}
+The raw support covers $\cH$ in Section~\ref{sec:credit}.
+Thus $\Psi=O(1+Hf)$. The cumulative size of~\eqref{eq:sides}
+is $O(Hf)$ by the erasure bounds, monotone growth of $S$ and
+\eqref{eq:sumimage} on the adjoint. There are no visits after
+birth if $f=0$. Let $r$ count all response releases at the slot
+over its lifetime. Summing~\eqref{eq:unit} telescopes the potential
+and the two incoming terms have coefficient one, giving
+\[
+ r\le r_l+r_r+O(Hf),\qquad r=O(H^2 f).
+\]
+At virtual leaves use one release per hit. The public third set
+still has size at most one. In~\eqref{eq:tagmid} the domains hence
+cost $O(1+Hf)$, and covers use first releases and right response
+releases. Consequently $|Z|=O(1+H^2 f)$ and $|\R|=O(H^2 f)$
+since $\R$ is empty on fresh slots.
+
+\head{A short certificate for counting only.}
+Omitting $e$ jobs from any word gives a certificate with sizes
+at most $e,e,4e$. We need only its existence. For a single omitted
+gate $g=\gate_{w,b_0}$ use prefix $(a,b)$ and suffix $(c,d)$.
+Then $F=cga$, $\bar F=ca$, $D=\max(ca,cgb,dga)$ and
+$\bar D=\max(cb,da)$ by the product law. Take
+\[
+ K=\{[c(w)]\},\qquad O=(caF^*)[K],\qquad
+ J=K\cup\{[d(w)],[d(\floorof a(w))]\}.
+\]
+A first change requires $ga\ne a$. If $D$ rises and $ga=a$,
+then $gb\ne b$. If $cga=cgb$ we have $F\in K$, otherwise the
+gap gives $dga\le cgb$ and $D=cgb\in K$. This proves the first
+two implications. When $F<ca<D$ at $x$, $a$ is constant up to
+$\tip F(x)$. Otherwise $b(x)\le a(\tip F(x))$ gives $cgb\le F$
+and $dga\le ca$ by the right gap, impossible. This proves the
+claim for $O$. Finally if $D<\bar D$ and $D\ne ca$, a winning
+$cgb$ requires $gb\ne b$ (else $ca<cb$ implies $da\le cb$).
+A winning $dga$ with $ga\ne a$ gives the second label of $J$.
+If $ga=a$ then $a\le gb<b$, so $\floorof a(gb)=a$ and the last
+label suffices. Chaining certificates takes unions, adding each
+later $K$ also to $J$. For~\eqref{eq:extra}, if the old value
+equals the intermediate first value that later changes, this extra
+$K$ covers it. For~\eqref{eq:inner} use the last strict first
+increase and monotonicity of $D$. The other implications follow
+at the first change of the respective coordinate, using an earlier
+first change if necessary. This proves the bound.
+
+\head{Sending only witnessed labels.}
+At a temporal edge let $p_0$ be the number of currently strict
+response labels. The predecessor omits at most $\sigma$ jobs,
+by the cumulative versions, including the baseline against the
+sentinel. Let $C$ be its first joint support of size
+$O(1+H\sigma)$, since its younger mass equals $\sigma$ for a
+positive predecessor. Use empty support at the sentinel.
+For a strict label of $W<\bar W$ allow the one clamp label.
+If $W=F$ use $K$ of the short certificate or $C$ for unchanged
+$F$. If $W=D$ use $J$ or $C$, the latter when $D$ stays fixed or
+equals $\bar F$. Otherwise $W=T$. If $T$ changes use one of the
+two child strict labels, projected as in~\eqref{eq:wire}.
+If $T=\bar T<\bar W$, then $\bar F\le\bar T<\bar D$. Equality at
+the left uses $C$. In the strict case use the at most four
+exceptions of Lemma~\ref{lem:narrow} or the image of $C$ by its
+map $g$ for the predecessor. This argument concerns a visited
+vertex where the predecessor has no clamp. Implicit equal copies
+need nothing. Thus for $\sigma>0$
+\[
+ p_0\le p_{0,l}+p_{0,r}+5\sigma+2|C|+5 .
+\]
+At zero span there is no difference. The unit-coefficient sum
+gives $p_0=O(H^2\sigma)$. Any previously strict label now obsolete
+must have been released by $W$, since the predecessor never goes
+down. Thus $|A|\le p_0+r=O(H^2\sigma)$, with the virtual-leaf
+singleton covered directly.
+
+Now use~\eqref{eq:wire} just once. The projected domains are the
+two $A$'s, and the losses are bounded by right response releases.
+The other terms are the ordinary sets, the preceding $\R$ and at
+most one label, with empty edge for zero span. Hence
+$|K_W|=O(H^2\sigma)$. This last step uses the distinction between
+what is sampled and what is sent.
+
+\subsection{From items to elementary operations}
+\begin{lemma}\label{lem:integer}
+Initialization and $t$ assignments use
+$O((m+1)H^4+tH^6)$ elementary operations.
+\end{lemma}
+\begin{proof}
+At each vertex charge $O(H^2\sigma)$ items per slot lifetime.
+For a positive birth this covers all initial domains, including
+the predecessor's entire $\R$. Implicit slots can use empty edges
+and shared references. A zero terminal span needs no construction.
+For growing receivers, Lemma~\ref{lem:repair} and the paired bound
+\eqref{eq:paired-cost} charge the final domains and images and
+the cumulative motion covers already bounded. This includes each
+source before union. Likewise the two crossing scans on $B,E$
+charge their final sizes and the covers $k,L_Q$. Repair of the
+three adjoint samples uses ordinary and response releases and
+the paired rule for $D^*$. Filtering $A$ uses those same gains
+and releases and the predecessor's releases, also $O(H^2\sigma)$.
+Every set addition and every returned message can be read a constant
+number of times at the parent. Even copying each younger activation
+contribution to all older slots fits in the sum of the allowances
+since $K,O$ and their additions cost $O(H\sigma)$ per source slot
+and erasure middle sets cost $O(H)$ per hit per slot.
+
+Use a constant number of passes on lists of length at most $H$.
+Preloading prefixes, aligning messages and looking up a position
+by a linear scan cost at most $O(H^2)$ per visit apart from the
+items counted. The short formulas in the scans involve a fixed
+number of point queries and adjoints, including adjoints of adjoints,
+so one item costs $O(H)$ elementary operations. Each visit has a
+positive birth width and generates at most two child tests.
+Section~\ref{sec:first} accounts for descent in this allowance,
+plus the initial scans. Finally sum~\eqref{eq:all}. At a depth
+there are at most $m$ baseline units and $O(Ht)$ direct units.
+Over the whole tree this gives $O(Hm+H^3t)$ total span. Multiplying
+by $O(H^3)$ and including the root tests proves the lemma.
+Nothing in this summation limits how often one address is targeted
+or which carry an edit coincides with.
+\end{proof}
+
+\section{Reading the first map on descent}\label{sec:first}
+The child requests must refer to the updated collection before
+its samples have been repaired. Only a constant number of first-map
+queries are needed per visited vertex. In order, compute
+\[
+ y=F(0),\qquad z=F^*(y),\qquad F(z+1),\qquad a(z)
+\]
+where $a$ is the left first map. Section~\ref{sec:space} gives
+the two requests by comparing residues. The following construction
+avoids a second dynamic data structure.
+
+At startup scan occupied addresses in the range by successor or
+predecessor, applying individual gates forwards and their adjoints
+backwards. At an assignment partition the range into the modified
+leaf, possibly empty, and the unaffected siblings on the path to
+it. If the edit is outside the range use the whole old block.
+This partition has at most $h+1$ pieces. Each unaffected piece
+uses its old last stored slot, with identity for an absent subtree.
+Restricting to the left half works the same way. Apply the maps
+in address order for a forward read and the adjoints in reverse
+order for a backward read. By composition these give exactly the
+four requested values. In particular, swallowing a batch does
+not invalidate any piece, since the old rows are still available.
+
+Each old row read takes $O(H)$ elementary operations by the two
+overlay passes. Computing the partition by binary midpoints and
+performing the reads takes $O(H^2)$ per edited traversal vertex,
+even if recomputed for each request. The startup scans read
+$O(m(h+1))$ gates in total as each occupied address is used only
+constantly often per level. Traversal tests on empty children are
+charged to their parents. This is within Lemma~\ref{lem:integer}.
+
+\section{Ordered keys and resizing}\label{sec:labels}
+Work for now in one arena beginning with $m$ jobs. Take
+\[
+ L_m=2+\fl{\log_2(m+1)},\quad
+ b=2L_m+4,\quad P=2^{b+3},\quad
+ h=\len(P^2),\quad H=10^8 L_m ,
+\]
+where $\len(z)=2+\fl{\log_2|z|}$ for nonzero integers and
+$\len(0)=2$. Use the integer structure for the first $m$ updates
+of the arena, if present. The next update will start a new arena.
+Only $m$ and the number of updates already seen are required.
+
+\subsection{Tickets and addresses}
+Use one sorted alphabet, taking the disjoint ordered sum if the handle
+and time alphabets are separate. Each job $(i,\ell,r)$ gives three
+tickets ordered lexicographically by the triples
+\[
+ (i,0,i),\qquad (r,1,i),\qquad (\ell,2,i).
+\]
+Store a reference to the complete job with each ticket. The handle
+ticket permits lookup on deletion. Assign increasing distinct labels
+in $[1,4\cdot 2^b]$, and encode the job by the corresponding handle,
+start and finish labels $\hat i,\hat\ell,\hat r$. In particular
+\[
+ \ell_j<r_k\quad\Longleftrightarrow\quad
+ \hat\ell_j<\hat r_k
+\]
+since all finishes precede all starts at an equal time. This also
+preserves every weak comparison of a finish with a start. By
+Lemma~\ref{lem:full} every subcollection is feasible before encoding
+exactly when it is feasible afterwards.
+
+Store the start label at address $P\hat r+\hat i$. The two labels
+are below $P$, the address is less than $P^2<2^h$, and address order
+refines finish order. The quotient of an occupied address by $P$
+supplies the finish. Distinct handles and occurrences with identical
+endpoints are supported without any choice of infinitesimal numerical
+perturbations.
+
+\subsection{Maintaining labels}
+Use a binary tree of height $b$, sharing a single blank record for
+all empty subtrees. A subtree of remaining height $d$ has a fixed contiguous
+range of $4\cdot 2^d$ labels split equally at its children, and a
+ticket capacity
+\[
+ c_0=4,\qquad c_1=6,\qquad c_{d+2}=2c_d.
+\]
+Use the first available labels consecutively in sorted order at
+each leaf. At every nonempty vertex maintain the size and the
+first ticket, as well as a pointer to a packed tree for listing
+(Section~\ref{sec:listing}). A leaf points to its tickets and an
+internal vertex to its two children. A lookup or single edit routes left
+if the right subtree is empty or the key precedes its first ticket,
+and right otherwise. This preserves the strict separation of the two sides
+even with an empty child.
+
+To build a balanced tree, split the sorted list of $a$ tickets
+into lengths $\fl{a/2},\ceil{a/2}$ until reaching leaves.
+For $d>0$, $c_d$ is even and $c_d\le 3c_{d-1}/2$.
+Thus a build within capacity leaves every proper descendant at most
+three quarters full. The initial tree is built this way.
+Since $c_b\ge 6(m+1)$ and at most $2m$ jobs are present during
+ordinary updates, the root always has room.
+
+Process a deletion down to a leaf. For insertion descend as long
+as the chosen child can accommodate the new ticket. If it cannot,
+rebuild the current subtree with the new ticket. At a leaf also
+use a rebuild. Each rebuild lists all its old tickets as affected,
+makes the edit, sorts and constructs the balanced tree on its fixed
+label range. Tickets outside it keep their labels. The list, sort
+and rebuild for $a$ old tickets use $O((a+1)H^3)$ elementary
+operations, including the packed tree.
+Indeed there are at most $1+O((a+1)b)$ reached vertices, one
+list pass per level suffices to split or concatenate, and merge
+sort has logarithmically many levels with linear total splitting
+and merging per level. Empty branches terminate immediately.
+
+\begin{lemma}\label{lem:fee}
+Give a one-ticket change fee one per descending edge plus $a+1$
+at the rebuild. Over $u$ ordinary updates the sum of the three
+fees per update, plus one per update, is at most
+$\bigl(42(b+1)+1\bigr)u$.
+\end{lemma}
+\begin{proof}
+Let $\Phi$ sum $\max(0,4a-3c_d)$ over vertices, using the local
+size $a$. Initially $\Phi=0$, including at the root.
+Only the search path can increase the potential, by at most four
+per vertex including the root of the rebuild. All proper descendants
+of the rebuild have zero new potential. For an internal rebuild one
+child was full, so its old contribution $c_{d-1}$ satisfies
+$a\le c_d\le 2c_{d-1}$. At a leaf $a\le4$. Hence fee plus
+$2\Delta\Phi$ is at most $b+5+8(b+1)\le14(b+1)$ per ticket.
+Sum over the three changes and telescope, using nonnegativity.
+\end{proof}
+
+\subsection{Updating the integer instance}
+Change the three tickets in sequence. Keep the original tree and
+the final tree for lookups. From the concatenated affected lists
+take the jobs, omitting the handle of the outer update. They are
+all present in both trees. First clear their old addresses and,
+on deletion, the address of the deleted job. Then install all
+their new encodings and, on insertion, that of the new job.
+Repetitions are harmless because the clears precede the writes
+and repeated writes to one address agree. Every continuing job
+omitted on both sides kept all three labels. The final assignments
+are therefore exactly the encoded instance, using at most twice
+the combined fee (including the extra unit) in integer assignments.
+This includes changes of start labels even if the address stays
+fixed. We report only after the whole sequence.
+
+For $u\le m$ we have $t\le 2(42(b+1)+1)u$ integer assignments.
+Consequently $h=4L_m+16$, and $3\len(m+t)+1\le H$.
+For example, $42(b+1)+1\le H$, and the binary length of
+$(1+2H)(m+1)$ is at most $\len(1+2H)+L_m$.
+Thus all counter and depth assumptions in the preceding analysis
+hold with the chosen $H$. Initial ticket sorting and construction,
+three lookups per job to form the initial assignment, ongoing lookups
+and the integer structure together cost
+$O((m+1)H^4+uH^7)$ elementary operations by
+Lemma~\ref{lem:integer}. Indeed each unit of ticket fee also
+covers $O(H^3)$ elementary operations for the rebuild, path
+copies, sorting and lookups. Even computing capacities and powers
+by $O(H)$ steps per visited ticket vertex fits this allowance.
+
+\subsection{Listing a solution}\label{sec:listing}
+
+The ticket tree uses a large address range and can have long paths
+with only one nonempty child per vertex. A second tree on the same
+sequence lets us bound the listing time even when almost every job
+is selected.
+
+\head{Packing the tickets.}
+At each vertex of the ticket tree keep a reference to a persistent
+2--3 tree of its tickets in order. Each nonempty ticket leaf supplies
+one page of at most four tickets. An empty tree is a single empty
+page. All other trees have only nonempty pages. The rank of a page
+is zero and all children of a branch have the same rank, one less
+than their parent's. At each node store the rank and the largest
+start among the jobs whose \emph{finish} tickets lie below it.
+Use null if there are none. The stored maximum takes one local
+scan at a page and one or two comparisons of child maxima at a
+branch, allowing for null.
+
+To assemble a ticket vertex, concatenate its children's packed
+trees. An empty argument contributes nothing and a pair of nonempty
+trees of equal rank gives a binary branch. For unequal ranks suppose
+the left tree is taller. Recurse into its last child and put the
+result there if the child's rank is preserved. If its rank grows,
+the result has exactly two children of the old rank. Replace the
+last child by those two children. A branch with three children
+now fits. In the four-child case group the four children in order
+into two binary branches under a new binary root. This includes
+reusing the two-child result as the second branch. For a taller
+right tree use the first child and reverse the roles. By induction
+the concatenation preserves order and equal depths. The new rank
+is either the larger old rank or one higher, with a binary root in
+the latter case. Thus the rank never exceeds the remaining height
+of the ticket vertex. The join follows a single path, changing
+$O(b+1)$ records. This is a linear factor in $H$ per ticket
+vertex rebuilt or copied. It is covered by the preceding fee analysis,
+including at initial construction and on renewal.
+
+\head{The traversal.}
+Maintain the two availability times, initially at a formal bottom,
+a stack initially holding the root of the packed tree, and an empty
+list. At a popped node skip the subtree if its maximum is null or
+earlier than both times. At any other branch push the children in
+reverse order. At any other page scan just its finish tickets in
+order, using~\eqref{eq:greedy} and prepending each accepted occurrence
+to the list. The answer is in reverse greedy order.
+
+\begin{lemma}\label{lem:list}
+With $s$ live jobs the traversal lists an optimal subset of size $a$.
+The number of visits plus one is at most $12\Lambda(s,a)$.
+\end{lemma}
+\begin{proof}
+Every job occurs exactly once as a finish ticket. These tickets
+appear in nondecreasing finish order. In a skipped subtree no job
+can be the first one accepted. Its scan leaves both availability
+times and the answer list unchanged. Thus the traversal selects
+exactly the greedy jobs, optimal by Lemma~\ref{lem:optimal}.
+
+Each expanded branch has a finish ticket whose job fits at the time
+the branch is popped. That job is accepted unless some earlier job
+in the subtree was accepted. Hence every expanded branch has a selected
+descendant. In the bottom $d=d(s,a)$ generations of branches, of
+ranks $1$ through $d$, at most $ad$ branches can expand, by charging
+ancestors of the selected jobs.
+
+If the root has rank at least $d$, each subtree rooted at rank $d$
+has at least $2^d$ nonempty pages. These subtrees are disjoint.
+Above them there are fewer branches than there are such subtrees,
+since the degrees are at least two. If the root is lower, there
+are no higher branches. The number of expansions above rank $d$
+is thus at most $3s/2^d\le 3(a+1)$, since there are $3s$ tickets
+and $s/(a+1)<2^d$. The empty tree also satisfies this bound.
+A branch adds at most three visits, so visits plus one are at most
+\[
+ 2+3(ad+3(a+1))\le12(1+ad).
+\]
+\end{proof}
+
+A stack entry holds just a pointer. Store a null first child field
+at a page and a null middle field at a binary branch. Thus a visit
+uses only a bounded number of pointer operations, symbol comparisons
+and operations on small tags. In particular it does no arithmetic
+on ranks or sizes. The traversal takes constant work per visit in
+Section~\ref{sec:machine}. It leaves the state intact and uses a
+separate temporary arena, which can be discarded after delivery.
+
+\subsection{Renewal}
+On update $m+1$ traverse the ticket tree, taking just the handle
+tickets, and apply the update to the resulting list. This costs
+$O((m+1)H^2)$ elementary operations since the current size is at most $2m$.
+Export the updated list of size $m'\le 2m+1$ and initialize
+on it. Retire the old arena. For $m=0$ this simply restarts on the
+first update. Each completed arena has $m+1$ updates to pay for
+its work, including export. The initialization in the next arena
+can also be charged to those updates since $m'+1\le2(m+1)$.
+For a final incomplete arena charge its initial-size term to the
+preceding completed arena, or to the original input if it is the
+first arena. Each completed arena receives only a constant number
+of such charges. All $L_m$ are at most $L$ in Theorem~\ref{thm:main}.
+This accounts even for histories of unbounded length with bounded
+live size. At most two arenas need coexist, and each has accumulated
+$O((n+1)L^7)$ elementary operations. No garbage collection within an arena
+is needed.
+
+
+\section{Programs and costs}\label{sec:machine}
+We make the model explicit, in part to distinguish the searches
+in the algorithm from the considerably larger objects used to
+analyze them.
+
+\subsection{The first-order machine}
+A value is null, a signed binary integer, an opaque symbol, a pair
+of values or a binary trie. Values are immutable and referenced by
+pointers. A stored symbol is one atom, with constant-time comparison
+and copying, including copying into a new arena. All other operations
+on a symbol are structural, such as placing it in a pair. There is
+no symbol literal or numerical conversion.
+
+A program has one argument and one result. Every primitive below
+charges for its result, with references shared in constant time.
+\begin{itemize}
+\item Copying, returning null, testing for null, either projection,
+comparing two symbols by $\le$, or returning an empty trie costs one.
+A signed literal $z$ costs $\len(z)$. The operations $+,-,\times$,
+Euclidean quotient and remainder, and numerical $\le$ on $x,y$
+cost $\max(b,\fl{b^2/w})$ each for $b=\len(x)+\len(y)$. Tests return numerical bits.
+\item A pair of subprograms on the same argument, their sequential
+composition, and branching on a test each cost one plus the sum of
+the executions actually made. For a branch these are the test and
+the selected arm.
+\item A loop body returns a bit and a value. Pay one plus the body
+cost per iteration, using the value as the next argument on a one
+and returning it on a zero. A recursive program with one or two
+children pays one plus a test and, at a terminal, its base routine.
+At a nonterminal it pays one plus the test, the routine preparing
+the child arguments, the sum of all child costs and the routine
+combining their results with the input. Calls have ordinary
+sequential costs, including when two subproblems coincide.
+\end{itemize}
+
+\head{Tries.}
+For a positive integer $u$ let $a=\fl{\log_2 u}$.
+Encode $u$ by $1^a0$ followed by its last $a$ binary digits in
+most-significant-first order. For $z\ge0$ prepend a one to the code
+of $z+1$. For $z<0$ prepend a zero to the bitwise complement of
+the code of $-z$. These strings are prefix-free and preserve order.
+Indeed for positive arguments the unary lengths decide different
+lengths, the equal-length suffixes decide all remaining comparisons,
+and complement reverses order. The path length is at most $2\len(z)$.
+It can be constructed in linear bit work by scanning the digits,
+including the increment for a nonnegative key.
+
+Each branch stores references to its two children and its two
+extreme occupied entries, possibly absent. An entry stores the
+key, its path and a value. Null as a value means removal. A read
+or path-copying write pays $8\len(z)$ plus the path length plus
+one, including steps through absent nodes. Recompute each copied
+node's extrema from its children. To seek the first key in $[l,r]$,
+follow the path of $l$. When returning from a zero edge with no
+result, use the least entry of the one sibling if present. This
+is the least key at least $l$, by lexicographic order. Check it
+against $r$. Dually start from $r$ to seek the last key.
+Charge $8(\len(l)+\len(r))$ plus the starting path length plus one,
+and, if a candidate was found, one plus the common prefix length
+with the far bound. This accounts for the far comparison even
+when the candidate is outside the range. All searches are inclusive.
+
+A residue set uses a trie with a fixed non-null marker, and a sample
+uses a trie with numerical values. Iterate a finite set in a known
+range by searching from the lower bound, then from each answer plus
+one. In particular, constructing a list from a set of $a$ keys takes
+$a+1$ searches. For union or difference with a batch of additions,
+index the additions or process them one at a time, looking up old
+memberships. All large domains retained between edits are accessible
+by reference. If a previously empty branch is entered, a constant
+empty record suffices. The sets appearing in the mathematical
+definition of image gains and the counts of lost entries are never
+materialized by a scan of an unchanged large domain.
+
+\subsection{Lengths, calls and space}
+All addresses, labels, powers of two through $2^h$, ranks and
+list counts have $O(H)$ bits. For the lift queries, at a vertex
+of height $d$ every stored map is between $x-2^dP$ and $x$.
+This follows first for $F$ by counting gates, then for $D,W$ from
+$F\le D,W\le\id$. The bound for $W$ follows inductively from
+$F C_p=F$ and $C_p\le\id$. An adjoint of a map with displacement at
+most $b_0$ has displacement at most $b_0$ in the opposite direction
+for a map below the identity. More generally an absolute displacement
+bound holds for its adjoint as well. Composition adds bounds, and
+minimum and maximum take at most the larger bound. The fixed
+projections and translations by one have the same type of
+bound. A sample stores a representative and the first preimage
+in its lifted fiber, so its values have $O(H)$ bits. Lookups
+shift query and answer together. At most $O(H)$ such displacements
+need be added in any row or descent read, and even a startup
+scan of all jobs adds at most $2^h$ gate displacements.
+A fixed expression on these numbers, including gate and turn
+arithmetic, uses $O(H)$ bits. Set iteration restarts from an
+actual key or fiber boundary. No long loop successively multiplies
+an accumulated value except to form bounded powers of two.
+This bounds intermediate lengths as well as the stored integers.
+
+Since $H=O(L)$ in every arena, for $w\le L$ all the elementary
+operations cost $O(L^2/w)$ each. In particular a nondiscounted
+$O(L)$ trie traversal fits even at $w=L$. This is a pricing
+convention on one fixed program. To interpret the upper bound on
+a word RAM, allow $O(L)$-bit addresses and enough bits to operate
+on $w$-bit limbs. Even bitwise shift-and-add multiplication or
+binary long division uses $O(b\ceil{b/w})$ limb operations for
+$b$ input bits. Sign handling and adjustment to Euclidean remainder
+cost $O(b)$. Thus a constant factor of extra word width for addresses
+and carries suffices, with opaque symbols still unit cost. The
+formal result concerns the specified instruction charges.
+
+\head{Input and output.}
+An occurrence is given by a triple of symbols. Lists are linked
+pairs ending in null. Edits are a tagged occurrence or a tagged
+handle. The initializer takes just the list. The update takes just
+the state and the edit, returning either a tagged new state or a
+tagged list to initialize on. A state contains its count as its
+right component. The count report is the right projection. The listing
+program also takes just the state.
+For an input list of length $u$ charge $16L(u+1)$ for delivery,
+also on renewal. Use $16L$ for each edit input and each count output.
+For a separate listing of $a$ jobs charge $32(a+1)$ for copying
+the answer. Each listed job consists of just three opaque symbols
+and a bounded number of tags and pointers. The count is delivered
+separately with room to copy its digits.
+Here $L$ is used to assess costs only. One
+may copy the exported list into disjoint storage, so no state of
+the new arena relies on a discarded pointer.
+
+The space charge adds up all work since the current arena was opened,
+including temporary computation and count reports. At a renewal it checks
+the sum of the old charge, the update, the complete next opening
+and the report before continuing with only the new charge.
+A constant times this charge bounds pointer records and digits,
+including the call stack. Each step creates only a constant number
+of fixed fields or the digits and nodes already charged for that
+operation. Working memory excludes client storage of the delivered
+outputs. The fixed finite program is independent of the input.
+Pointers and the constant-size fields of a record can be realized
+with $O(\log n)$-bit addresses for the stated space bound.
+The model does not charge for comparing the internal representations
+of external symbols. If those comparisons are costly their costs
+must be included separately.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+The labels preserve feasibility and every integer assignment is legal
+for Lemma~\ref{lem:execute}. Renewal exports exactly the updated
+collection up to order. Therefore every cached count is the maximum
+for the input then present. The first arena opens in
+$O((m+1)L^4)$ elementary operations. Summing as in
+Section~\ref{sec:labels}, the total through $q$ edits including
+exports and all openings is $O((m+1)L^4+qL^7)$.
+Each live arena has $O((n+1)L^7)$ accumulated operations.
+Multiply by $O(L^2/w)$ and include the delivery charges, whose
+total for inputs and counts is $O((m+1+q)L)$ and which cost
+$O((n+1)L)$ in any live arena. This gives all three bounds.
+Lemma~\ref{lem:list} gives
+the listing bound, including its temporary storage, since
+each visit has constant cost and $32(a+1)\le32\Lambda(s,a)$.
+The programs depend only on the current input and state, and the
+bounds hold on every legal finite history. This includes each prefix
+generated by adaptive updates.
+\end{proof}
+
+
+\section{Formal verification and checks}\label{sec:formal}
+The accompanying Lean~4 project uses the standard toolchain libraries.
+The independent statement in \lean{Challenge.lean} defines the
+problem by counting coverage of half-open intervals. A maximum
+must be attained by a sublist and must bound \emph{all} feasible
+sublists. It gives no greedy characterization to the solution.
+The three declarations proved in \lean{Solution.lean} are
+\lean{Two.two_machines}, \lean{Two.execution_unique} and
+\lean{Two.dynamic_two_machines}. The last one has the form
+\[
+ \exists\, A\ k\ C,\quad \forall\,\alpha,\quad
+ \text{\lean{Two.Ordered.SchedulesOnline}}\ \alpha\ A\ k\ C ,
+\]
+where $\alpha$ ranges over decidably linearly ordered alphabets.
+The witness is the closed definition \lean{Two.scheduler}.
+In particular \lean{Two.Ordered.implemented} fixes this program
+and both constants before quantifying over alphabets and histories.
+The trace checks each update
+on its own state and request. At a renewal the exported list must
+be the program output and a permutation of the reference list
+after the edit. A permutation is allowed because the input to
+initialization may have any order. At each state the listing
+program must also emit a permutation of a feasible sublist with
+length exactly the reported optimum.
+
+An intermediate proof uses natural number indices for the symbols.
+For any finite history let $S$ be a list containing all symbols
+in the initial data and requests. Rank $x$ by the number of entries
+of $S$ at most $x$. On the support of $S$ this preserves and reflects
+weak and strict comparison, even with repetitions. Depth at a
+time $t$ agrees with depth at its rank. Conversely, an integer cut
+either precedes all the ranks or agrees on $S$ with a cut at the
+largest rank below or at the cut. In the first case depth is zero.
+Thus feasibility in the two representations is equivalent.
+Permutations, sublists and handle operations transport as well.
+
+The proof relates values using these ranks on symbols, identical
+integers, pairs of related values, and identical trie structures
+with related contents. Induction on the execution rules lifts
+a run on ranks to one on the original symbols at exactly the same
+cost. At a renewal or listing, injectivity on the support recovers
+the actual output occurrences. The program never sees $S$ or the
+ranks. It constructs the labels of Section~\ref{sec:labels} online.
+Execution uniqueness precludes dependence on a future choice of
+support.
+
+\head{From the mathematics to code.}
+Table~\ref{tab:lean} gives entry points, with paths relative to
+\lean{lean/Two/}. Large mathematical objects such as a whole tree
+of versions and all the functions represented by a sample occur
+in the specifications of intermediate routines. Compilation uses
+a type \lean{Machine.Work}. For a family indexed by $i$, it contains
+one finite first-order program and a proof that for some fixed
+coefficient $c$ its scaled work on each encoded input is at most
+$c D_i^{\delta+2} m_i$. Here $D_i\ge2$ is a size parameter,
+$\delta$ is an explicit degree and $m_i$ a proved budget.
+The scaled semantics charges $\mu=D_i$ for a structural step,
+$\mu b$ for a length-$b$ literal or dictionary access up to fixed
+factors, and $b(\mu+b)$ for arithmetic on $b$ operand digits.
+Neither index nor budget is an argument to the code. Recursive
+combinators require the sum of the child budgets plus a positive
+local allowance to fit the parent budget, with unchanged size
+parameter across the recursive calls. Thus the exponent covering
+the local routines suffices at all depths. Charged loops and folds
+likewise sum the individual budgets. The proofs also bound the
+lengths of the arithmetic operands. The listing proof takes
+$D_i=2$ for all inputs, so the factor in its visit bound is a
+constant. The proof of \lean{Campus.listing_cost} uses
+\lean{Output.visits_bound} and charges for delivery. In
+\lean{listingSize}, natural division rounds down before the
+binary logarithm and the logarithm at zero is defined to be zero.
+This gives precisely $\Lambda$.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Argument & Selected modules\\
+\midrule
+Greedy, schedules and lifted actions & \lean{Greedy}, \lean{Timeline}, \lean{Lift}, \lean{Action}\\
+Static tables and join & \lean{Block}\\
+Samples and descent & \lean{Repair}, \lean{Frontier/Mirrors}, \lean{Frontier/Probe}\\
+Strict temporal labels & \lean{Frontier/OneErase}, \lean{Frontier/Thin}, \lean{Frontier/Witness}\\
+Two-map product and repairs & \lean{Frontier/Coupled}, \lean{Frontier/Damage}\\
+Correction and crossings & \lean{Frontier/ActiveChange}, \lean{Frontier/BothCross}\\
+Unit coefficient & \lean{Frontier/CreditSum}, \lean{Frontier/StrictRelease}\\
+Time and spatial accounting & \lean{Frontier/Ledger}, \lean{Frontier/GroveCost}\\
+Labels and history & \lean{Frontier/Transfer}, \lean{Frontier/CampusTrace}\\
+Programs and simulation & \lean{Cost}, \lean{Recurse}, \lean{Cache}, \lean{Simulation}\\
+Packed sequence & \lean{Listing/Rope}, \lean{Listing/Join}, \lean{Frontier/Books}\\
+Listing & \lean{Listing/Select}, \lean{Listing/Visits}, \lean{Listing/Traversal}\\
+Ordered alphabets & \lean{RankDepth}, \lean{ReplayRanks}, \lean{RankTrace}\\
+Concrete execution & \lean{Implementation}, \lean{Interpreter}, \lean{Driver}\\
+\bottomrule
+\end{tabular}
+\caption{Locations in the formal proof. The namespace prefix is \lean{Two}.}
+\label{tab:lean}
+\end{table}
+
+For Corollary~\ref{cor:table}, \lean{Block.table_length} and
+\lean{Block.join_eq} give the size and the join law.
+\lean{Block.resume} and \lean{Block.maximum} give resumed execution
+and optimality from zero. These auxiliary functional results use
+simple list scans. The linear scan optimization for sorted tables
+is separate from the verified dynamic time bound.
+
+Lean uses differences of potentials for the local accounting.
+The additive bound~\eqref{eq:unit} is \lean{Lamp.Raises.strictRate}.
+Each time slot accumulates a bound on releases and on the sizes of
+the images used in repairs. One spatial row also carries a multiple
+of the age of slot~$1$ to cover the removal of all smaller batches.
+This is the incremental version of the lifetime sums in
+Section~\ref{sec:cost}. The integer budget in \lean{Grove.Good.bound}
+is $10^{360}(Hm+H^3t)$ for $t$ assignments. More precisely,
+\lean{Grove.cost} uses the assignment count plus six times the
+accumulated credits divided by $H^2$ with rounding down.
+The division trades two powers for a degree-three implementation
+budget, since processing one item requires only degree one and
+a full visit allowance covers at least $H^2$ items. The explicit
+degree-three scale costs $O(L^5)$ before division by $w$.
+The ticket fees contribute a further factor $O(H)$ on edits
+only. The large numerical coefficient in this budget illustrates
+why the theorem concerns asymptotic costs.
+
+The implementation proof first uses an extensional dictionary
+semantics. Scaled charges can be raised from $\mu$ to $\mu'\ge\mu$
+with factor $\mu'/\mu$ by inspection of each rule. In particular
+one can use a common scale of order $L$ dominating $w$.
+\lean{RAM.simulate} executes the same instructions on finite
+tries. For $j\le\min(\mu,w)$ it bounds $j$ times the actual
+charge by 16 times the scaled charge, since $j$ times the
+arithmetic price is at most $b(\mu+b)$ and the trie paths have
+linear cost. Use $j=w$ for updates and $j=1$ for listing.
+The final statement uses only
+the finite version. A total interpreter with a recursion guard
+gives another view of this semantics. Every execution of work $t$
+can be replayed at any guard greater than $t$, and every successful
+interpretation gives an execution. In particular
+\lean{Ordered.Driver.verified} gives the initial answer, all
+subsequent answers in order and the resource bounds for the
+interpreter at a sufficient guard. It runs both the count and
+the listing at every state, separately bounding the extra time
+and scratch space. This guard and the diagnostic log are outside
+the four programs.
+
+\head{Finite tests.}
+A separate Python implementation checks the algebra and the sparse
+repairs. On the ten intervals with endpoints in $\{0,\ldots,4\}$,
+we tested all $8{,}008$ multisets through size six, enumerating
+$397{,}825$ subsets by depth and checking $255{,}255$ ordered pairs
+of input residues. On four named handles with endpoints in
+$\{0,\ldots,3\}$ a single closed walk uses every legal directed
+edit once, giving $16{,}464$ updates. We checked the current optimum
+by subset enumeration and every root residue after each edit.
+Each multiset and each state on this walk also has a listing test
+checking membership, distinct handles, depth, size and the visit
+bound. On $3{,}603$ blocks we tested both ways to join three
+sorted tables, checking the action on $375{,}363$ input pairs
+against direct scans. Other tests recompute historical responses
+and exercise repeated relabeling and renewal. These finite tests are separate
+from the proof of the programs and their costs.
+
+\section{Limitations}
+The bounds are asymptotic. The uniform compiler puts a high price
+on repeated computations. For example, in a diagnostic simulation
+of the emitted program, starting with $[0,3)$ and $[1,4)$ with
+handles 3 and 4, inserting $[2,5)$ with handle 5 returned two and
+cost about $2.94\cdot10^{10}$ width-one units including the projection
+and excluding external delivery. Memoization let the simulator
+add a repeated charge without doing the physical work again.
+This measurement on a tiny example says little about the
+asymptotic exponent. Reducing the constants and exponents remains open. We provide a count and an optional list of
+occurrences. We do not bound changes in the selected set, maintain a
+persistent assignment of jobs to machines, or give worst-case updates. The two-coordinate argument uses
+a single additional trajectory and the one-erasure envelope. We
+have no corresponding release bound for three machines or for
+weighted objectives.
+
+\begin{thebibliography}{9}
+\bibitem{Akiba}
+T.~Akiba.
+\href{https://hexagonmath.org/2612.05435v1}{Exact dynamic interval
+scheduling with polylogarithmic update time}.
+Hexagon preprint 2612.05435v1, December 21, 2026.
+
+\bibitem{CMR}
+S.~Compton, S.~Mitrovi\'c and R.~Rubinfeld.
+\href{https://arxiv.org/abs/2012.15002v5}{New partitioning techniques
+and faster algorithms for approximate interval scheduling}.
+arXiv:2012.15002v5, February 23, 2023.
+
+\bibitem{GP}
+P.~Gawrychowski and K.~Pokorski.
+\href{https://arxiv.org/abs/2203.14310v2}{Sublinear dynamic interval
+scheduling (on one or multiple machines)}.
+arXiv:2203.14310v2, October 3, 2022.
+\href{https://doi.org/10.4230/LIPIcs.ICALP.2022.67}{ICALP 2022, article 67}.
+\end{thebibliography}
+\end{document}

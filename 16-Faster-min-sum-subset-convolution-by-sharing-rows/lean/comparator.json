@@ -1,0 +1,7 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["MSSC.min_sum_subset_convolution", "MSSC.low_space_convolution", "MSSC.convolution_with_witnesses", "MSSC.batched_convolution", "MSSC.streamed_convolution", "MSSC.batched_with_witnesses", "MSSC.quadratic_bit_convolution", "MSSC.blockwise_convolution", "MSSC.digit_convolution", "MSSC.quasilinear_convolution", "MSSC.linear_precision_convolution", "MSSC.additive_convolution", "MSSC.tradeoff_convolution"],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}

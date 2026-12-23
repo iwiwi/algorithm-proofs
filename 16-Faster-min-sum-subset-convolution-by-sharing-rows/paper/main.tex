@@ -1,0 +1,3282 @@
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[11pt]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\pdfsuppressptexinfo=15
+\pdfgentounicode=1
+% Preserve the meaning of the Latin Modern extension glyphs in copied text.
+\newcommand{\mapdelim}[2]{%
+  \pdfglyphtounicode{#1big}{#2}\pdfglyphtounicode{#1Big}{#2}%
+  \pdfglyphtounicode{#1bigg}{#2}\pdfglyphtounicode{#1Bigg}{#2}}
+\mapdelim{parenleft}{0028}\mapdelim{parenright}{0029}
+\mapdelim{bracketleft}{005B}\mapdelim{bracketright}{005D}
+\mapdelim{braceleft}{007B}\mapdelim{braceright}{007D}
+\mapdelim{floorleft}{230A}\mapdelim{floorright}{230B}
+\mapdelim{ceilingleft}{2308}\mapdelim{ceilingright}{2309}
+\mapdelim{slash}{002F}\mapdelim{radical}{221A}
+\pdfglyphtounicode{summationtext}{2211}\pdfglyphtounicode{summationdisplay}{2211}
+\pdfglyphtounicode{producttext}{220F}\pdfglyphtounicode{productdisplay}{220F}
+\pdfglyphtounicode{integraltext}{222B}\pdfglyphtounicode{integraldisplay}{222B}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Faster min-sum subset convolution by sharing rows},pdfauthor={},pdfcreator={},pdfproducer={}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=5000
+\widowpenalty=5000
+\raggedbottom
+\newcommand{\lean}[1]{\ifmmode\text{\normalfont\small\ttfamily\detokenize{#1}}\else{\small\ttfamily\detokenize{#1}}\fi}
+\newcommand{\cost}{O^*}
+\newcommand{\bit}{\operatorname{bits}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\xor}{\mathbin{\oplus}}
+\newcommand{\dis}{\mathbin{\dot\cup}}
+\newcommand{\ind}[1]{\mathbf{1}_{#1}}
+\newcommand{\W}{\mathcal W}
+\newcommand{\Prc}{\mathcal P}
+\newcommand{\al}{\alpha}
+\newcommand{\base}{\rho}
+\newcommand{\finalbase}{\sigma}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\title{Faster min-sum subset convolution\\by sharing rows}
+\author{}
+\date{\vspace{-1.5em}December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a deterministic algorithm for all entries of the min-sum subset
+convolution of two explicit tables of arbitrary signed integers. The worst-case
+time is $O^*(2.808735^n)$ and the peak space is $O^*(2.579989^n)$.
+In a record model both bounds allow a factor of $\beta+1$ times
+a polynomial in the ground set size $n$, where $\beta$ is the bit
+bound. Allowing polynomial factors in $n+\beta+2$ reduces both
+bases by $3\cdot10^{-8}$.
+The branch for very wide inputs, used alone, takes
+$(n+2)^{O(1)}(2^n(\beta+1)+2^{O(n)})$ time at every precision.
+A second algorithm takes $O^*(2.851786^n)$ time and
+$O^*(2^n)$ peak space. All versions can return the smallest minimizing
+index for each entry. The main algorithm partitions the work by cardinalities and
+covers disjoint pairs by splits of the ground set. On one side of a split we
+compute ordinary subset convolutions with cyclic coefficients. On the other
+side we combine many rows of each product by flipping membership outside a
+fixed right set. Each unwanted contribution can then be found by matching
+two short lists. A deterministic choice of the flips controls both lists,
+and additive shifts keep the number of matches small. Sums of squared
+residuals certify exact counts in batches. A Lean~4 proof includes
+first-order programs, work and space bounds, and the strict exponential
+estimates.
+\end{abstract}
+
+\section{Introduction}
+
+For $[n]=\{1,\ldots,n\}$, let $f,g:2^{[n]}\to\mathbb Z$ be explicit.
+We want the entire table
+\begin{equation}\label{eq:problem}
+ h(S)=\min_{U\subseteq S} \bigl(f(U)+g(S\setminus U)\bigr)
+ \qquad(S\subseteq[n]).
+\end{equation}
+Direct enumeration uses one sum for each coloring of the elements as left,
+right or outside, hence exactly $3^n$ sums. Fast subset convolution over
+a ring handles all these colorings in close to $2^n$ ring operations
+\cite{bhkk}. Encoding a weight as an exponent, however, can make the
+ring elements exponentially long in the number of bits of a weight.
+
+\begin{theorem}\label{thm:main}
+For $n,\beta\ge0$, let the input consist of two arrays of $2^n$ integers
+of absolute value strictly less than $2^\beta$. One uniform deterministic algorithm writes
+all of \eqref{eq:problem} with worst-case bounds
+\[
+ (n+\beta+2)^{O(1)}\,2.80873497^n\ \text{time},\qquad
+ (n+\beta+2)^{O(1)}\,2.57998897^n\ \text{peak space}.
+\]
+This includes all preprocessing and conversion. There is no restriction
+on the signs, multiplicities or relative sizes of the entries.
+\end{theorem}
+
+\paragraph{Model.}
+Arrays are in lexicographic order of membership vectors, zero before one.
+We write $\cost$ to suppress a polynomial in $n+\beta+2$ only. Time is on
+a random-access machine with references to immutable records and exact
+binary arithmetic charged by bit length. We allow a polynomial in the
+address length for each access. The bound holds also for space measured
+in bits. Section~\ref{sec:machine} describes the more specific machine of
+the formal proof and its simulation. We give a single worst-case bound for
+the whole computation. There is no advice, random tape, or preprocessing
+shared between instances. The polynomial degree and the constant are large.
+
+\begin{theorem}\label{thm:space}
+With the inputs of Theorem~\ref{thm:main}, a uniform deterministic
+algorithm computes the same output in $\cost(2.851786^n)$ worst-case
+time and $\cost(2^n)$ peak space, including the arrays.
+\end{theorem}
+
+\begin{corollary}\label{thm:arg}
+Under either pair of bounds, one can also return, for every $S$, the
+smallest index of a submask attaining the minimum.
+\end{corollary}
+
+\begin{theorem}\label{thm:width}
+For the work and peak storage meters of the formal machine,
+the respective bounds in Theorem~\ref{thm:main} hold with the
+polynomial factor reduced to $(n+2)^{O(1)}(\beta+1)^{4/3}$.
+This also covers the least minimizing indices.
+\end{theorem}
+
+\begin{theorem}\label{thm:digits}
+For all bit lengths one uniform deterministic algorithm computes
+all values and least indices in worst-case time $Q\,2.808735^n$
+and peak space $Q\,2.579989^n$, where
+\[
+              Q=(\beta+1)(n+\log(\beta+2)+2)^{O(1)}.
+\]
+At the bases of Theorem~\ref{thm:main}, one can use a factor
+$(n+2)^{O_\epsilon(1)}(\beta+1)^{1+\epsilon}$ for any fixed
+$\epsilon>0$.
+\end{theorem}
+
+\begin{theorem}\label{thm:linear}
+On the record machine, all values and least indices can be computed
+with a common factor $(n+2)^{O(1)}(\beta+1)$ in the work and peak
+storage bounds. The respective exponential factors are
+$2.808735^n$ and $2.579989^n$. When $\beta\ge2^{n^2+3n}$ the same
+algorithm achieves $2^n$ for both factors.
+\end{theorem}
+
+\begin{theorem}\label{thm:additive}
+For absolute constants $c,e$, one deterministic program computes
+all values and least indices with work and cumulative allocation
+on the record machine at most
+\[
+              (n+2)^e\bigl(2^n(\beta+1)+2^{cn}\bigr).
+\]
+\end{theorem}
+
+Thus once $\beta\ge 2^{cn}$ this program takes input-linear work
+for fixed-width tables up to a polynomial in $n$.
+
+\begin{theorem}\label{thm:trade}
+For any $0\le m\le n$ a fixed algorithm on the record machine
+computes all values and least indices with worst-case bounds
+\[
+   3^{n-m}2.808735^m\ \text{work},\qquad
+   2^n+2.579989^m\ \text{peak space},
+\]
+each multiplied by $(n+2)^{O(1)}(\beta+1)$.
+At $m=\floor{2243n/3067}$ the exponential factors can be
+taken to be $2.858890^n$ and $2^n$, respectively.
+\end{theorem}
+
+Section~\ref{sec:rates} gives the time bound in
+Theorem~\ref{thm:main}. Section~\ref{sec:peak} gives the simultaneous
+space bound by reusing storage between splits.
+The space bound in Theorem~\ref{thm:space} matches the length of the
+output up to polynomial factors. Section~\ref{sec:extensions} proves
+Theorem~\ref{thm:space} by dividing the cuts among independent
+passes. Section~\ref{sec:indices} proves Corollary~\ref{thm:arg}.
+Section~\ref{sec:width} reduces the bit lengths of entire equality
+queries. Section~\ref{sec:blocks} proves Theorem~\ref{thm:width}
+by reusing the results across blocks of bits. Section~\ref{sec:digits}
+proves Theorem~\ref{thm:digits} by handling long inputs separately.
+It uses a deterministic vote to reduce the number of comparisons
+between long integers and an exact test to keep every possible winner.
+Section~\ref{sec:linear} proves Theorems~\ref{thm:linear}
+and~\ref{thm:additive}. For very
+wide digits we predict all the differences in each row, checking
+only a short list of linear equations. Theorem~\ref{thm:trade}
+then follows by using the linear precision algorithm at the leaves
+of a recursion on the leading coordinates.
+
+\paragraph{Earlier bounds.}
+Table~\ref{tab:earlier} separates results for \eqref{eq:problem} from
+results for a different parameter, the dimension $D$ of a square min-plus
+matrix product. Stoian's reduction \cite[Theorem~1]{stoian} gives
+\begin{equation}\label{eq:delta}
+  (2+2^{-\delta})^n\,2^{O(\sqrt n\log(n+1))}
+                         \operatorname{poly}(n,\beta)
+\end{equation}
+from a product algorithm taking
+$D^{3-\delta}\operatorname{poly}(\log D,\beta)$ time, for fixed rational
+$0<\delta<1$. For $\delta=.002$ and $.0005$, the first bases are
+less than $2.9987$ and $2.9997$, respectively, with strict slack for
+the subexponential factor. The first bound is Las Vegas in expectation.
+The second is deterministic. These are the two instantiations in
+\cite[Corollary~2 and Appendix~A]{stoian} using \cite{av}.
+
+\begin{table}[tb]
+\centering
+\caption{Selected comparisons. In the top block the parameter is $n$
+and polynomial factors in $n+\beta+2$ are omitted. In the lower block
+the parameter is the matrix dimension $D$, and the times and models
+are as reported by the respective authors. LV denotes Las Vegas expected
+time.}\label{tab:earlier}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Subset convolution & Domain and guarantee & Time\\
+\midrule
+Direct enumeration & Signed, deterministic & $3^n$\\
+Björklund et al.\ \cite{bhkk} & $[-M,M]$, deterministic & $2^n(M+1)$\\
+Stoian \cite{stoian} & Signed, LV & $2.9987^n$\\
+Stoian \cite{stoian} & Signed, deterministic & $2.9997^n$\\
+Theorem~\ref{thm:main} & Signed, deterministic, $\cost(2.57998897^n)$ space & $2.80873497^n$\\
+Theorem~\ref{thm:space} & Signed, deterministic, $\cost(2^n)$ space & $2.851786^n$\\
+\midrule
+Min-plus product & Domain and guarantee & Time\\
+\midrule
+Liu \cite{liuNov} & Real, deterministic & $O(D^{2.991627})$\\
+Liu \cite{liuDec} & Polynomial magnitude, deterministic & $O(D^{2.8543})$\\
+Liu \cite{liuDec} & Real, LV & $O(D^{2.8543})$\\
+Liu \cite{liuDec} & Real, deterministic & $O(D^{2.8549})$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For scale, substituting a product exponent $2.8543$ into
+\eqref{eq:delta} gives $2+2^{-.1457}\simeq 2.90394$ before overhead.
+This is a comparison of rates conditional on the product hypothesis.
+The integer theorem in \cite{liuDec} assumes polynomial magnitude in
+$D$. The real theorems charge operations on real registers. In
+particular, one needs a bit analysis before invoking the transfer on
+arbitrary binary inputs. The distinction also matters when comparing
+with the polynomial-weight formal result accompanying \cite{av}
+and later matrix algorithms such as \cite{sy}. Our proof uses no
+min-plus matrix multiplication subroutine.
+
+\paragraph{Ideas and relation to other work.}
+We use bit refinement and modular tests, drawing on the matrix
+algorithms of \cite{av,liuDec}. In particular, Liu
+\cite[Section~4 and Appendix~A]{liuDec} uses a search over short
+congruences and shares rows in ordinary matrix products to recover
+sparse lists. Chan, Itakura, Ma and Yu \cite{cimy} and Carmel
+\cite{carmel} use selected entries of ordinary subset convolution
+for integer 3SUM. We use the squared-error test from the latter line
+of work. Ordinary min-plus convolution on an interval, as in
+\cite{liuInterval}, has a different index operation.
+
+The useful symmetry here belongs to the ternary coloring. Fix part of a
+coloring, including its right set. The remaining left positions can be
+flipped with the outside positions. We exploit this symmetry twice.
+First, the flips form orbits on which a single dense product serves
+many receivers. Second, for a given flip, the donor left set on the
+flipped positions \emph{equals the receiver's outside set there}.
+That identity separates the unwanted contributions into two lists
+with matching keys. Matching is inexpensive only if we can also afford
+to report the matches. We control this last cost by choosing an additive
+shift with the help of the dense products themselves, before doing any
+reporting.
+
+A further saving comes from letting the three colors have different
+rates of inclusion in a smaller ground set. A deterministic family of
+splits realizes the rates, at a cost inverse to the fraction of splits
+that realize them for a fixed coloring. We choose all parameters by a
+finite set of integer formulas. The somewhat close final inequalities are
+given as a reproducible rational certificate in Section~\ref{sec:rates}.
+
+\section{From minima to certified counts}\label{sec:scaling}
+For three integer tables $X,Y,Z$ consider the simultaneous questions
+\begin{equation}\label{eq:eq}
+ \exists\,U\dis V=S\quad X(U)+Y(V)=Z(S),
+ \qquad S\subseteq[n].
+\end{equation}
+Here $\dis$ indicates disjoint union. It suffices to compute a nonnegative
+score which is positive precisely for the affirmative answers.
+
+\begin{lemma}\label{lem:refine}
+Two calls to \eqref{eq:eq} for each of $\beta+1$ stages suffice. The
+tables in the calls have magnitude at most $2^{\beta+4}$, and the work
+apart from the calls is $\cost(2^n)$.
+\end{lemma}
+\begin{proof}
+Add $2^\beta$ to every input value. Each resulting integer has a
+representation with $\beta+1$ bits, including leading zeros. Maintain
+the minimum $H(S)$ for the prefixes read so far, initially zero.
+On reading one more bit, every sum becomes twice its old value plus a
+number in $\{0,1,2\}$. An attaining old cut gives an upper bound
+$2H(S)+2$, and every cut gives a lower bound $2H(S)$. With the new
+prefixes as $X,Y$, test $Z=2H$ and $Z=2H+1$. Choose the first attained
+value in order, defaulting to $2H+2$. This proves the invariant, including
+attainment in the default case. Finally subtract $2^{\beta+1}$. All table
+scans and prefix operations have the stated cost.
+\end{proof}
+
+\paragraph{Example.}
+On a one-element set, in the order $\varnothing,\{1\}$ let
+$f=(-3,1)$ and $g=(0,2)$, with $\beta=2$. The shifted tables have
+binary entries $(001,101)$ and $(100,110)$. The minimum for $\{1\}$
+is successively $0,1,3,7$ as the bits are read, starting at length
+zero. The two full sums for that set are $7$ and $9$. Removing the
+shift gives $h=(-3,-1)$. When $n=0$ there is just one cut at every
+stage. When $\beta=0$ all original entries are zero.
+
+\paragraph{A local certificate.}
+Suppose we have grouped the cuts into cells, each belonging to a single
+output $S$. For a modulus $L\ge1$, keep just the terms with
+$X+Y\equiv Z\pmod L$, writing $X,Y,Z$ for the three entries. For each
+cell compute the six sums $M_{ij}=\sum X^iY^j$ over kept terms,
+$i,j\ge0$, $i+j\le2$. The integer
+\begin{equation}\label{eq:cert}
+ M_{20}+M_{02}+2M_{11}-2Z(M_{10}+M_{01})+Z^2 M_{00}
+                =\sum (X+Y-Z)^2
+\end{equation}
+vanishes exactly when every kept term is a solution. Then $M_{00}$
+is the exact number of solutions in the cell, since all solutions pass
+the congruence. This certifies an empty cell as well. For example,
+residuals $-2,2$ both pass modulo two and have sum zero. Their squared
+sum is eight, so the cell stays open. We will find new moduli for
+open cells without inspecting individual terms.
+
+\section{Covering the cuts by prescribed ranks}\label{sec:cover}
+
+Call $(a,b,c)$ a profile if $a+b+c=n$ and $a\le b$. Run every
+profile twice, in both orientations of $X,Y$. The colors have sizes
+$a,b,c$ in the order left, right, outside. In this section prescribe
+any integers $x,y,z$ with
+\[
+  0\le x\le a,\qquad 0\le y\le b,\qquad 0\le z\le c.
+\]
+These are the sizes of the three colors in a selected set of $d=x+y+z$
+positions, called the suffix. The complement is the prefix of size
+$m=n-d$. Within each part keep the original coordinate order. Use
+\begin{align*}
+  A&=a-x,& B&=b-y,& C&=c-z,& k&=x+y,\\
+  K&=\binom{k}{x},&
+  H&=\binom{d}{k}K,&
+  R_0&=\binom{m}{B}2^{m-B},&
+  Q&=\binom nd\bigg/\left(\binom ax\binom by\binom cz\right).
+\end{align*}
+Here $K$ is the number of terms in a cell, $H$ counts suffix
+colorings, and $R_0$ counts disjoint prefix pairs with the prescribed
+right size and \emph{any} left size. Finally $1/Q$ is the fraction
+of suffix choices that fit any particular coloring of this profile.
+
+\paragraph{Cells for one split.}
+Write $X_{I,u}$ for the entry with prefix $I$ and suffix $u$, and
+likewise for $Y,Z$. A cell is $(I,J,s)$ with $I\cap J=\varnothing$,
+$|I|=A$, $|J|=B$, $|s|=k$. Its terms are
+\begin{equation}\label{eq:cell}
+ X_{I,u}+Y_{J,v}-Z_{I\cup J,s},
+ \qquad u\dis v=s,\quad |u|=x.
+\end{equation}
+There are at most $3^m 2^d$ cells. Once we obtain the number of zeros
+in each cell, add it at the corresponding output using the inverse
+permutation of coordinates. Each counted zero witnesses \eqref{eq:eq}.
+It remains to ensure that every witness occurs somewhere.
+
+\begin{lemma}\label{lem:cover}
+In $\cost(2^n)$ time one can construct a list of $\cost(Q)$ splits
+covering every coloring with the given totals. This holds also when
+$a>b$.
+\end{lemma}
+\begin{proof}
+First work on a block of $h$ positions with local totals and local
+suffix counts. Denote the corresponding numerator and denominator
+of $Q$ by $N_h,F_h$ respectively, and assume $F_h>0$. Maintain
+the list of uncovered local colorings. Choose a suffix of the local
+size missing the fewest of them, breaking ties by enumeration order.
+Each coloring is hit by exactly $F_h$ of the $N_h$ candidates, so
+a step covers at least the fraction $F_h/N_h$ still open. In
+$\floor{N_h/F_h}+1$ steps at least half are covered. Indeed, at
+each step the number removed is at least the eventual remainder
+times $F_h/N_h$. Thus
+\[
+                  (2h+1)(\floor{N_h/F_h}+1)
+\]
+steps suffice even if we continue after covering everything, since
+$3^h<2^{2h+1}$. Building both lists and testing every candidate
+against every remaining coloring costs $\cost(6^h)$ per step.
+
+Before running this search, halve the ground set twice. More precisely,
+at a node of size $n$ with at least one halving left, take blocks of
+lengths $\floor{n/2},\ceil{n/2}$. Enumerate at most $(n+1)^6$
+choices of the first block's three totals and three suffix counts.
+The second gets the complementary counts. Keep feasible choices with
+\begin{equation}\label{eq:blocks}
+        F_1F_2\ \ge\ \binom ax\binom by\binom cz/(n+1)^3,
+\end{equation}
+using block subscripts. For fixed totals of the first block, summing
+$F_1F_2$ over the suffix allocations gives the full product of the three
+binomial coefficients, by splitting each selection between the blocks.
+There are at most $(n+1)^3$ summands. Every coloring therefore has a
+retained allocation. For each retained choice, recurse on both blocks
+and take all concatenations of the two returned lists. At the leaves use
+the greedy search, allowing blocks of length zero.
+
+By the same splitting identity $N_1N_2\le\binom nd$, so
+$(N_1/F_1)(N_2/F_2)\le(n+1)^3Q$. Induction bounds the list length
+with $j$ halvings remaining by $L_j(n)Q$, where
+\[
+ L_0(n)=2(2n+1),\qquad L_{j+1}(n)=(n+1)^9 L_j(n)^2 .
+\]
+These are polynomials for $j\le2$. At a leaf of size $h\le\ceil{n/4}$
+the number of greedy steps is $\cost(2^h)$, giving total time there
+$\cost(12^h)=\cost(2^n)$. There are polynomially many calls.
+At every node each list has length $\cost(2^n)$ since the corresponding
+ratio is at most the number of masks. This also pays for generating
+all concatenations. Factorials and tests of feasibility and frequency
+cost polynomial time per allocation.
+\end{proof}
+
+Consequently it suffices to solve \eqref{eq:cell} on every split in
+the list and accumulate the counts. Repacking each input and unpacking
+a full table take $\cost(2^n)$ time per split, within
+$\cost(3^m2^d)$. Repeated splits and the two orientations may count
+a witness several times. We only use whether the final score is zero.
+Even when $n=0$ the empty coloring has a covering split and the score
+test is valid.
+
+\section{Choosing the moduli}\label{sec:sieve}
+
+We next reduce the work on a single split to a sequence of modular
+moment computations. Set
+\begin{equation}\label{eq:seeds}
+ J_* = 67108864,\quad r=\floor{\log_2 K},\quad
+ h=\floor{r/J_*},\quad P=2^h,\quad
+ N=n+\beta+4 .
+\end{equation}
+Write $\bit(t)=2+\floor{\log_2 t}$ for $t\ge1$ and $\bit(0)=2$.
+Use all primes in the interval $[P,U_*)$, where
+\[
+             w_0=20+4\bit(N+2),\qquad U_*=2^{h+w_0}.
+\]
+Thus $U_*$ is $P$ times a polynomial in $N+2$. Repeated uses of the
+same prime are allowed.
+
+\begin{lemma}\label{lem:primes}
+The interval contains at least $4P(N+2)$ primes. The list can be
+constructed deterministically in $\cost(P^2)$ bit operations.
+\end{lemma}
+\begin{proof}
+For $w\ge1$ let $T$ be the product of all primes below $2^w$, raised
+to the $w$th power. Every positive integer below $2^w$ divides $T$,
+since it has fewer than $w$ prime factors counted with multiplicity.
+If $2j<2^w$, then $T\ge2^j$. To see this for $j\ge1$, form the
+differences
+\[
+ D_0(i)=T/i,\qquad D_{\ell+1}(i)=D_\ell(i)-D_\ell(i+1)
+       \qquad(1\le i,\ i+\ell+1<2^w).
+\]
+In their respective domains these are positive integers, as induction
+gives $D_\ell(i)=T\ell!/[i(i+1)\cdots(i+\ell)]$. At $i=j$ the ratio
+$D_{\ell+1}(j)/D_\ell(j)=(\ell+1)/(j+\ell+1)$ is at most $1/2$
+for $\ell<j$. Thus $1\le D_j(j)\le T/2^j$. If there are $\pi$
+primes below $2^w$, then $T\le 2^{w^2\pi}$, giving $j\le w^2\pi$.
+
+Take $w=h+w_0\le21(N+2)$ and $j=w^2\cdot 5(N+2)P$. Then
+$2j\le4410(N+2)^3P<2^w$. Discarding primes below $P$ loses at most
+$P$ candidates, proving the count. Trial division by all possible
+smaller divisors through the interval takes $O(U_*^2)$ operations on
+$O(w)$-bit integers. The proof's common multiple $T$ is never formed.
+\end{proof}
+
+\begin{lemma}\label{lem:sieve}
+In $2n+1$ batches all cells can be certified. A batch uses
+$O(J_* U_*)$ modular count computations and six final moment
+computations. Each modulus is the product of a list of at most $J_*$
+primes from the interval.
+\end{lemma}
+\begin{proof}
+Start a batch with the currently uncertified cells and $L=1$.
+Repeat the following $J_*$ times. For every candidate prime $p$
+compute the sum of $M_{00}$ over these cells at modulus $Lp$.
+Select a prime minimizing this sum and replace $L$ by $Lp$.
+In the score, the number of true solutions is constant. A nonzero
+residual has absolute value at most $2^{\beta+6}$, so at most
+$\beta+6\le N+2$ distinct candidate primes divide it. A false
+term passing modulo $Lp$ must both pass modulo $L$ and have $p$
+as a divisor. This necessity holds even if $p$ divides $L$.
+By averaging, the selected extension leaves at most a fraction
+$1/(4P)$ of the previously passing false terms.
+
+At most $K$ false terms per active cell were present initially, and
+\[
+                (4P)^{J_*}=2^{(2+h)J_*}\ge 2^{r+2}>2K.
+\]
+Now compute the six moments at the final modulus. By \eqref{eq:cert}
+each cell failing certification accounts for at least one remaining
+false term. At most half of the active cells therefore remain open.
+Save the certified answers and repeat with a fresh modulus. There
+are at most $3^m2^d<2^{2n+1}$ cells at the start.
+\end{proof}
+
+All candidates can use full arrays, with a scan over active cells to
+score a trial. Keeping the chosen lists of primes and rebuilding previous
+certificates when needed adds only a polynomial number of full scans
+and moment calls. At depth $i$, for the modulus used in a call, put
+\begin{equation}\label{eq:ambient}
+       e=ih\le r\le k\le d,\qquad
+       2^e\le L\le 2^{e+iw_0},\qquad M=2^{e+iw_0+1}.
+\end{equation}
+We will use a cyclic coefficient array of length $M\ge 2L$. Only
+the $e$ bits of its length can contribute an exponential factor, since
+$i\le J_*$ is bounded by an absolute constant. This remains true for
+$h=0$, when $P=1$.
+
+\section{The dense product}\label{sec:dense}
+
+We need an ordinary subset convolution of two tables on $d$ positions,
+with coefficients in $\mathbb Z[T]/(T^M-1)$. For clarity, $T$ here is
+a formal variable. The ring retains all integer coefficients, including
+signs. We use a concrete multiplication algorithm to account for its cost.
+
+\begin{lemma}\label{lem:ring}
+Let $M=2^\ell$ with $\ell$ polynomial in $n+\beta+2$, and suppose the
+input coefficients have polynomial bit length. All entries of output rank $k$ can be computed in
+\[
+                 \cost\left(2^d\,2^\ell\right)
+\]
+time with polynomial bit length throughout.
+\end{lemma}
+\begin{proof}
+For each $i=0,\ldots,k$, zero the first input off rank $i$ and the
+second off rank $k-i$. Convolve by union, allowing intersections,
+and add the results. On output rank $k$, the summands necessarily
+have disjoint inputs. For union convolution split each input into its
+zero and one slices $f_0,f_1$ and $g_0,g_1$ at the next bit. Recursively
+compute the products of $f_0,g_0$ and of $f_0+f_1,g_0+g_1$. The zero
+output slice is the first product, the one slice is the second minus
+the first. This is the zeta and inverse zeta computation for union
+\cite{bhkk}. All ranks of the intermediate outputs are retained. Per
+rank pair this costs $2^d$ cyclic multiplications and $O(d2^d)$ additions
+or subtractions of vectors of length $M$.
+
+We describe the cyclic multiplier to specify the arithmetic and bit
+costs. It is a polynomial transform of the kind studied by
+Nussbaumer~\cite{nussbaumer}. Only rotations, integer additions,
+subtractions, exact divisions by powers of two, and constant-length
+products are needed for the coefficients.
+
+For a call of length $2^\ell$ with $\ell<6$ use the direct cyclic
+sum. Otherwise set
+\[
+ b=2^{\floor{\ell/2}},\qquad r=2^{\ceil{\ell/2}},\qquad
+ v=4b,\qquad s=v/r .
+\]
+Here $s$ is either two or four. Write each input as $r$ consecutive
+blocks of $b$ entries. Extend each block by zeros to length $v$.
+On such arrays use the transform
+\[
+ \mathcal T(F)_{k,z}=\sum_{i=0}^{r-1} F_{i,(z+iks)\bmod v}
+ \qquad(0\le k<r,\ 0\le z<v).
+\]
+Split into even and odd rows and transform each half with stride $2s$.
+At frequency $k$ use row $k\bmod(r/2)$ of both results, adding the
+even entry at $z$ to the odd entry at $(z+ks)\bmod v$. This follows by
+substitution and $rs=v$. The base case has one row. Thus a transform
+takes $O(rv(1+\log r))$ operations including copying its slices.
+
+Transform both inputs. For each $k$ recursively multiply the two
+transformed rows by cyclic convolution of length $v$. Transform this
+array of products once more, obtaining $Y$. For every $k<r$ and
+$0\le t<2b$ add
+\begin{equation}\label{eq:decode}
+       \frac{Y_{(-k)\bmod r,t}-Y_{(-k)\bmod r,t+2b}}{r}
+       \quad\text{to output slot}\quad (kb+t)\bmod (rb).
+\end{equation}
+The output starts at zero.
+
+To verify this step, denote the cyclic product of input blocks $i,j$
+by $C$. Rotating two inputs by offsets $a,a'$ rotates their cyclic
+product by $a+a'$, by reindexing the summation. Thus the contribution
+of this pair to the numerator of \eqref{eq:decode} is
+\[
+    \sum_{x=0}^{r-1} W(t+x(i+j-k)s),\qquad
+    W(z)=C(z)-C(z+v/2)
+\]
+with indices modulo $v$. If $r$ divides $i+j-k$, this sum is $rW(t)$.
+Otherwise write $i+j-k=2^u w$ with $w$ odd and $2^u<r$. Translating
+$x$ by $r/2^{u+1}$ modulo $r$ changes the sign of each term since
+$W(z+v/2)=-W(z)$. The sum is zero. The ordinary product of the two
+original blocks has degree at most $2b-2$, so for $0\le t<2b$ its
+coefficient is $W(t)$. This proves exact divisibility and accounts for
+both the carry to the next block and wraparound at the final block.
+
+For the total cost, let $\ell'=\floor{\ell/2}+2$ be the child exponent.
+There are $r$ children, with $r2^{\ell'}=4\cdot 2^\ell$. Since
+$7(\ell'+1)\le6(\ell+1)$ and $4\cdot6^{10}<7^{10}$, the sum of
+$(\ell'+1)^{10}2^{\ell'}$ over the children is at most
+$(\ell+1)^{10}2^\ell$. There are at most $\ell+1$ levels. At each
+node the transforms, row lookups, padding, reconstruction and addition
+of the results take polynomial work per entry. In particular the
+child rows can be indexed once by their row numbers.
+
+On descent a transform increases the maximum magnitude by at most $r$.
+Consequently the bit length of inputs to all calls grows by at most
+$O((\ell+1)^2)$ beyond the initial bound. A cyclic product at length
+$N'$ of entries bounded in magnitude by $V$ has magnitude at most
+$N'V^2$. The last transform and reconstruction therefore also use
+polynomial bit lengths. The union recursion increases the bit lengths
+by only $O(d+\log(d+2))$ beyond the requirements of the cyclic products
+and their inputs. This proves the stated bound.
+\end{proof}
+
+For \eqref{eq:ambient} the cost of one dense product is consequently
+\begin{equation}\label{eq:oneproduct}
+   \cost(2^d\,2^e).
+\end{equation}
+Indeed $\ell=e+iw_0+1$ and $2^{iw_0+1}$ is polynomial.
+
+\section{Sharing rows and removing interference}\label{sec:share}
+
+We now fix a split and a list of $i$ primes, hence $L,M,e$ in
+\eqref{eq:ambient}. The task is to compute a particular moment
+$M_{\mu\nu}$ from Section~\ref{sec:scaling} for every cell. Choose
+$t$ with $0\le t\le e$, a binary $m\times t$ matrix, and $m$ integer
+weights $W$. We will construct them later. For an address
+$\lambda\in\{0,1\}^t$ let $D_\lambda$ be the support of its matrix
+image over $\mathbb F_2$. Write $\phi(I)=\sum_{j\in I} W_j$. Use
+least nonnegative residues
+\[
+  \xi(I,u)=(X_{I,u}+\phi(I))\bmod L,\quad
+  \eta(J,v)=(Y_{J,v}+\phi(J))\bmod L,\quad
+  \zeta(R,s)=(Z_{R,s}+\phi(R))\bmod L .
+\]
+For a true row with $R=I\dis J$ the phases cancel. For any such
+three residues, regardless of their origin,
+\begin{equation}\label{eq:carry}
+ \xi+\eta\equiv\zeta\pmod L
+ \quad\Longleftrightarrow\quad
+ (\xi+\eta)\bmod M\ \in\ \{\zeta,\zeta+L\}.
+\end{equation}
+Indeed $0\le\xi+\eta\le 2L-2<M$ and the two targets are distinct
+and less than $M$. The two readings may be implemented by separate
+products. In particular there is no need for $L$ to divide $M$.
+
+\subsection{One product per orbit}
+
+A row is a disjoint prefix pair $(I,J)$, with $|J|=B$ and any left
+size. The matrix gives the action
+\begin{equation}\label{eq:action}
+ \lambda\cdot(I,J)=(I_\lambda,J),\qquad
+ I_\lambda= I\xor(D_\lambda\setminus J)
+\end{equation}
+where $\xor$ denotes symmetric difference. Each address acts as its
+own inverse, and the product of two actions is their bitwise xor.
+The orbit can contain rows of several left sizes. Take its leader
+to be the row of smallest left index in a fixed binary order.
+
+For each leader $(I,J)$ construct two arrays of polynomials. On every
+suffix $u$ in the first and $v$ in the second, set
+\begin{align}
+ F(u)&=\sum_{\lambda\in\{0,1\}^t}
+     \ind{|I_\lambda|=A,\ |u|=x}\,X_{I_\lambda,u}^{\mu}
+                  T^{\xi(I_\lambda,u)},\label{eq:shared}\\
+ G(v)&=Y_{J,v}^{\nu}T^{\eta(J,v)}.\notag
+\end{align}
+An exponent zero on a weight denotes the constant one, also at weight
+zero. Form the dense product of Lemma~\ref{lem:ring}. For every row
+$(I,J)$ of the orbit with $|I|=A$, and every $s$ of size $k$, read
+the sum of its two coefficients specified by \eqref{eq:carry} with
+target $\zeta(I\cup J,s)$. We call this the mixture at the receiver.
+
+\begin{lemma}\label{lem:mix}
+At a receiver $(I,J,s)$ the mixture is the sum over
+$\lambda$ and $u\dis v=s$, $|u|=x$, $|I_\lambda|=A$, of
+$X_{I_\lambda,u}^{\mu}Y_{J,v}^{\nu}$ subject to
+\begin{equation}\label{eq:pass}
+ L\mid X_{I_\lambda,u}+Y_{J,v}-Z_{I\cup J,s}
+                 +\phi(I_\lambda)-\phi(I).
+\end{equation}
+Its contribution at address zero is the desired moment.
+\end{lemma}
+\begin{proof}
+We may form \eqref{eq:shared} at the receiver, since moving from the
+leader to the receiver just translates the entire address set by an
+xor. The second array is unchanged. Expand the ordinary subset
+convolution and use \eqref{eq:carry} and
+$\phi(I\cup J)=\phi(I)+\phi(J)$. Address zero leaves $I$ unchanged.
+\end{proof}
+
+Repeated images of addresses are essential in this argument. Even
+a nonzero address acting trivially at a receiver contributes a copy
+to be removed. We can find leaders by checking the $2^t$ translates
+of every disjoint pair and filtering on $|J|=B$. Enumerating these
+translates to associate receivers to leaders, and reading every
+requested coefficient, takes $\cost(3^m2^d)$ time since $t\le d$.
+A list of several references to the same leader suffices for lookup.
+Building the two arrays by adding monomials into a dictionary costs
+$\cost(2^{d+t})$ per leader, within \eqref{eq:oneproduct}. These
+charges do not require a separate dense array per receiver.
+
+\subsection{Reporting the terms to subtract}\label{sec:join}
+
+Fix a \emph{nonzero} address, put $D=D_\lambda$, and let
+$E=I_\lambda$ be the donor left set, $R=I\cup J$ the receiver union.
+On $D$ the donor is precisely the complement of $R$ within $D$.
+Off $D$ the donor is the receiver's left set. This gives
+\begin{equation}\label{eq:split}
+       E\cap D=D\setminus R,\qquad
+       E\setminus D\subseteq R\setminus D,\qquad
+       J\setminus D=(R\setminus E)\setminus D.
+\end{equation}
+For each of $o=0,L$ make the following two lists. A key is a tuple,
+and a residue in a key is taken modulo $M$.
+\begin{itemize}
+\item On the left take all $(E,R)$ satisfying the first two conditions
+of \eqref{eq:split}, $|E|=A$, $|R|=A+B$. Cross these with the $H$
+suffix pairs $(u,v)$ of ranks $x,y$ with $u\cap v=\varnothing$. For
+$s=u\cup v$ use the key
+\[
+ \bigl(E\cap D,\ (R\setminus E)\setminus D,\ v,\ 1,\
+           (\zeta(R,s)+o-\xi(E,u))\bmod M\bigr).
+\]
+\item On the right take $J$ arbitrary on the prefix and $T'\subseteq
+D\setminus J$. Cross these with \emph{all} suffixes $v$. Use the key
+\[
+        \bigl(T',\ J\setminus D,\ v,\ \ind{|J|=B},\ \eta(J,v)\bigr).
+\]
+\end{itemize}
+Group the right entries by key. For each left entry traverse just its
+matching group. For every reported pair subtract
+$X_{E,u}^{\mu}Y_{J,v}^{\nu}$ from the mixture at $(R\setminus J,J,s)$.
+
+\begin{lemma}\label{lem:join}
+For this address, reports over the two lists of offsets are in
+bijection with the terms of Lemma~\ref{lem:mix} at all receivers.
+\end{lemma}
+\begin{proof}
+A reported pair has $T'=D\setminus R$, so $J\cap D$ is contained in
+$R$ and disjoint from $E$. Off $D$ the key forces $J$ to be exactly
+the remainder of $R$ after removing $E$. Thus $I=R\setminus J$
+has size $A$, is disjoint from $J$, and \eqref{eq:action} gives
+$I_\lambda=E$. The matching suffix and residue give \eqref{eq:pass}.
+Conversely a term fixes both entries, including $T'=E\cap D$. It
+satisfies \eqref{eq:split}, and \eqref{eq:carry} selects exactly one
+offset. Each list enumerates its own entries once.
+\end{proof}
+
+After these subtractions for every nonzero address, only address zero
+remains. In particular, the output of this computation depends on
+$L$ and the input tables alone. The matrix and $W$ will be chosen
+solely to reduce cost.
+
+\paragraph{Example of a correction.}
+Even a perfect test for zero residuals would fail if applied to a
+mixture before the subtractions. Here is a single product with small
+parameters chosen to illustrate the arithmetic. The actual program
+would use direct enumeration in this dimension.
+
+Take four prefix positions and two suffix positions. Let
+$I=\{1\}$, $J=\{2\}$ and $D=\{1,2,3\}$ for the sole nonzero
+address. The orbit contains two rows, with left sets $I$ and
+$E=\{3\}$. We will read the row with union $R=\{1,2\}$. Set
+$A=B=x=y=1$ and let $u,v$ be the distinct singleton suffixes.
+Take $s=u\cup v$ and the following entries, with $Z_{R,s}=7$.
+\[
+ \begin{array}{c|rr}
+  &u&v\\\hline
+ X_{I,\cdot}&2&6\\
+ X_{E,\cdot}&4&3\\
+ Y_{J,\cdot}&7&3
+ \end{array}
+\]
+The two genuine sums are $2+3=5$ and $6+7=13$. Neither equals seven.
+
+Use zero weights $W$, $L=5$, $M=16$ and moment $(0,0)$. By
+\eqref{eq:shared} the entry at $s$ of the orbit product is
+\[
+        (T^2+T^4)T^3 + (T^1+T^3)T^2
+                       = T^3+2T^5+T^7.
+\]
+The targets are $2$ and $7$. Their combined coefficient is one.
+Indeed the donor term $4+3$ equals the full target, so even
+its squared residual is zero. To find it, the left entry uses
+$(E,R,u,v)$ with offset $5$. The first two fields of the key are
+$\{3\}$ and $\varnothing$. The last is $(2+5-4)\bmod16=3$.
+The right entry with $J=\{2\}$, $T'=\{3\}$ and suffix $v$ has that
+same key. Subtracting its contribution leaves count zero as required.
+The higher moments use the same match and subtract $4^\mu3^\nu$.
+
+\section{Controlling the products, the lists and the reports}\label{sec:weights}
+
+Three costs determine the choice of the matrix and the phases. Many
+orbits mean many dense products. Large lists are expensive even if
+they have no matches. Finally, small lists with a common key can give
+a quadratic number of reports. We handle the first two by the
+distribution of the Hamming weights of the flips and the last by
+a second, data-dependent search.
+
+\subsection{A single choice of columns}
+
+\begin{lemma}\label{lem:matrix}
+In $\cost(2^{m+t})$ time one can construct a binary matrix such that,
+writing $j_\lambda=|D_\lambda|$, for all $u,v\ge0$
+\begin{equation}\label{eq:matrix}
+     \sum_{\lambda\ne0} u^{m-j_\lambda}v^{j_\lambda}
+           \ \le\ (m+1)\,2^t\left(\frac{u+v}{2}\right)^m .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Give a mask of size $j$ the integer score
+$2^m j!(m-j)!$. The average over all $2^m$ masks is $(m+1)m!$,
+since each of the $m+1$ sizes contributes equally. Start with zero
+columns. When there are $s$ columns, try all $2^m$ choices of one
+new column. For each choice add the scores of its xor with the
+images of all $2^s$ old addresses, including zero and counting
+repetitions. Take a minimizer. Translation by a fixed mask is a
+permutation so the increase in total score on nonzero addresses is
+at most $2^s(m+1)m!$. This proves a bound of $(2^t-1)(m+1)m!$
+on that total. For each $j$, the number of nonzero addresses of
+image size $j$ is therefore at most
+$2^{t-m}(m+1)\binom mj$. Sum the resulting binomial bound. Enumeration
+has the stated cost including factorials, matrix-vector products and
+score comparisons. The scores and their sums use $O((m+t+2)^2)$ bits.
+\end{proof}
+
+\paragraph{Products and stationary reports.}
+A row is fixed precisely when $D_\lambda\subseteq J$. There are
+$3^{m-j_\lambda}$ such rows before rank restrictions. Summing over
+nonzero addresses and using \eqref{eq:matrix} with $u=3,v=1$
+gives a bound of $(m+1)2^{m+t}$ on fixed incidences. This pays
+for all reports with $I_\lambda=I$, at a further factor of $H$.
+We call these reports stationary.
+
+The number of leaders times $2^t$ equals the number of fixed incidences
+on the $R_0$ rows, now including the zero address. Indeed, for each
+row, the addresses sending it to its leader are a translate of the
+addresses fixing it. For each address the action permutes those rows,
+so exactly one row per orbit is sent to the leader. Thus there are at
+most
+\begin{equation}\label{eq:leaders}
+                   R_0/2^t + (m+1)2^m
+\end{equation}
+leaders. This estimate works for singular matrices and for $t=0$.
+
+\subsection{The cost of forming the lists}
+
+Use a positive vector $f=(f_1,f_2,f_3,f_4,f_5)$ and abbreviate
+\[
+  \wt(f)= f_1^A f_2^B f_3^C,\qquad
+  \Lambda(f)=\frac{((f_1+f_2+f_3+f_4+f_5)/2)^m}{\wt(f)} .
+\]
+The following bounds are unchanged if all entries of a vector are
+multiplied by the same positive factor. Choose $U,V>0$ and
+$0<p<1$, $0<q<1/2$. Write $l=1-2q$, $p'=1-p$, and set
+\begin{align}
+  f_L&=(U,1,V,UV,1),\label{eq:tilts}\\
+  f_M&=(lp^2,q,l(p')^2,lpp',lpp'+q).\notag
+\end{align}
+These are parameters for the proof. The algorithm need not evaluate
+these vectors.
+
+\begin{lemma}\label{lem:lists}
+Over nonzero addresses, up to polynomial factors the left and right
+list lengths are bounded respectively by
+\[
+           2^t H \Lambda(f_L),\qquad 2^t 2^d(5/2)^m .
+\]
+Before the residue test, the number of potential reports with both
+ranks correct is at most $(m+1)2^t H \Lambda(f_M)$, counting a potential
+report once across the two offsets.
+\end{lemma}
+\begin{proof}
+For any fixed $D$ of size $j$, assign a left prefix entry $(E,R)$
+the weight $U^{|E|}V^{m-|R|}$. This equals $\wt(f_L)$ for the
+retained ranks. Off $D$ the possible pairs of bits of $(E,R)$ are
+$(1,1),(0,1),(0,0)$, of weights $U,1,V$. On $D$ they are
+$(1,0),(0,1)$, of weights $UV,1$. The total weight before imposing
+ranks is $(U+1+V)^{m-j}(UV+1)^j$. Apply
+\eqref{eq:matrix}, divide by $\wt(f_L)$ and multiply by $H$.
+The right list has $2^{m-j}3^j 2^d$ entries by the choices of
+$J,T'$ and the suffix. Apply \eqref{eq:matrix} again.
+
+For the potential reports count rows $(I,J)$ with $|I|=|I_\lambda|=A$
+and $|J|=B$. Give each position of $J$ weight $q$. Elsewhere give
+weight $l$ times the two factors for the receiver and donor left
+bits, each $p$ at a one and $p'$ at a zero. A row of the desired ranks
+has weight $\wt(f_M)$, as both the receiver and donor have $C$
+outside positions. Summing over all rows now gives
+\[
+           (lp^2+q+l(p')^2)^{m-j}(2lpp'+q)^j .
+\]
+These two bases are the sums of the first three and last two entries
+of $f_M$. Another application of \eqref{eq:matrix}, division by the
+common weight and multiplication by $H$ prove the claim.
+\end{proof}
+
+We also charge generating entries discarded by the rank tests. For each
+$D$ the two prefix lists can be enumerated before filtering in
+$\cost(3^m)$ time. For each $R$ enumerate the subsets of
+$R\setminus D$ to complete $E$, and for each $J$ enumerate the
+subsets of $D\setminus J$ to form $T'$. For the suffixes enumerate
+$2^d$ masks, and on the layer $|s|=k$ enumerate its $2^k$ cuts before
+testing $|u|=x$. Thus a further
+\begin{equation}\label{eq:raw}
+      \cost\left(2^t\bigg(3^m+2^d+\binom dk 2^k\bigg)\right)
+\end{equation}
+suffices, even if all these preparations are repeated at every
+nonzero address. The cross products in Section~\ref{sec:join} use
+the filtered left lists. A trie keyed by the displayed tuples gives
+work polynomial in the key lengths per list entry and per report.
+
+\subsection{Choosing the shifts without listing the matches}
+
+Call a report moving if $I_\lambda\ne I$. There is no useful bound
+on its probability of passing a congruence in terms of the input
+entries alone. For instance, the three input tables in a query could
+be identically zero. The shift will control the total number of
+moving reports even in that case.
+
+\begin{lemma}\label{lem:phase}
+For the fixed list of $i$ primes one can deterministically choose
+$W$ giving at most
+\begin{equation}\label{eq:movement}
+             (m+1)m^i\,2^t H \Lambda(f_M)/L
+\end{equation}
+moving reports. The search costs at most $i U_*$ evaluations of
+a constant number of uncorrected dense mixtures and their sums,
+plus $\cost(1+i U_*)$ work.
+\end{lemma}
+\begin{proof}
+Fix the matrix, $t$ and $M$ of the final computation throughout this
+search. Initially use modulus $L'=1$ and $W=0$. To append the next
+prime $p_0$ to the product $L'$, try all $0\le a_0<p_0$ and use
+\[
+ W'=W+L'(a_0,a_0^2,\ldots,a_0^m).
+\]
+Score each trial by the sum of all mixtures at the eligible receivers
+with $\mu=\nu=0$, using modulus $L'p_0$ in the keys. This includes
+all addresses. It can be computed just by forming the products and
+adding their readings at the two offsets. The terms from address
+zero and the stationary reports are independent of $a_0$. Thus a
+minimum score gives a minimum number of moving reports. There is
+no need to subtract anything to choose $a_0$.
+
+A moving term passing the new test must have passed the previous
+test. For such a previous survivor let $c_0$ be the integer obtained
+by dividing the old left side of the divisibility test
+\eqref{eq:pass} by $L'$. The new condition is
+\[
+      c_0+\sum_{j=1}^m
+       \bigl(\ind{j\in I_\lambda}-\ind{j\in I}\bigr)a_0^j
+                         \equiv0\pmod{p_0}.
+\]
+At least one positive-degree coefficient is $1$ or $-1$. Over the
+prime field this polynomial is nonzero of degree at most $m$ and has
+at most $m$ roots, by factoring out a linear term for each distinct
+root. This reasoning also permits $p_0\mid L'$. Hence a minimizing
+trial leaves at most $m/p_0$ times the previous moving count.
+Apply Lemma~\ref{lem:lists} to the initial count and multiply these
+inequalities to obtain \eqref{eq:movement}. At $m=0$ there are no
+moving terms. At $i=0$ take $m^0=1$.
+
+The formulas for $W$ use only nonnegative integers of polynomial bit
+length. Indeed $i\le J_*$, each factor has $O(h+w_0+1)$ bits, and
+the highest power in an update has exponent $m$. All partial products
+satisfy $2L'\le M$, so \eqref{eq:carry} remains valid at each score
+evaluation.
+\end{proof}
+
+\section{Accounting for a whole split}\label{sec:account}
+
+We collect the estimates before giving numerical parameters. Define
+\begin{alignat}{2}
+ D_0&=R_0 2^d,\qquad&
+ F_1&=3^m 2^d,\notag\\
+ F_2&=2^{m+d+k},&
+ F_3&=2^m\binom dk 4^k,\label{eq:fees}\\
+ F_4&=(5/2)^m 2^d K,&
+ F_5&=\Lambda(f_L)H K,\qquad F_6=\Lambda(f_M)H.\notag
+\end{alignat}
+We use $D_0$ as the product cost with the residue factor $2^e$
+removed. A longer address saves on the number of products but requires
+more corrections. A single parameter $s_0$ balances these costs for
+all depths $i$.
+
+\begin{proposition}\label{prop:cost}
+For any fixed split and prescribed ranks as in
+Section~\ref{sec:cover}, let $\mathcal B\ge1$ and $s_0\ge0$ be
+integers satisfying
+\begin{equation}\label{eq:budget}
+ \begin{aligned}
+       F_1,F_2,F_3,\ D_0 2^{s_0}&\le\mathcal B,\\
+                       F_4,F_5,F_6&\le\mathcal B 2^{s_0}.
+ \end{aligned}
+\end{equation}
+Use $t=\max(0,e-s_0)$ at each depth. All certified counts for one
+split can be computed in deterministic time $\cost(P^2\mathcal B)$.
+\end{proposition}
+\begin{proof}
+First count the work for a moment at a specified modulus with phases
+already chosen. Computing the matrix, scanning rows for leaders,
+forming keys on the full arrays and delivering the results cost
+$\cost(3^m2^d)$, since $t\le e\le d$ and $2^n\le 3^m2^d$.
+By \eqref{eq:leaders} and \eqref{eq:oneproduct}, the dense products,
+including their inputs, have total cost
+\[
+ \cost\bigl(D_0 2^{e-t}+2^{m+d+e}\bigr)
+                    \ \le\ \cost(D_0 2^{s_0}+F_2).
+\]
+This bound applies also to every mixture score for choosing the phases,
+with its ambient length held fixed.
+
+The generation cost in \eqref{eq:raw} is $\cost(F_1+F_2+F_3)$ by
+$t\le k\le d$. Stationary reports cost $\cost(2^{m+t} H)$, at most
+$\cost(F_3)$ since $H\le\binom dk2^k$. When $t=0$ there is no
+correction. Otherwise
+\[
+           2^t=2^e/2^{s_0}\le K/2^{s_0},\qquad
+           2^t/L\le 1/2^{s_0}.
+\]
+By Lemmas~\ref{lem:lists} and~\ref{lem:phase}, both lists and all
+moving reports together cost $\cost((F_4+F_5+F_6)/2^{s_0})$.
+Here $m^i$ is polynomial because $i\le J_*$. Access to the right
+groups and accumulation of the subtractions charge each record and
+each match separately. This proves the $\cost(\mathcal B)$ bound for
+a chosen phase vector and for a single score evaluation.
+
+Recomputing the phase vector for the given prime list costs
+$\cost(P\mathcal B)$ by Lemma~\ref{lem:phase}. Thus the same bound
+holds for a full modular count, or any one of the six moments.
+The outer search in Lemma~\ref{lem:sieve} tries $\cost(P)$ candidate
+extensions in total, including the polynomial number of batches.
+Scoring a candidate uses the corrected counts summed over the active
+cells, which is a further $\cost(F_1)$ scan. Reading out certificates,
+reconstructing earlier answers, cell filtering and accumulating the
+output all fit the same bound. Even forming the prime pool from
+scratch in each outer round fits by Lemma~\ref{lem:primes}.
+In particular the two nested searches cost two factors of $P$.
+\end{proof}
+
+\paragraph{Bit sizes.}
+Moduli and phases have the bounds in Sections~\ref{sec:sieve}
+and~\ref{sec:weights}. Keys contain a constant number of masks,
+residues and flags. Moments use powers of degree at most two.
+A mixture before correction has at most $2^t K$ terms per cell, and
+even summing over all cells adds only $O(n+1)$ bits. The same bound
+with absolute values bounds every partial correction. Rank sums and
+cyclic products have the bit bounds of Lemma~\ref{lem:ring}.
+There are at most exponentially many masks, addresses and terms in
+$n$ times polynomial factors in $n+\beta+2$. Adding with repetitions
+across profiles and covers therefore preserves polynomial bit length.
+The remaining integer formulas below use fixed-base powers with
+exponents $O(n)$, binomials and divisions on polynomially many bits.
+No array is indexed by an unrestricted weight.
+
+\section{A rational certificate for the exponent}\label{sec:rates}
+
+We give the full parameter choice and a way of checking the exponential
+inequality using only small tables and integer powers. All terminating
+decimals in the proof are exact. Let
+\[
+   \rho=280873494/10^8,\qquad \sigma=280873497/10^8,\qquad
+   C_n=(n+1)^3.
+\]
+With the parameters below we will show
+\begin{align}
+   Q F_j &\le 4096 C_n \rho^n                 &&(1\le j\le3),\label{eq:single}\\
+   Q^2 D_0 F_j &\le 4096 C_n^2 \rho^{2n}      &&(4\le j\le6).\label{eq:paired}
+\end{align}
+Using products $D_0F_j$ in the second line allows the balance to
+depend on the profile. The algorithm uses
+\begin{equation}\label{eq:algorithm}
+ \mathcal B=\floor{4096 C_n\rho^n/Q}+1,\qquad
+ s_0=\floor{\log_2\floor{\mathcal B/D_0}}.
+\end{equation}
+In particular $\mathcal B\ge F_1\ge D_0\ge1$ by $R_0\le3^m$.
+Hence $D_0 2^{s_0}\le\mathcal B<2D_0 2^{s_0}$.
+Equation~\eqref{eq:paired} gives $2D_0 F_j\le\mathcal B^2$ for
+$j=4,5,6$ since $2\cdot4096\le4096^2$. This proves the second line
+of \eqref{eq:budget}. All these choices use floors of rational
+numbers and binary lengths of integers.
+
+\subsection{Split parameters}
+
+Use the first row of Table~\ref{tab:split} with $a+b\le n$ times
+the right endpoint. This comparison selects row one at $n=0$.
+For the three fractions $(\theta_1,\theta_2,\theta_3)$ in that row,
+take
+\begin{equation}\label{eq:mode}
+      x=\floor{(a+1)\theta_1},\quad
+      y=\floor{(b+1)\theta_2},\quad
+      z=\floor{(c+1)\theta_3}.
+\end{equation}
+All are at most half their respective totals, since the fractions
+are strictly less than $1/2$. These are modes of the three binomial
+distributions with these success probabilities. For example, the
+ratio of consecutive probabilities from $j$ to $j+1$ for the first
+is $(a-j)\theta_1/((j+1)(1-\theta_1))$, which is at least one
+exactly when $j+1\le(a+1)\theta_1$. Thus
+\[
+       \binom ax (1-\theta_1)^A\theta_1^x\ge 1/(a+1).
+\]
+The other two colors obey the corresponding inequalities.
+
+\begin{table}[!p]
+\centering
+\caption{Right endpoints and fractions sent to the suffix.
+Read down the first block, then down the second.}\label{tab:split}
+\footnotesize
+\renewcommand{\arraystretch}{.94}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}rrrrr@{\qquad}rrrrr@{}}
+\toprule
+Band & End & $\theta_1$ & $\theta_2$ & $\theta_3$ &
+Band & End & $\theta_1$ & $\theta_2$ & $\theta_3$\\
+\midrule
+1 & $777/1181$ & $179/502$ & $134/551$ & $185/388$ & 56 & $1985/2983$ & $26/77$ & $157/621$ & $362/779$\\
+2 & $1419/2147$ & $227/657$ & $1/4$ & $311/666$ & 57 & $2361/3548$ & $183/542$ & $179/708$ & $303/652$\\
+3 & $1896/2863$ & $162/473$ & $99/394$ & $313/672$ & 58 & $2560/3847$ & $155/459$ & $158/625$ & $263/566$\\
+4 & $1914/2887$ & $247/724$ & $145/576$ & $249/535$ & 59 & $1289/1937$ & $209/619$ & $112/443$ & $204/439$\\
+5 & $1232/1857$ & $177/520$ & $158/627$ & $328/705$ & 60 & $2596/3901$ & $131/388$ & $179/708$ & $362/779$\\
+6 & $2507/3777$ & $52/153$ & $175/694$ & $287/617$ & 61 & $1494/2245$ & $209/619$ & $157/621$ & $171/368$\\
+7 & $1075/1619$ & $200/589$ & $28/111$ & $173/372$ & 62 & $2069/3109$ & $185/548$ & $89/352$ & $362/779$\\
+8 & $1685/2537$ & $248/731$ & $161/638$ & $359/772$ & 63 & $1705/2562$ & $53/157$ & $200/791$ & $362/779$\\
+9 & $2258/3399$ & $176/519$ & $185/733$ & $126/271$ & 64 & $2481/3728$ & $184/545$ & $179/708$ & $217/467$\\
+10 & $2572/3871$ & $121/357$ & $155/614$ & $305/656$ & 65 & $577/867$ & $187/554$ & $177/700$ & $79/170$\\
+11 & $1757/2644$ & $269/794$ & $76/301$ & $53/114$ & 66 & $2326/3495$ & $80/237$ & $133/526$ & $329/708$\\
+12 & $537/808$ & $188/555$ & $177/701$ & $291/626$ & 67 & $2149/3229$ & $133/394$ & $89/352$ & $204/439$\\
+13 & $1778/2675$ & $43/127$ & $173/685$ & $331/712$ & 68 & $2559/3845$ & $161/477$ & $199/787$ & $362/779$\\
+14 & $2177/3275$ & $194/573$ & $124/491$ & $152/327$ & 69 & $794/1193$ & $213/631$ & $89/352$ & $263/566$\\
+15 & $1531/2303$ & $196/579$ & $74/293$ & $350/753$ & 70 & $1001/1504$ & $215/637$ & $199/787$ & $296/637$\\
+16 & $966/1453$ & $200/591$ & $170/673$ & $185/398$ & 71 & $404/607$ & $161/477$ & $133/526$ & $171/368$\\
+17 & $2347/3530$ & $112/331$ & $121/479$ & $317/682$ & 72 & $2446/3675$ & $215/637$ & $133/526$ & $171/368$\\
+18 & $1135/1707$ & $157/464$ & $97/384$ & $343/738$ & 73 & $1646/2473$ & $163/483$ & $22/87$ & $125/269$\\
+19 & $1800/2707$ & $206/609$ & $191/756$ & $350/753$ & 74 & $1662/2497$ & $136/403$ & $22/87$ & $296/637$\\
+20 & $2356/3543$ & $23/68$ & $143/566$ & $33/71$ & 75 & $1049/1576$ & $247/732$ & $175/692$ & $329/708$\\
+21 & $133/200$ & $209/618$ & $166/657$ & $317/682$ & 76 & $2331/3502$ & $244/723$ & $199/787$ & $263/566$\\
+22 & $2567/3860$ & $209/618$ & $95/376$ & $343/738$ & 77 & $2357/3541$ & $55/163$ & $197/779$ & $296/637$\\
+23 & $137/206$ & $187/553$ & $71/281$ & $343/738$ & 78 & $2168/3257$ & $82/243$ & $22/87$ & $46/99$\\
+24 & $2500/3759$ & $118/349$ & $47/186$ & $343/738$ & 79 & $1975/2967$ & $111/329$ & $109/431$ & $125/269$\\
+25 & $1829/2750$ & $165/488$ & $118/467$ & $277/596$ & 80 & $2445/3673$ & $194/575$ & $131/518$ & $309/665$\\
+26 & $2564/3855$ & $237/701$ & $47/186$ & $145/312$ & 81 & $1352/2031$ & $195/578$ & $196/775$ & $309/665$\\
+27 & $1009/1517$ & $215/636$ & $187/740$ & $323/695$ & 82 & $1143/1717$ & $167/495$ & $131/518$ & $355/764$\\
+28 & $1166/1753$ & $166/491$ & $165/653$ & $349/751$ & 83 & $464/697$ & $141/418$ & $65/257$ & $125/269$\\
+29 & $1031/1550$ & $217/642$ & $163/645$ & $244/525$ & 84 & $1651/2480$ & $254/753$ & $65/257$ & $355/764$\\
+30 & $1786/2685$ & $145/429$ & $93/368$ & $257/553$ & 85 & $1681/2525$ & $253/750$ & $87/344$ & $289/622$\\
+31 & $1653/2485$ & $73/216$ & $162/641$ & $145/312$ & 86 & $2203/3309$ & $113/335$ & $152/601$ & $335/721$\\
+32 & $455/684$ & $195/577$ & $162/641$ & $257/553$ & 87 & $2249/3378$ & $142/421$ & $65/257$ & $243/523$\\
+33 & $153/230$ & $268/793$ & $116/459$ & $257/553$ & 88 & $2556/3839$ & $144/427$ & $43/170$ & $46/99$\\
+34 & $463/696$ & $271/802$ & $23/91$ & $178/383$ & 89 & $524/787$ & $204/605$ & $171/676$ & $309/665$\\
+35 & $2490/3743$ & $74/219$ & $23/91$ & $145/312$ & 90 & $2154/3235$ & $175/519$ & $150/593$ & $263/566$\\
+36 & $2510/3773$ & $174/515$ & $183/724$ & $178/383$ & 91 & $1110/1667$ & $265/786$ & $64/253$ & $309/665$\\
+37 & $2530/3803$ & $173/512$ & $23/91$ & $191/411$ & 92 & $2298/3451$ & $206/611$ & $171/676$ & $243/523$\\
+38 & $956/1437$ & $223/660$ & $23/91$ & $369/794$ & 93 & $1493/2242$ & $208/617$ & $149/589$ & $348/749$\\
+39 & $2087/3137$ & $25/74$ & $137/542$ & $257/553$ & 94 & $2498/3751$ & $271/804$ & $127/502$ & $243/523$\\
+40 & $2264/3403$ & $25/74$ & $160/633$ & $112/241$ & 95 & $329/494$ & $91/270$ & $169/668$ & $256/551$\\
+41 & $2606/3917$ & $149/441$ & $23/91$ & $362/779$ & 96 & $2447/3674$ & $249/739$ & $146/577$ & $335/721$\\
+42 & $1805/2713$ & $253/749$ & $68/269$ & $257/553$ & 97 & $1129/1695$ & $94/279$ & $146/577$ & $348/749$\\
+43 & $1157/1739$ & $251/743$ & $137/542$ & $79/170$ & 98 & $824/1237$ & $127/377$ & $187/739$ & $361/777$\\
+44 & $2497/3753$ & $203/601$ & $68/269$ & $257/553$ & 99 & $2311/3469$ & $225/668$ & $145/573$ & $282/607$\\
+45 & $2179/3275$ & $201/595$ & $183/724$ & $79/170$ & 100 & $1076/1615$ & $163/484$ & $62/245$ & $59/127$\\
+46 & $1857/2791$ & $227/672$ & $114/451$ & $204/439$ & 101 & $667/1001$ & $135/401$ & $143/565$ & $361/777$\\
+47 & $340/511$ & $128/379$ & $203/803$ & $112/241$ & 102 & $1872/2809$ & $246/731$ & $201/794$ & $282/607$\\
+48 & $1883/2830$ & $128/379$ & $158/625$ & $191/411$ & 103 & $1849/2774$ & $217/645$ & $20/79$ & $59/127$\\
+49 & $517/777$ & $229/678$ & $159/629$ & $79/170$ & 104 & $2/3$ & $262/779$ & $20/79$ & $355/764$\\
+50 & $2255/3389$ & $230/681$ & $68/269$ & $191/411$ & 105 & $2436/3653$ & $119/354$ & $59/233$ & $348/749$\\
+51 & $873/1312$ & $257/761$ & $158/625$ & $191/411$ & 106 & $1555/2331$ & $207/616$ & $119/470$ & $303/652$\\
+52 & $2460/3697$ & $180/533$ & $203/803$ & $362/779$ & 107 & $851/1275$ & $226/673$ & $179/707$ & $179/385$\\
+53 & $2476/3721$ & $180/533$ & $158/625$ & $329/708$ & 108 & $1648/2467$ & $152/453$ & $142/561$ & $248/533$\\
+54 & $356/535$ & $103/305$ & $158/625$ & $204/439$ & 109 & $1731/2587$ & $265/791$ & $165/652$ & $307/659$\\
+55 & $1613/2424$ & $232/687$ & $158/625$ & $329/708$ & 110 & $1$ & $1/3$ & $199/786$ & $339/724$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Bounding the six expressions by products}
+
+For a vector $v$ of six positive numbers use
+\[
+       [v]=v_1^A v_2^B v_3^C v_4^x v_5^y v_6^z .
+\]
+Products of vectors below are coordinatewise. Write $(u\mid v)$ for
+$(u,u,u,v,v,v)$. Define the following vectors, with the first three
+coordinates before the vertical bar.
+\begin{align*}
+ \mathcal Q(\delta)
+  &=\left(\frac{1-\theta_j}{1-\delta}\ (j=1,2,3)
+         \ \bigg|\ \frac{\theta_j}{\delta}\ (j=1,2,3)\right),\\
+ \mathcal D(\tau)
+  &=\left(\frac{2}{1-\tau},\frac1\tau,\frac{2}{1-\tau}
+                       \ \bigg|\ 2,2,2\right),\\
+ \mathcal H(\xi,\eta)
+  &=\left(1,1,1\ \bigg|\ \frac1\xi,\frac1\eta,\frac1{1-\xi-\eta}\right),\\
+ \mathcal K(\kappa)
+  &=\left(1,1,1\ \bigg|\ \frac1\kappa,\frac1{1-\kappa},1\right),\\
+ \mathcal V(f)
+  &=\left(\frac{\sum_i f_i}{2f_j}\ (j=1,2,3)\ \bigg|\ 1,1,1\right).
+\end{align*}
+The arguments are strictly between zero and one with $\xi+\eta<1$.
+The modal inequalities and
+$\binom nd(1-\delta)^m\delta^d\le1$ give
+$Q\le C_n[\mathcal Q(\delta)]$. Also
+\[
+ D_0\le[\mathcal D(\tau)],\quad H\le[\mathcal H(\xi,\eta)],
+ \quad K\le[\mathcal K(\kappa)],\quad
+ \Lambda(f)=[\mathcal V(f)] .
+\]
+These follow by taking single terms in binomial or multinomial
+expansions of one.
+For instance $H=d!/(x!y!z!)$. For $D_0$, use
+$\binom mB(1-\tau)^{A+C}\tau^B\le1$ and
+$R_0=\binom mB2^{A+C}$.
+
+Let $p_j=1$ for $j\le3$ and $p_j=2$ otherwise. The following vectors
+bound the left sides of \eqref{eq:single} and \eqref{eq:paired} by
+$C_n^{p_j}[v^{(j)}]$.
+\begin{align*}
+ v^{(1)}&=\mathcal Q(.27)\,(3\mid 2),\\
+ v^{(2)}&=\mathcal Q(.30)\,(2,2,2\mid 4,4,2),\\
+ v^{(3)}&=\mathcal Q(.33)\,(2,2,2\mid 4/.72,4/.72,1/.28),\\
+ v^{(4)}&=\mathcal Q(.30)^2\,\mathcal D(.5)\,(5/2\mid 2)\,\mathcal K(.5),\\
+ v^{(5)}&=\mathcal Q(\delta)^2\,\mathcal D(\tau)
+          \mathcal V(f_L)\,\mathcal H(\xi,\eta)\,\mathcal K(\kappa),\\
+ v^{(6)}&=\mathcal Q(\delta)^2\,\mathcal D(\tau)
+          \mathcal V(f_M)\,\mathcal H(\xi,\eta).
+\end{align*}
+For the third line use $\binom dk(.72)^k(.28)^z\le1$.
+The last two lines use different auxiliary parameters, specified next.
+Their role is to bound integer products, so their derivation does not
+have to be optimal.
+
+\paragraph{Reproducing the rational weights.}
+Let $\langle v\rangle$ denote rounding to the nearest millionth,
+with a tie rounded up. For a band with endpoints $\ell,h'$ take
+three reference values
+\[
+   t_L=\langle h'/2\rangle,\qquad
+   t_M=t_S=\langle \ell/2\rangle .
+\]
+In the first band replace $t_M,t_S$ by $.325467,.311031$.
+In the last band replace $t_L$ by $.336754$.
+For a reference value $t$ define
+\begin{align*}
+ (x',y',z')&=(\theta_1t,\theta_2t,\theta_3(1-2t)),\\
+ (A',B',C')&=(t-x',t-y',1-2t-z'),\\
+ d'&=x'+y'+z',\qquad m'=1-d',\qquad k'=x'+y'.
+\end{align*}
+These are fractions for the calculation of weights only. The actual
+integral ranks always follow \eqref{eq:mode}.
+
+For $v^{(5)}$ use $t_L$, and for $v^{(6)}$ use $t_M$. In each case set
+\[
+ \delta=\langle d'\rangle,\quad \tau=2\langle B'/(2m')\rangle,\quad
+ \xi=\langle x'/d'\rangle,\quad \eta=\langle y'/d'\rangle .
+\]
+In the fifth vector use $\kappa=\langle x'/k'\rangle$. To get
+$U$ in \eqref{eq:tilts} round the positive root of
+\[
+       (m'-A')r^2+(m'+C'-3A')r-2A'=0.
+\]
+For $V$ interchange $A'$ and $C'$ in this rule. The leading
+coefficient is positive and the constant term is negative. Thus
+testing signs at the two half steps certifies each rounding by
+rational arithmetic. In the sixth vector take
+$p=\langle A'/(A'+C')\rangle$ and $q=\tau/2$. The reference $t_S$
+will be used for the storage bound.
+
+\subsection{The finite checks}
+
+For each vector use three caps $g_1,g_2,g_3$. The first four triples
+are independent of the band, respectively
+\[
+ (2.70,2.75,2.75),\quad (2.60,2.50,2.20),\quad
+ (2.90,2.70,2.77),\quad (9.40,5.70,7.50).
+\]
+For each of the last two vectors take $g_i$ to be the smallest
+positive multiple of $10^{-6}$ satisfying \eqref{eq:axis} below.
+This can be found by binary search up to $16$. In all six cases
+perform the following checks.
+
+\begin{enumerate}
+\item Each coordinate is at least one and $0<g_i\le16$. For
+$\theta_i=u_i/d_i$, check the strict inequality
+\begin{equation}\label{eq:axis}
+                  v_i^{d_i-u_i}v_{i+3}^{u_i}<g_i^{d_i}
+                  \qquad (i=1,2,3).
+\end{equation}
+\item For each of the two band endpoints $u/d'$ (the left one is
+the preceding right endpoint or zero), check
+\begin{equation}\label{eq:end}
+   \bigl(\max(g_1,g_2)g_2\bigr)^u\,(g_3^2)^{d'-u}
+                     < \rho^{2p_j d'} .
+\end{equation}
+\end{enumerate}
+For completeness, the following is pseudocode to reproduce all the
+comparisons in \eqref{eq:axis} and \eqref{eq:end}. Every multiplication
+of fractions can be kept as a pair of integers. The predicate
+$\operatorname{less}(a/b,c/d)$ compares $ad$ with $bc$ for positive
+denominators.
+\begin{quote}\small
+\begin{tabbing}
+\qquad\=\qquad\=\qquad\=\qquad\=\kill
+$\mathrm{lo}\gets 0/1$\\
+for each band in Table~\ref{tab:split} with endpoint $\mathrm{hi}$ do\\
+\>form $f_L,f_M$ by \eqref{eq:tilts}\\
+\>for $j=1,\dots,6$ do\\
+\>\>construct $v^{(j)}$ and compute its caps for this band\\
+\>\>check $\min_i v_i\ge 1$, $\min_i g_i>0$ and $\max_i g_i\le16$\\
+\>\>for $i=1,2,3$ with $\theta_i=u/d'$ do\\
+\>\>\>check $\operatorname{less}(v_i^{d'-u}v_{i+3}^u,g_i^{d'})$\\
+\>\>for $u/d'$ in $(\mathrm{lo},\mathrm{hi})$ do\\
+\>\>\>check $\operatorname{less}((\max(g_1,g_2)g_2)^u g_3^{2(d'-u)},\rho^{2p_jd'})$\\
+\>$\mathrm{lo}\gets\mathrm{hi}$
+\end{tabbing}
+\end{quote}
+All 1980 color comparisons and 1320 endpoint comparisons hold. They
+are checked by integer reduction in the Lean proof. They can also
+be checked independently with the supplied rational arithmetic
+script. Numerical optimization was used to find parameters. The
+rational choices and the strict checks suffice to verify them.
+
+\begin{lemma}\label{lem:cap}
+Equations \eqref{eq:single} and \eqref{eq:paired} hold for all profiles.
+\end{lemma}
+\begin{proof}
+For color one, \eqref{eq:mode} gives $d_1 x\le u_1(a+1)$ and
+$d_1 A\le(d_1-u_1)(a+1)$. Since both corresponding coordinates
+are at least one, \eqref{eq:axis} gives
+\[
+                v_1^A v_4^x\le g_1^{a+1}\le16g_1^a .
+\]
+The three colors together yield $[v]\le4096g_1^ag_2^bg_3^c$.
+Since $a\le b$,
+\[
+            (g_1^ag_2^bg_3^c)^2
+          \le \bigl(\max(g_1,g_2)g_2\bigr)^{a+b}
+                                (g_3^2)^c.
+\]
+For $n>0$ take the $n$th root of the right side. It is monotone
+as a function of $(a+b)/n$ in either direction depending on which
+base is larger. Thus \eqref{eq:end} bounds it by $\rho^{2p_j}$.
+For $n=0$ the empty product is one. Applying the vector bounds
+proves both claims.
+\end{proof}
+
+\begin{proof}[Time bound in Theorem~\ref{thm:main}]
+Lemma~\ref{lem:cap} makes \eqref{eq:algorithm} satisfy
+\eqref{eq:budget}. By Lemma~\ref{lem:cover} and
+Proposition~\ref{prop:cost}, each profile, including its cover, costs
+$\cost(Q\mathcal B P^2)$. We have $Q\le 2^n\le \rho^n$, hence
+$Q\mathcal B\le8192 C_n \rho^n$. Finally
+\begin{equation}\label{eq:power}
+               4\cdot 280873494^{4096\cdot32768}
+                      < 280873497^{4096\cdot32768}.
+\end{equation}
+For a shorter integer check use
+$1000043\cdot280873494^{4096}<10^6\cdot280873497^{4096}$
+and $4\cdot(10^6)^{32768}<1000043^{32768}$. By \eqref{eq:seeds},
+$67108864h\le r\le k\le d\le n/2$, so
+$(4096\cdot32768)h\le n$. It follows that
+$P^2\rho^n=4^h\rho^n\le\sigma^n$. The $O((n+1)^2)$ profiles and
+two orientations give the exact test \eqref{eq:eq}, since they cover
+every witness and all accumulated counts are certified.
+Lemma~\ref{lem:refine} finishes the computation of the minima.
+The input and output scans fit the bound. Storage can retain even
+all records allocated during the computation within the same bound
+up to polynomial factors, as detailed next. Section~\ref{sec:peak}
+sharpens the storage analysis by using a serial schedule. In particular
+$10\cdot280873497<29\cdot10^8$ gives a strict improvement on base
+$2.9$.
+\end{proof}
+
+
+\section{Formalization and machine model}\label{sec:machine}
+
+The accompanying Lean~4 development proves
+\lean{MSSC.min_sum_subset_convolution}. The formal statement specifies
+the problem, a small first-order machine, and the bound independently
+of the construction in the proof. We summarize the connection here.
+
+\paragraph{Problem and data.}
+The public theorem quantifies directly over integer lists $f,g$ of
+length $2^n$. The input to this program consists of the two lists alone.
+Its output is the list $h$ in increasing mask order. For each index $S$
+the predicate \lean{Convolution} requires attainment and a lower bound
+against all indices $T\le S$ whose bitwise intersection with $S$ is $T$.
+The second index is $S-T$, since no subtraction needs a borrow.
+
+The initial pass \lean{Header.prepare} recovers $n$ by taking the
+binary logarithm of the first length. It computes the largest absolute
+value $m$ in both lists by taking a maximum of $v$, $-v$ and the
+answer on the tail at each entry $v$, starting at zero. The least
+valid precision is zero if $m=0$ and $\floor{\log_2 m}+1$ otherwise.
+The program writes these two sizes and keeps the input lists.
+Theorem \lean{Header.runs} bounds this preprocessing by
+$512(n+\beta+2)(2^n+1)$ work units, with the allocation charge below.
+The computed precision is at most $\beta$. The other programs may
+also be run with the sizes supplied, as in the precision bounds.
+
+Inside the proof a set is a Boolean list with the first coordinate
+most significant. The relation \lean{Cut} builds disjoint unions by
+prepending one of the three colorings at a time. Theorem
+\lean{Exact.lists} converts the internal specification to the public one,
+using both directions of the correspondence between cuts and submasks.
+The mathematical tables have default zero at invalid lengths.
+Theorem \lean{Input.list_model} represents every valid pair of lists by
+these tables. The program generates all membership vectors, zips them with the input
+lists, builds the dictionaries, solves the instance, and reads out
+the values in order.
+
+\paragraph{Work.}
+The data constructors are flags, nonnegative and signed integers,
+pairs, empty lists, list cells, and nodes with a label and two children.
+A program is a fixed finite tree of instructions, pairing, sequencing,
+branching, list traversal, counted iteration and recursion. Recursion
+first computes a list of child inputs, recursively processes all of
+them, and then combines their results with the parent input.
+The judgment \lean{Time} adds the costs of the calls actually made,
+counts each control link, and charges $\bit(j)$ for a loop step at
+index $j$. An instruction costs one unit for dispatch and an additional
+charge as follows.
+\begin{itemize}
+\item Reading a field or copying a reference, using a fixed literal,
+and forming a list cell have constant charge. Integer conversions
+and bit size have a bit-length charge. Addition, subtraction,
+comparison, minimum and maximum charge the sum of the operand bit
+lengths. Multiplication, Euclidean division and remainder charge
+the product of the two bit lengths. Multiplication or Euclidean
+division by $2^d$ has a separate shift instruction with charge
+$\bit(|x|)+d+2$ on value $x$ and nonnegative distance $d$.
+\item A length scan charges the list length plus one. A range of length
+$l$ charges $(l+1)\bit(l)$. Zip charges the first length plus one
+and stops when either list ends. Concatenating lists charges their
+total length plus the number of lists. Traversal counts the body
+separately at every position, including repetitions.
+\item A key has width equal to the sum of the bit lengths of its integer
+fields plus one per remaining constructor. Equality charges both
+widths. The injective self-delimiting code uses at most five bits
+per unit of width. Lookup in a binary trie charges the key width.
+Grouping entries charges the sum of key widths plus the list length.
+Signed accumulation on a list of length $l$ with maximum input bit
+length $b_0$ charges, for each update with key width $u$,
+$u+b_0+\bit(l)$. This allows for the largest possible partial
+sum even in the presence of cancellation.
+\end{itemize}
+The definitions of lookup, insertion, grouping and accumulation use
+actual tries. They include defaults, path copying and the order
+within equal-key lists. Costs for a group traversal are paid again
+each time it is used. No table operation performs a search over
+unknown functions.
+
+\paragraph{Uniformity and the theorem.}
+Internally the proof uses a typed work judgment. A family of instances
+is used to state invariants and costs. The machine receives just the
+specified data for a member of the family. Each rule builds a fixed
+program, with the same program used for every iteration or child.
+For recursion the proof bounds the total budget of the children
+and both local programs by the parent's budget, with a positive
+decrease. Each \lean{Work} structure contains a finite program
+on first-order data. Its field \lean{realized} proves a single polynomial
+overhead bound for that program on the entire family. In particular the mathematical tables
+in the proof are related to their implementations by the result
+of lookup at every key.
+
+After preprocessing, \lean{MSSC.algorithm} uses direct enumeration for $n\le16$.
+For each output it scans all its cuts, comparing the sums after adding
+$2^\beta$ to each operand. This shift preserves order and permits a
+nonnegative score. The number of cuts over all outputs is exactly
+$\sum_{S\subseteq[n]}2^{|S|}=3^n$, bounded by a constant on that branch.
+The main construction applies in every dimension. The declaration
+\lean{algorithm_correct} proves the guarantee given the sizes. Theorem
+\lean{Header.verified} includes the initial pass in \lean{Header.values}.
+
+More precisely, this theorem gives one program and one natural
+number $d_0$ such that for every input there are an exact output
+and a work budget $T_0$ with
+\[
+ T_0+2^n(n+\beta+2)^3
+     \le (n+\beta+2)^{d_0}\bigl(\floor{\sigma^n}+1\bigr).
+\]
+Here the extra term is a sequential input and output allowance.
+Every time derivation for the same execution gives the same output.
+For every fuel value at least $T_0$ the reference evaluator succeeds
+and returns it. Fuel limits depth in this evaluator. The work judgment
+sums over siblings as well as ancestors.
+
+\paragraph{Space and simulation.}
+The second meter \lean{Space} budgets cumulative allocation, including
+a control and tuple allowance of 12 units per link and
+$12\bit(j)$ per loop step. Fresh records cost one unit each plus
+the bit lengths of their integer contents. A reachable record may
+be reused, and the program holds its literals. The allocation proof
+covers the intermediate trie updates as well as the result. Theorem
+\lean{Run.space} gives an allocation budget of $32T_0$ in this model.
+In particular one can retain old records and still bound peak allocation.
+
+For the bit implementation, use sequentially assigned addresses
+for records with a constant number of pointers each. With the input,
+program and the above budget, $O(n+\log(\beta+2)+1)$ bits suffice per
+pointer, with a fixed constant depending on the program. A stack
+implements the control links. Counters, traversal, generating key
+strings and copying paths take polynomial overhead in the address
+length per charged unit. Binary addition, subtraction and comparison
+take linear work and space in the combined bit length. Schoolbook
+multiplication costs the product of the two lengths. For division,
+compare lengths first, then use at most the dividend length in
+quotient steps, each linear in the divisor length. Adjusting
+signs for Euclidean remainders takes at most one more linear pass.
+Shifts can scan the operand and the added or discarded positions.
+All these operations can reuse linear scratch storage.
+The scratch space can be reused after an instruction. Batch
+accumulation can first scan to bound the operand lengths and then
+copy one path per update. Thus the bit-level simulation, including
+temporary storage and reading and writing the arrays, preserves the
+work and cumulative allocation bounds up to polynomial factors.
+Section~\ref{sec:extensions} accounts for reuse in peak storage.
+The simulation is an interpretation of the formal meters. The Lean
+statement measures work and allocation directly on the record machine.
+
+\paragraph{Proof organization.}
+The main interfaces, within the namespace \lean{MSSC}, are listed in
+Table~\ref{tab:lean}. The solution uses only the Lean distribution.
+The finite inequalities are checked by kernel reduction on natural
+numbers and the inductive proofs handle arbitrary $n$ and $\beta$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Selected declarations in the formal proof.}\label{tab:lean}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Part of the argument & Declarations\\
+\midrule
+Conversion and bit refinement & \lean{Input.arrays}, \lean{Input.correct}\\
+Equality decision & \lean{Query.result_nonzero}, \lean{query_work}\\
+Cover and its cost & \lean{Profile.dispatch}, \lean{Profile.masks_bound}\\
+Prime search and certification & \lean{Chart.half}, \lean{Chart.recovered}\\
+Cyclic multiplication & \lean{Shifts.decode_rebuild}, \lean{cyclic_work}\\
+Dense product & \lean{ranked_work}, \lean{Frame.probe_pair}\\
+Sharing and reporting & \lean{matrix_moment}, \lean{Probe.report_sum}\\
+Phase selection and total cost & \lean{Frame.weigh_bound}, \lean{Frame.bill_bound}\\
+Exponential estimate & \lean{Profile.total_bound}, \lean{scan_strict}\\
+Machine & \lean{Work.realized}, \lean{Run.computes}, \lean{Run.space}\\
+Sequential recursion & \lean{Halves.solved}, \lean{stream_correct}\\
+Streaming & \lean{Flow.retained}, \lean{Provided.flowReadout}\\
+Serial reuse & \lean{Profile.chart_peak}, \lean{peak_correct}\\
+Independent passes & \lean{Reserve.invariant}, \lean{batched_correct}\\
+Tie breaking & \lean{Witness.decode}, \lean{witness_correct}\\
+Combined bounds & \lean{Header.streamed}, \lean{batched_witness_correct}\\
+Precision & \lean{Wide.individual}, \lean{quadratic_witness_correct}\\
+Blocks & \lean{Chunks.levels}, \lean{block_witness_correct}\\
+Digits & \lean{Heavy.price_bound}, \lean{digit_witness_correct}\\
+Quasilinear precision & \lean{Heavy.absorb}, \lean{linear_correct}\\
+Linear precision & \lean{Pivot.selector}, \lean{precision_correct}\\
+Additive term & \lean{Ultra.singly}, \lean{additive_correct}\\
+Adjustable split & \lean{Tuned.evaluates}, \lean{Trade.correct}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reusing storage}\label{sec:extensions}
+
+We first give a simple tradeoff using the preceding algorithm as a
+black box. We then show how to stream a single split, use this to
+finish Theorem~\ref{thm:main}, and divide the cuts among independent
+passes to obtain Theorem~\ref{thm:space}.
+
+\subsection{A sequential recursion}\label{sec:sequential}
+
+\begin{proposition}
+The time and allocation bounds of Sections~\ref{sec:rates}
+and~\ref{sec:machine} imply a worst-case time bound of
+$\cost(2.870244^n)$ with $\cost(2^n)$ peak space.
+\end{proposition}
+\begin{proof}
+Write $m=\floor{149n/222}$ and $d=n-m$. Separate the $d$ most
+significant bits, one at a time. At a node on $j>m$ bits split each
+array into consecutive halves $f_0,f_1$ and $g_0,g_1$ according to the
+most significant remaining bit. Calling the procedure recursively on
+$j-1$ bits, compute in succession
+\[
+          u=f_0\star g_0,\qquad v=f_1\star g_0,\qquad w=f_0\star g_1,
+\]
+where $\star$ is min-sum subset convolution. Return $u$ followed by
+$\min(v,w)$ pointwise. For an output missing this bit both parts must
+omit it. For an output containing it exactly one of the parts has
+the bit. These three exhaustive cases prove correctness by induction
+from the main program at $j=m$. At every boundary the inputs
+still have magnitude below $2^\beta$ and the outputs have magnitude
+below $2^{\beta+1}$ because each output is an attained sum.
+
+At a node on $j$ bits charge $128\cdot2^j(j+2)^2(\beta+1)$ units for local
+work and the same for space. This allowance covers the header and
+loop control, the scans to split or copy the inputs, the three returned
+half arrays, comparisons and assembly of the output, and I/O.
+At leaves it includes conversion to and from flat machine records.
+Each of these operations uses a constant number of passes on flat
+arrays, with $O(j+1)$-bit indices and $O(\beta+1)$-bit data.
+The calculation of the split depth uses polynomial work on the
+header, covered by the root charge. The header need only store
+$\beta$ in binary.
+Use a separate workspace for a child, copy out the returned integers
+and release that workspace before the next call. No part of a retained
+answer points to an internal dictionary or the scratch space of a
+previous call.
+
+At depth $i$ there are $3^i$ nodes and $2^{n-i}$ entries per array.
+Their total per-level cost, up to polynomial factors, is
+$3^i 2^{n-i}\le 3^d 2^m$. The peak storage for the local data is
+bounded by the sum along one active path, $\cost(2^n)$. At the leaves
+count all $3^d$ calls for time but only one for space. Consequently the
+bounds for the whole computation are
+\begin{equation}\label{eq:stages}
+  \cost(3^d\sigma^m)\ \text{time},\qquad
+  \cost(2^n+\sigma^m)\ \text{space}.
+\end{equation}
+Here $\sigma=280873497/10^8>2$. Both costs include preprocessing
+at every call.
+
+The exact checks needed to finish are
+\[
+  280873497^{149}<2^{222}(10^8)^{149},
+  \qquad
+  3^{73}\,280873497^{149}(10^6)^{222}
+        <2870244^{222}(10^8)^{149}.
+\]
+The first gives $\sigma^m\le 2^n$. For the second, put
+$\gamma=2870244/10^6$ and $r=149n-222m$, so $0\le r<222$ and
+$222d=73n+r$. Then
+\[
+ (3^d\sigma^m)^{222}
+       =(3^{73}\sigma^{149})^n(3/\sigma)^r
+       \le \gamma^{222n}\,2^{222}.
+\]
+This works at $n=0$ as well.
+\end{proof}
+
+The formal relation \lean{Stages} accepts a schedule at a leaf,
+charging both meters of Section~\ref{sec:streamsplit} plus the displayed
+local allowance. Here the schedule is just a single local program.
+At a split the relation adds work
+and takes the maximum of the child space bounds before adding the
+local allowances. The theorem \lean{MSSC.low_space_convolution}
+gives work at most $(n+\beta+2)^e(\floor{\gamma^n}+1)$ and space at
+most $(n+\beta+2)^e 2^n$ for a single exponent $e$. It also proves
+agreement with the evaluator \lean{stream} at sufficient fuel.
+
+\subsection{Streaming a single split}\label{sec:streamsplit}
+
+We can compute many more terms than we store. In the notation of
+Proposition~\ref{prop:cost}, $R_0$ counts the rows with $|J|=B$.
+Let $R_1$ count those with the left rank correct as well. Define
+\[
+ R_1=\binom m{A+B}\binom{A+B}A,\qquad
+ S_0=\max\left\{R_0 2^k,\ R_0\binom dy,\ R_1\binom dk\right\}.
+\]
+The three terms of $S_0$ pay for testing leaders, preparing the
+right lists and retaining the requested cells. For an integer
+$u\ge0$ controlling the work per unit of storage put
+\begin{equation}\label{eq:room}
+ \mathcal S=3^m+2^{m+d+k}+S_0+3^d+
+                  \floor{\mathcal B/(u+1)}+1 .
+\end{equation}
+
+\begin{lemma}\label{lem:streamsplit}
+There is a version of Proposition~\ref{prop:cost} with peak storage
+$\cost(P^2\mathcal S)$ and work $\cost((u+1)P^2\mathcal S)$.
+\end{lemma}
+\begin{proof}
+First consider a single moment before the searches. The work bounds
+of Proposition~\ref{prop:cost} apply since we perform the same
+enumerations or subsets of them, including the coefficient readings
+described below. In particular $\mathcal B\le (u+1)\mathcal S$.
+
+Filter the rows by $|J|=B$ before testing the $2^t$ translations
+to find leaders. This gives the same selected leaders since the right
+set never changes. The matrix search and the scan for leaders use
+$\cost(2^{m+t}+3^m+R_0 2^t)$ space even if we retain all intermediate
+data. This fits $\cost(\mathcal S)$ because $t\le k\le d$.
+
+Compute one leader's product at a time. Inspect the $2^t$ addresses
+and $2^d$ suffixes in all combinations. Only for a translated row
+of left rank $A$ and a suffix of rank $k$, send the reading to a
+dictionary keyed by row and suffix. Use separate runs for the two
+offsets. Release the product after sending the readings. Each product
+still pays the full cost of \eqref{eq:oneproduct}. Its temporary
+space fits $\cost(2^{d+k})$.
+
+Even if the address map has a kernel, the number of retained readings
+per offset is at most
+\[
+    \binom dk\bigl(R_1+(m+1)2^{m+t}\bigr)\le(m+2)\mathcal S.
+\]
+Indeed, for each required row count addresses taking its leader to
+that row. This is the number of addresses fixing the row by translation
+of the address set. The zero address contributes $R_1$ in total.
+All other incidences fit the stationary bound preceding
+\eqref{eq:leaders}, even without any rank restriction. Thus we can
+keep the repetitions. All readings at a key agree by
+Lemma~\ref{lem:mix}, so take the first one. The same procedure gives
+the uncorrected scores used to choose phases.
+
+For corrections, keep one running signed sum per required key.
+Every report goes to such a key by Lemma~\ref{lem:join}. Process one
+nonzero address at a time. Prepare the prefix lists and the list of
+suffix cuts in space $\cost(3^m+3^d)$. Before making the right list
+product, keep only pairs $(J,T')$ with $|J|=B$ and suffixes $v$
+with $|v|=k-x=y$. A matching key forces the first rank by its flag
+and the second by its exact suffix. There are at most $2^{m-B}$
+choices of $T'\subseteq D\setminus J$ for each $J$. Consequently
+the right table has at most $R_0\binom dy$ records. Group this table
+by key. Loop over the left prefix entries, and inside that loop over
+the prepared suffix cuts. For each request, send the records for its
+matching bucket to the signed sums and release that batch. A single
+batch fits even if every right record has the same key. We pay for
+every use of a bucket. Release the right table before changing address.
+
+To enumerate the cells, filter prefix rows by both ranks before
+crossing with suffixes of rank $k$. These cells and the scans of the
+input tables fit $\cost(\mathcal S)$ since $R_1\binom dk\le S_0$
+and $2^{m+d}\le\mathcal S$. Sum these storage bounds over the searches
+as well as adding the work. As in Proposition~\ref{prop:cost}, there
+are two factors of $P$ up to polynomials. The prime pool itself fits
+by Lemma~\ref{lem:primes}, and the number of stages and batches
+adds only polynomial overhead.
+\end{proof}
+
+\paragraph{Formal accounting for streams.}
+The formal \lean{Schedule} extends the machine of
+Section~\ref{sec:machine} with an operation \lean{gather}. A producer
+can send a batch computed by an ordinary program, run a preparation
+program and then another producer, or run a fixed producer on each
+member of a list with common auxiliary data. The evaluator \lean{push}
+uses a right fold so that grouping preserves list order. The relation
+\lean{Traffic} counts producer work and temporary storage. It includes
+the ordinary work, allocation and traversal of every batch. It adds
+the preparation charges to both meters. Iteration adds work but takes
+the maximum temporary storage of its children, with a stack charge
+per list link.
+
+More precisely, an allowance $a$ at parameter $u$ in \lean{Allowance}
+pays for $(u+1)a$ work and $32a$ peak allocation. In addition to
+\lean{gather} there is a \lean{serial} instruction for list maps, described below.
+Elsewhere we use the ordinary meters and add allowances and control
+costs, including across loop iterations. For \lean{gather}
+write $l$ for the length of the entire logical stream. Let $w$
+bound each record width plus $\bit(l)+1$. Take $r_0=l$ for grouping.
+For signed sums it suffices that a list of at most $r_0$ keys covers
+all records. This list is used only in the proof. In addition to
+\lean{Traffic}, the rule charges
+\[
+  (l+1)(w+1)^2+1\quad\text{for work},\qquad
+  (r_0+1)(w+1)^2+1\quad\text{in units of 32 for space}.
+\]
+For \emph{every sublist} of the stream the rule also requires a proof
+that the resulting dictionary fits $16(r_0+1)(w+1)^2$ allocation units.
+Theorem \lean{Flow.retained} proves this from the number of live trie
+nodes, the widths of retained records and the carry bound on partial
+sums. Cancellation never invalidates that bound.
+
+In the bit implementation keep a private trie during accumulation.
+Copy each retained item out of its batch, and reclaim replaced paths
+and labels. The old and new paths can coexist during an update.
+Only the affected path and label need work per insertion, including
+one new list cell for grouping. This implements the immutable result
+with the displayed space bound up to polynomial factors. The width
+bounds are for analysis and do not have to be known before the stream
+begins. All temporary objects of a completed producer call can be
+released. The proof of Lemma~\ref{lem:streamsplit}
+uses \lean{Provided.flowReadout}. The parameter $u$ determines how
+the schedule is charged and has no effect on its execution.
+
+\subsection{Peak storage at the faster time bound}\label{sec:peak}
+
+We return to the profiles of Section~\ref{sec:rates}. Each split
+contributes a table of $2^n$ short integers. Copy it out and release
+all temporary storage before starting the next split. This allows
+a different estimate for the tables and for the workspace used
+to produce them. Put
+\[
+   \gamma_0=257998894/10^8,\qquad \gamma=257998897/10^8,\qquad
+   H_n=\floor{\gamma^n}.
+\]
+In particular $2^n\le H_n$. We need the following estimates.
+\begin{lemma}\label{lem:peakterms}
+For every profile of the main algorithm,
+\begin{align*}
+ \max\{3^m,\,2^{n+k},\,S_0,\,3^d\}&\le4096\,\gamma_0^n,\\
+                 Q2^n&\le4096\,C_n\,2.1^n.
+\end{align*}
+\end{lemma}
+\begin{proof}
+Use the argument of Lemma~\ref{lem:cap} with $p_j=1$, replacing $\rho$
+in \eqref{eq:end} by the indicated base. For the first line, the
+following five vectors and cap triples cover all but the last term
+of $S_0$.
+\[
+\begin{array}{lll}
+\toprule
+\text{Quantity} & v & (g_1,g_2,g_3)\\
+\midrule
+3^m & (3\mid1)&(2.4,2.4,2.4)\\
+3^d & (1\mid3)&(1.8,1.8,1.8)\\
+2^{n+k} & (2,2,2\mid4,4,2)&(2.57,2.57,2.57)\\
+R_0 2^k & (4,2,4\mid2,2,1)&(3.18,2.01,2.11)\\
+R_0\binom dy &
+ (40/11,20/9,40/11\mid50/31,50/19,50/31)&(2.78,2.33,2.50)\\
+\bottomrule
+\end{array}
+\]
+Use binomial terms at $.5$ and $.45$ for the two row bounds
+respectively, and $.38$ for $\binom dy$.
+For $R_1\binom dk$ form the primed fractions of Section~\ref{sec:rates}
+at $t_S$. Set $\alpha=\langle A'/m'\rangle$,
+$\beta'=\langle B'/m'\rangle$ and $\chi=\langle k'/d'\rangle$.
+By a multinomial term on the prefix and a binomial term on the suffix,
+we can take
+\[
+ v=\left(\frac1\alpha,\frac1{\beta'},\frac1{1-\alpha-\beta'}
+              \ \bigg|\ \frac1\chi,\frac1\chi,\frac1{1-\chi}\right).
+\]
+Use the least caps in millionths satisfying \eqref{eq:axis}.
+For the second line of the lemma use $\mathcal Q(.35)(2\mid2)$
+with caps $2.09$ in all colors and $2.1$ as the base.
+Substitution in \eqref{eq:axis} and \eqref{eq:end} gives strict
+inequalities throughout. These seven vectors account for
+$7\cdot110\cdot3$ axis and $7\cdot110\cdot2$ endpoint checks in
+\lean{MSSC.Peak}.
+\end{proof}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
+Use Lemma~\ref{lem:streamsplit} with
+$u=\floor{P^2\mathcal B/H_n}$. Then
+\[
+ P^2\floor{\mathcal B/(u+1)}\le H_n,\qquad
+ P^2\gamma_0^n\le\gamma^n .
+\]
+The first inequality uses $P^2\mathcal B < (u+1)H_n$. The second
+uses $P^2\rho^n\le\sigma^n$ from Section~\ref{sec:rates} and
+$\sigma\gamma_0<\rho\gamma$. Thus
+$P^2\mathcal S\le20481(H_n+1)$, counting the last unit of
+\eqref{eq:room} even when $n=0$. The costs per split are
+$\cost(H_n)$ space and
+$\cost((u+1)H_n)=\cost(P^2\mathcal B+H_n)$ work.
+
+The sum of all output lengths for one profile, with repetitions,
+is $\cost(Q2^n)=\cost(2.1^n)$ by Lemma~\ref{lem:peakterms}.
+This pays for flattening and grouping the outputs as well.
+The total work for the profile is at most
+\[
+    \cost\bigl(QP^2\mathcal B+QH_n\bigr)
+        =\cost(\sigma^n),
+\]
+by the time estimate and $(21/20)\gamma<\sigma$. The same bound
+holds over all profiles, both orders and all refinement steps. Their
+number is polynomial. All input, output and cover generation costs
+fit the space bound because the covers themselves can be built in
+$\cost(2^n)$ time. The program uses the same certified counts as
+before, proving the claim.
+\end{proof}
+
+The formal \lean{serial} instruction implements the release of each split's workspace.
+For $j$ children, each with allowance $a$ at parameter $u$, let $w$
+be an upper bound on the width of a returned table, including list
+structure. The rule charges at least
+\[
+        j\bigl((u+1)a+w+1\bigr)+1\quad\text{work},\qquad
+        a+j(w+1)+1\quad\text{space in units of 32}.
+\]
+These charges cover retaining every copied result and the active list
+traversal. Its premise requires a derivation for each corresponding
+input and output, including equal lengths of the two lists. The
+evaluator still executes the same list map. At the top level take
+$v=\floor{\floor{\sigma^n}/H_n}$. Then
+\[
+ \floor{\sigma^n}+1\le(v+1)H_n\le(v+1)(H_n+1)\le4\floor{\sigma^n}.
+\]
+Thus one allowance up to a polynomial times $H_n$ suffices for both
+bounds at parameter $v$. Theorem \lean{MSSC.peak_correct} proves this
+for the value schedule, including I/O and evaluator agreement.
+
+\subsection{Independent passes}\label{sec:passes}
+
+We now prove Theorem~\ref{thm:space}. The following numbers fix the
+tradeoff between the number of passes and the work per pass.
+\[
+ \eta=2.706927,\quad \lambda=1.053514,\quad \tau=2.851786,
+\]
+\[
+ R=\floor{(\eta/2)^n}+1,\quad v=\floor{\lambda^n},\quad T=(v+1)2^n.
+\]
+Run $R$ passes, each separately on the original inputs, with
+$\cost(T)$ work and $\cost(2^n)$ peak allocation per pass. The
+streaming lemma allows more work per pass, which lets us choose
+larger active sets and reduce the number of passes. Keep a single
+set of thresholds while processing a collection of cuts. A pass should
+find the best cut in its collection whenever that cut is globally optimal.
+For other outputs it may only have an upper bound.
+
+Say a pass \emph{serves} a cut if, for every query \eqref{eq:eq}, the
+pass reports a hit at the union whenever that cut satisfies the equation.
+Require that every reported hit has a witness, and that each cut is served
+by some fixed pass. These conditions suffice even when the queries depend
+on past answers and differ across passes.
+
+\begin{lemma}\label{lem:interval}
+Run the refinement of Lemma~\ref{lem:refine} independently in each pass,
+using only its own hits. The pointwise minimum of the resulting arrays
+is \eqref{eq:problem}.
+\end{lemma}
+\begin{proof}
+Fix one pass and output. With $i$ bits read, its provisional $H$ is at
+least some feasible sum of prefixes and at most every such sum for a
+served cut. This holds initially. On reading another bit, each served
+sum is now at least $2H$. If it equals $2H$ or $2H+1$ it must produce
+a hit for that threshold. Thus the next provisional value is still
+at most each served sum. If the pass has a hit, the new value is attained.
+In the default case the old feasible cut gives a new sum at most $2H+2$,
+as required. This proves both inequalities by induction.
+
+The rule also gives $0\le H\le2(2^i-1)$. After the final subtraction
+of $2^{\beta+1}$ the result has magnitude below $2^{\beta+1}$ by this
+upper bound and the feasible lower bound. Even a pass serving no cuts
+at that output cannot undershoot the true answer. A pass serving an
+optimal cut gives equality.
+\end{proof}
+
+Use the following convention for dividing any generated list of length
+$l$ over the passes. With $s=\floor{l/R}+1$, give index $t$ starting at
+zero to pass $\floor{t/s}$. This index of a pass is below $R$ and each
+pass gets at most $s$ entries. We charge generating and filtering the
+whole list on every pass, including those with an empty share.
+
+\subsection{Two ways to serve a profile}
+
+Process all triples $(i,j,k)$ with $i+j+k=n$ and $i\le j$, in both
+orientations of $X,Y$. For any triple of total $l$, write
+\[
+ W(i,j,k)=\frac{l!}{i!\,j!\,k!},\qquad
+ \Pi(i,j,k)=\frac{l^l}{i^i j^j k^k},\qquad 0^0=1 .
+\]
+Abbreviate the first number by $W$. A hit adds one at the output,
+so repetitions are harmless. The following tests are independent.
+We use every method whose conditions hold.
+
+\paragraph{Direct testing when $W\le T R$.}
+For each possible allocation of the totals between the first
+$\floor{n/2}$ positions and the rest, generate both lists $A,B$ of
+colorings by filtering all colorings on the respective halves. There
+are at most $3^{\ceil{n/2}}\le 2^{n+1}$ on either half. Divide $A$
+among the passes. Test each coloring in the pass's share against every
+coloring in $B$ by evaluating \eqref{eq:eq} on the concatenated cut.
+The number of pairs per pass for this allocation is at most
+\[
+          |A|\,|B|/R+|B|\le W/R+|B|\le 3T .
+\]
+For each member of the share, send one batch of $|B|$ votes, one
+for a match and zero otherwise, to a dictionary of signed sums.
+There are at most $2^n$ keys. Scan the cube for the positive sums.
+All allocations of the totals together cost $\cost(T)$ time and
+$\cost(2^n)$ peak space per pass, and every cut of this profile is
+tested on some pass.
+
+\paragraph{Fixing some coordinates.}
+Table~\ref{tab:batch} gives ten patterns. In each row put
+\[
+ r=\floor{n/N},\quad m=2a+b,\quad k'=2x,\quad d=k'+z,\quad w=m+d .
+\]
+The active prefix has color totals $r(a,b,a)$, the active suffix
+$r(x,x,z)$. The remaining $n-wr$ positions are frozen, with all colors
+specified by the task. For this row require
+\begin{equation}\label{eq:win}
+        r(a+x,b+x,a+z)\le(i,j,k),\qquad W\,10^{6n}\le G^n ,
+\end{equation}
+where the first comparison is componentwise.
+
+\begin{table}[!htbp]
+\centering
+\caption{Patterns for independent passes. Each row uses
+$U=V=u/10^6$, $p=1/2$ and $q=q_0/10^6$ in \eqref{eq:tilts}.
+The multiplier is $c=\floor{\lambda^N}$.}\label{tab:batch}
+\small
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+Row & $N$ & $a$ & $b$ & $x$ & $z$ & $u$ & $q_0$ & $G$\\
+\midrule
+1 & 2198 & 261 & 569 & 163 & 265 & 521178 & 260770 & 3000000\\
+2 & 3344 & 398 & 863 & 248 & 402 & 522877 & 260096 & 2999999\\
+3 & 3425 & 408 & 882 & 254 & 412 & 523834 & 259717 & 2999972\\
+4 & 3183 & 381 & 813 & 236 & 382 & 527936 & 258095 & 2999929\\
+5 & 2673 & 326 & 660 & 198 & 319 & 544673 & 251524 & 2999626\\
+6 & 310 & 38 & 72 & 23 & 40 & 566045 & 243243 & 2997147\\
+7 & 82 & 10 & 16 & 6 & 14 & 621773 & 222222 & 2981772\\
+8 & 55 & 7 & 11 & 3 & 11 & 627794 & 220000 & 2898645\\
+9 & 153 & 18 & 45 & 12 & 11 & 478907 & 277778 & 2944978\\
+10 & 55 & 7 & 14 & 3 & 6 & 548584 & 250000 & 2865700\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Use Lemma~\ref{lem:cover} to select sets of $wr$ active positions with the
+specified totals. Apply it again on $wr$ positions to select $dr$ suffix
+positions with the specified suffix totals. Form the Cartesian product of
+these two lists and the list of all colorings of the frozen positions
+with the residual totals. A member of this product is one task.
+Coordinates within each selected part keep their original order.
+Divide the list of tasks over the passes.
+
+In a task with frozen left and right parts $U_0,V_0$, restrict the
+tables $X,Y,Z$ to frozen parts $U_0,V_0,U_0\cup V_0$, respectively.
+For each table, scan the full cube, filter by the specified frozen
+bits, then store by the remaining bits in prefix and suffix order.
+This key is a bijection on the filtered domain. Run the algorithm
+of Lemma~\ref{lem:streamsplit} on this one split of the active positions.
+Scan all outputs with the correct frozen union, reporting a hit for
+each whose active key has positive count. Together these conversions
+take $\cost(2^n)$ time. A counted cut extends to a valid witness by
+restoring the frozen bits. Conversely, each original cut has a task
+by the two cover guarantees and enumeration of the frozen coloring.
+The assignment to a pass depends only on positions and ranks. Thus
+that pass serves the cut for all thresholds.
+
+\subsection{Checking the ten patterns}
+
+For a row set
+\[
+     A_*=\Pi(a,b,a),\qquad B_*=\Pi(x,x,z),\qquad
+     D=1023\cdot2^{N-10}.
+\]
+Write $\Lambda_L,\Lambda_M$ for the two values of $\Lambda$ from
+Section~\ref{sec:weights} with unscaled prefix ranks $a,b,a$.
+The saving in the dense work and the work multiplier in a pass
+can now be chosen separately because we store only requested ranks.
+For $0<j<d$ define $E_j=d^d/(j^j(d-j)^{d-j})$. Write $A_*=a_0/a_1$
+as a ratio of positive integers and take
+\[
+         c=\floor{\lambda^N},\qquad
+         c'=\floor{\frac{Dc\,a_1-1}{2^d a_0}} .
+\]
+Thus $c'$ is the largest integer with $A_*2^d c'<Dc$.
+The following are strict rational checks for \emph{each} row of
+Table~\ref{tab:batch}, obtained by substitution and clearing positive
+denominators.
+\begin{align}
+ \max\{3^m2^{k'},\ 2^{m+d+k'},\ 3^d\}&<D,\label{eq:batch-prices}\\
+ A_*\max\{2^{k'},E_{k'}, E_x\}&< D,\notag\\
+ \max\{3^m2^d,\ 2^{m+d+2k'},\ A_*2^d c'\}&<Dc,\notag\\
+ \max\{(5/2)^m2^{d+k'},\ \Lambda_L B_* 2^{k'},\ \Lambda_M B_*\}&<Dcc',\notag\\
+             (2G/2706927)^N&< A_* B_* .\label{eq:volume}
+\end{align}
+The Lean checks are in \lean{Reserve.Pattern}. Each row also has
+$c,c'\ge1$, $10\le N\le2000$, $N/2\le w\le N$ and $k'\le512$.
+
+\begin{lemma}\label{lem:onejob}
+A task costs $\cost(T)$ time and $\cost(2^n)$ peak space,
+including the two searches.
+\end{lemma}
+\begin{proof}
+For a split with lengths $mr,dr$ use
+\[
+        s_0=\floor{\log_2((c')^r)},\qquad
+        \mathcal B=2(Dc)^r,\qquad u=c^r .
+\]
+The prefix row count $R_0=\binom{mr}{br}2^{(m-b)r}$ is at most
+$A_*^r$ by bounding the term of degree $br$ in the binomial
+expansion of $(b+2a)^{mr}$ by its sum. Similarly $H\le B_*^r$
+by the multinomial expansion, and $K\le 2^{k'r}$. The two tilted
+bounds at these dimensions are $\Lambda_L^r,\Lambda_M^r$.
+In \eqref{eq:fees}, $F_2,F_3\le 2^{(m+d+2k')r}$. Raising
+the work inequalities above to the $r$th power and using
+$2^{s_0}\le(c')^r<2^{s_0+1}$ gives \eqref{eq:budget},
+also when $r=0$. In particular $D_0 2^{s_0}\le (Dc)^r$ and
+$F_4,F_5,F_6$ are at most $(Dcc')^r<\mathcal B\,2^{s_0}$.
+
+To bound \eqref{eq:room}, use $R_1\le R_0$ and
+$\binom{dr}{jr}\le E_j^r$ for $j=k',x$. Thus $S_0\le D^r$.
+The terms $3^{mr}$, $2^{(m+d+k')r}$ and $3^{dr}$ also fit $D^r$
+individually. Since $\mathcal B/(u+1)\le 2D^r$, we have
+$\mathcal S\le8D^r$.
+
+For the search exponent $h$ in \eqref{eq:seeds},
+$67108864h\le k'r\le512r$. The integer check
+$4\cdot1023^{2048}<1024^{2048}$ gives
+\[
+              P^2\mathcal S\le8\cdot4^hD^r\le8\cdot 2^{Nr}\le 8\cdot2^n .
+\]
+Since $u=c^r\le\lambda^{Nr}\le\lambda^n$ we have $u\le v$.
+Lemma~\ref{lem:streamsplit} and the conversion bound prove the claim.
+\end{proof}
+
+\begin{lemma}\label{lem:tasklist}
+For a row satisfying \eqref{eq:win}, the task list can be generated
+in $\cost(2^n)$ time and has length $\cost(R)$.
+\end{lemma}
+\begin{proof}
+A task represents
+$V=W(ar,br,ar)W(xr,xr,zr)$ colorings.
+Let $Q_1,Q_2$ be the two ratios of Lemma~\ref{lem:cover} and
+$W_0$ the number of possible frozen colorings. Then
+$Q_1 Q_2 W_0 V=W$. Indeed, in each use of the lemma, counting
+pairs of a coloring and a compatible selection gives the same total
+whether one chooses the coloring or the selected positions first.
+This gives the displayed identity by cancellation. Hence the number
+of tasks is at most $L_2(n)^2 W/V$.
+
+For any triple of total $l$ its multinomial coefficient is at least
+its $\Pi$ divided by $(l+1)^2$. First extract one color, then a
+second by two binomial coefficients. For $\binom{d'}{t}$, the term
+with $t$ selections in $(t+(d'-t))^{d'}$ is a maximum by ratios of
+successive terms, so at least $1/(d'+1)$ of the sum. This includes
+the endpoint cases. Multiplying the two bounds gives the claim.
+In particular $V\ge(A_* B_*)^r/(n+1)^4$. Now
+\[
+ W\le (G/10^6)^n
+     \le 3^{3500}(\eta/2)^{Nr}(A_* B_*)^r
+     \le 3^{3500}R(n+1)^4 V ,
+\]
+by \eqref{eq:volume} and $0\le n-Nr<3500$. This proves the length
+bound, so each pass receives polynomially many tasks.
+
+Each cover costs $\cost(2^n)$. Generating the frozen list by filtering
+all colorings costs $\cost(3^{n-wr})$, within $\cost(2^n)$ since
+$2(n-wr)\le n+3500$. Forming the product costs time proportional to
+its length up to polynomial factors, since each list is nonempty.
+Finally $R\le2^n+1$. This pays for constructing and indexing the
+entire product on each pass.
+\end{proof}
+
+\paragraph{Coverage.}
+We give the remaining checks that every profile is handled. For a
+color of size $t$, $W\le\binom nt2^{n-t}$. The following triples
+$(A,D',B)$ satisfy
+\begin{equation}\label{eq:tail}
+     (2D'\cdot10^6)^{D'}<
+        (2AB)^A\big((D'-A)B\big)^{D'-A}.
+\end{equation}
+\[
+\begin{gathered}
+ (19,100,2851700),\quad (61,125,2851700),\quad(197,1000,2865700),\\
+(49,200,2944978),\quad (1669,5000,2999999),\quad (1677,5000,2999972),\\
+(1683,5000,2999929),\quad(213,625,2999626),\quad(177,500,2997147),\\
+(193,500,2981772),\quad (23,50,2898645).
+\end{gathered}
+\]
+These are direct integer powers. If $A/D'<1/3$ use $D't\le An$,
+and if $A/D'>1/3$ use $D't\ge An$. In either case
+$W\le(B/10^6)^n$. Indeed
+\[
+ W(2A)^t(D'-A)^{n-t}\le(2D')^n
+\]
+by a single binomial term. The factor multiplying $W$ is at least
+its value at $t=An/D'$ by monotonicity, so the claim follows on
+raising to $D'$ and using \eqref{eq:tail}.
+
+If $\min(i,k)\le .190n$ or $\max(j,k)\ge .488n$, the first
+two checks give
+\[
+       W\le 2.8517^n\le(\eta\lambda)^n\le RT
+       \qquad (2.8517<\eta\lambda=2.851785491478<\tau).
+\]
+This allows direct testing. For the remaining profiles take the
+first applicable case below.
+\begin{itemize}
+\item For $i\le .197n$ we have $j,k\ge .315n$. Use row 10.
+\item For $k\le .245n$ we have $j\ge .377n$ since $i\le j$. Use row 9.
+\item For $j\ge .3331n$ use row 1 and $W\le 3^n$.
+\item For rows 2 through 8 take the first with $j/n$ at least the
+indicated lower bound. The corresponding lower bound on $k/n$ follows
+from $i\le j$ and failure of the preceding case.
+\[
+\begin{array}{lrrrrrrr}
+\toprule
+\text{Row}&2&3&4&5&6&7&8\\
+\midrule
+j/n & .3323 & .3317 & .3296 & .3210 & .3070 & .2700 & .2560\\
+k/n & .3338 & .3354 & .3366 & .3408 & .3540 & .3860 & .4600\\
+\bottomrule
+\end{array}
+\]
+Here $j\ge .256n$ since $k<.488n$ and $i\le j$. In row 6 we have
+used $.3540$ in place of the stronger $.3580$.
+\end{itemize}
+In each case these bounds dominate the active totals in the table,
+using $r\le n/N$. The last nine triples in \eqref{eq:tail} give the
+required growth tests in order for rows 10, 9 and 2 through 8, applied
+to $t=i$ for row 10 and $t=k$ for the others. This proves \eqref{eq:win}
+for the specified choice in every case.
+
+\begin{proof}[Proof of Theorem~\ref{thm:space}]
+Each pass handles polynomially many profiles, tasks per pattern,
+orientations and bit stages. The direct bound and
+Lemmas~\ref{lem:onejob} and~\ref{lem:tasklist} put the total work per
+pass within $\cost(T)$ and peak space within $\cost(2^n)$. This
+includes the scans of the arrays, building the two threshold tables
+at each stage, accumulating votes by key and writing the results.
+The lists, votes and powers use integers of polynomial bit length.
+For $n\le16$ the formal program simply computes the direct solution
+on every pass.
+
+Start with an array of $2^{\beta+1}-1$ and run the passes from
+$R-1$ down to zero. After each pass merge by pointwise minimum,
+copying the flat result out and releasing the entire workspace.
+The initial value is an upper bound, so the coverage argument and
+Lemma~\ref{lem:interval} prove correctness. The loop has constant
+control depth apart from the current pass. Computing $R$ itself
+takes polynomial time by successive multiplication and long division
+on $O(n+1)$ bits. The loop setup, counters, copies and merging use
+$\cost(2^n)$ per pass including at the boundary. Since
+\[
+       (R+1)T\le 6(\eta\lambda)^n\le 6(\floor{\tau^n}+1),
+\]
+the total time is $\cost(\tau^n)$ and the peak space is $\cost(2^n)$.
+\end{proof}
+
+The formal theorem \lean{MSSC.batched_convolution} uses the relation
+\lean{Passes} and evaluator \lean{repeatPass}. A fixed schedule
+receives the ordinary instance and a pass index. For allowance $a$
+at parameter $v$, each iteration adds $(v+1)a$ work and a local
+charge of $128\cdot2^n(n+\beta+2)^3$. The space meter takes a
+maximum over iterations of $32a$ plus the same local charge. The
+terminal case pays the local charge once more. The proof bounds work
+and space by $(n+\beta+2)^e$ times $\floor{\tau^n}+1$ and $2^n$,
+respectively, and proves evaluator agreement at sufficient fuel.
+
+\section{Numerical tie breaking}\label{sec:indices}
+
+\begin{proof}[Proof of Corollary~\ref{thm:arg}]
+Identify each subset with its integer mask and set $B=2^n$. Form
+\[
+              f'(T)=Bf(T)+T,\qquad g'(U)=Bg(U).
+\]
+Both new inputs have magnitude below $2^{n+\beta}$, since
+$B(2^\beta-1)+(B-1)=2^{n+\beta}-1$. Each candidate becomes
+$B(f(T)+g(S\setminus T))+T$. Every lower sum strictly precedes every
+higher sum, and for equal sums the candidates are ordered by $T$.
+Divide each result by $B$ with Euclidean remainder. The quotient is
+$h(S)$ and the remainder is the smallest attaining index, even for
+negative values. For instance, at $B=8$ a minimum $-3$ attained at
+indices $2$ and $5$ would give $-22$ and $-19$, so the first wins,
+with quotient $-3$ and remainder $2$. At $n=0$ the divisor is one
+and the remainder is zero.
+
+Use either algorithm with bit bound $n+\beta$ and pay $\cost(2^n)$
+work and space for packing and unpacking. The change of bit bound
+preserves the polynomial factors in both algorithms.
+\end{proof}
+
+The Lean theorem \lean{MSSC.convolution_with_witnesses} proves
+the faster time bound with cumulative allocation. The program
+\lean{Header.both} finds both sizes, then \lean{witnessAlgorithm} generates the index sequence, zips it with the
+first input, scales both inputs, calls \lean{algorithm} once, and writes
+two lists using division and remainder. The bound includes a separate
+I/O allowance of $2\cdot2^n(n+\beta+2)^3$ for this version.
+
+The theorem \lean{MSSC.streamed_convolution} uses \lean{Header.serial}.
+It finds the sizes and uses the same packing around the serial schedule,
+giving both bounds of
+Theorem~\ref{thm:main}. The theorem \lean{MSSC.batched_with_witnesses}
+does this for Theorem~\ref{thm:space}. It uses \lean{Pipeline}
+to charge the two conversions their full work and cumulative
+allocations, plus the work and peak space of \lean{Passes}. Its
+local overhead is $128\cdot2^n(2n+\beta+2)^3$, covering the larger
+intermediate arrays, decoding and control. Both theorems include
+the corresponding evaluator guarantee.
+
+\section{Quadratic dependence on the bit bound}\label{sec:width}
+
+The polynomial in the first construction can have very high degree in
+$\beta$. Two effects are important. The refinement takes $\beta+1$
+steps, and each of the inner prime searches has a cost depending on the
+input precision. We keep refinement and reduce the precision of its
+queries by a separate search. Write $k=\beta+1$, $H_n=\floor{\gamma^n}$
+and $v=\floor{\floor{\sigma^n}/H_n}$, as in Section~\ref{sec:peak}.
+Throughout this section $O_n$ suppresses only a fixed polynomial in
+$n+2$. In particular it hides no dependence on $k$.
+
+\begin{proposition}\label{prop:width}
+One schedule for the values and least witnesses has allowance
+$O_n(k^2 H_n)$ at parameter $v$.
+\end{proposition}
+\begin{proof}
+We first compute values only. The proof splits into two cases at
+$\beta=2^{\floor{n/6}}$, sending all instances with $n\le16$ to
+the second case. Reading the input and building its tries cost
+$O_n(2^n k)$ with the linear charge for accumulation.
+The comparison for choosing the branch uses the binary header
+and a power of two of $O(n+1)$ bits.
+
+\paragraph{Shortening the equality queries.}
+Suppose $n>16$ and $\beta<2^{\floor{n/6}}$. We have
+\begin{equation}\label{eq:shelf}
+     2^n k^2\le H_n
+\end{equation}
+by $2^8\le\gamma^6$ and $2\le\gamma$. The binary length of $k$ is
+$O(n+1)$, though its value can be exponential in $n$.
+
+Fix one of the queries from Lemma~\ref{lem:refine}, and put
+$r=\beta+4$. Let $\mathcal D_S$ be the list of all differences
+$X(U)+Y(V)-Z(S)$ in cells contributing at $S$. Include both
+orientations, every rank pair in the enumeration and every copy of
+every split. These lists are for the analysis only. Their multisets
+of indices depend only on $n,S$ and the fixed covering procedure.
+The exact score returned by the method of Sections~\ref{sec:cover}--%
+\ref{sec:peak} counts the zeros in each list.
+
+For $L\ge1$ let $c_L(S)$ count entries of $\mathcal D_S$ divisible
+by $L$. Obtain this table from two calls of the same exact counting
+procedure. Use $X\bmod L$, $Y\bmod L$ and, in turn, $Z\bmod L$
+and $(Z\bmod L)+L$. Add the two answer tables. Indeed, the sum of
+the first two residues is between $0$ and $2L-2$, so exactly one
+of these equalities holds for each divisible entry. The residues
+are Euclidean, including for negative operands. Multiplicities agree
+because the calls use the same indexed cuts. In particular
+$C(1)=\sum_S c_1(S)$ counts all entries. Its bit length is
+$O(n+1)$ by the polynomial number of profiles, the
+$\operatorname{poly}(n+2)2^n$ bound on the number of splits per
+profile and the $3^n$ bound on cuts per split.
+
+Start at $L=1$. In each round choose the prime $p$ minimizing
+$C(pL)=\sum_S c_{pL}(S)$ among all primes below $2^w$, where
+\[
+   z=\bit(r+2),\qquad w=z+2\bit(z)+10.
+\]
+Set $L\gets pL$. The candidate list is the same in every round.
+To see that it has at least $2(r+2)$ members, note that $w\le10z$
+and
+\[
+ 4w^2(r+2) \le 400z^2(r+2) < 2^w
+                       \le 65536 z^2(r+2).
+\]
+Here $a\le2^{\bit(a)}\le4a$ for $a\ge1$. Apply the proof of
+Lemma~\ref{lem:primes} with $j=2w^2(r+2)$.
+
+Write $C(L)=C_0+E(L)$, separating out the exact zeros.
+For each nonzero divisible entry $D$, an extension keeps it only
+if $p$ divides $D/L$. As $|D|\le 3\cdot2^r\le2^{r+2}$,
+there are at most $r+2$ such primes. Averaging with multiplicities
+shows that the chosen extension at least halves $E$. It does so
+without knowing $C_0$, which is the same for every candidate.
+This argument works even if a prime repeats. After $\bit(C(1))+1$
+rounds the remaining error is an integer less than one, hence zero.
+The final $c_L(S)$ is the exact count at every $S$.
+
+All moduli have $O((n+1)\log(k+2))$ bits. Each of the two reduced
+calls at a trial has precision $\bit(L)+1$, polynomial in $n$.
+By Section~\ref{sec:peak} they use allowance $O_n(H_n)$.
+Reducing all long entries and writing the new tries cost
+$O_n(2^n k)$ per trial, covered by \eqref{eq:shelf}. The pool
+of $O_n(k)$ candidates can be reconstructed by trial division
+in $O_n(k^2)$ work. Accumulating totals and selecting the minimum
+charge all candidates. Thus the allowance for a query, even summing
+the allowances of all the trials, is $O_n(kH_n)$.
+
+Forming the next prefixes, thresholds and state and removing the
+final shift use at most $O_n(2^n k^2)$ per step. In particular a
+power of two with $O(k)$ bits can be made by $O(k)$ doublings of
+linear cost each. The product of operand lengths for division
+or multiplication here is $O_n(k^2)$. The $k$ steps of Lemma~\ref{lem:refine},
+including both queries per step, fit $O_n(k^2 H_n)$.
+
+\paragraph{Grouping outputs for long entries.}
+Otherwise set $d=\floor{n/10}$. Partition the outputs by their first
+$d$ bits $A$. For each suffix $V$ enumerate the cuts of $A\cup V$,
+forming a list of signed sums and scanning it for the minimum. These operations have
+linear bit cost. All key operations are on masks of length $O(n+1)$.
+A whole group thus has work and cumulative allocation at most
+\[
+   O_n\left(k\,2^{|A|}\sum_{V\subseteq[n-d]}2^{|V|}\right)
+      =O_n\bigl(k\,2^{|A|}3^{n-d}\bigr).
+\]
+The two inequalities needed for a common workspace are
+\begin{equation}\label{eq:groups}
+    2^d\le v,\qquad 2^d3^{n-d}\le 3^{30} k H_n.
+\end{equation}
+For the first, $2\gamma^{10}\le\sigma^{10}$ gives
+$2^dH_n\le\floor{\sigma^n}$. For the second, $n\le16$ is
+immediate. Otherwise $2^{\floor{n/6}}\le\beta$. Write
+$j=\floor{n/30}$. From $d\le3j+3$, $n-d\le27j+27$ and
+$2^3 3^{27}\le2^5\gamma^{30}$ we obtain
+\[
+ 2^d3^{n-d}\le 3^{30}(2^3 3^{27})^j
+    \le 3^{30}2^{\floor{n/6}}\gamma^n.
+\]
+Since $2^{\floor{n/6}}\le H_n$, replacing $\gamma^n$ by
+$H_n+1$ gives \eqref{eq:groups}. These comparisons are integer
+power tests after clearing denominators.
+
+Run the groups in order using the serial rule of Section~\ref{sec:peak}
+with local parameter zero and allowance $O_n(k^2 H_n)$ per group.
+The first inequality in \eqref{eq:groups} pays for their work
+at parameter $v$. A returned list has width at most
+$2^{n-d}(\beta+4)+1$, so retaining and concatenating all the lists
+costs $O_n(2^n k)$ in both meters. This gives the required peak.
+The group order followed by suffix order is the original output order.
+
+\paragraph{Witnesses and final charges.}
+The two scans of Section~\ref{sec:indices} cost $O_n(2^n k)$
+with the full multiplication, division and remainder charges.
+The packed call has bit bound $n+\beta$ and
+$n+\beta+1\le(n+2)k$. Thus the joint allowance still holds.
+Theorem \lean{MSSC.quadratic_bit_convolution} gives a single exponent
+$e$ and an allowance $a$ for each input such that, with
+$I=2\cdot 2^n(n+\beta+2)^2$,
+\[
+ \begin{aligned}
+ (v+1)a+I&\le(n+2)^e k^2(\floor{\sigma^n}+1),\\
+     32a+I&\le(n+2)^e k^2(H_n+1).
+ \end{aligned}
+\]
+It includes both outputs, uniqueness and evaluation at any sufficient
+fuel. Section~\ref{sec:machine} explains the extra overhead in the
+physical bit implementation.
+\end{proof}
+
+
+\section{Reusing short equality tests across bits}\label{sec:blocks}
+
+We now avoid paying for a full-width search at every bit.
+A search at a block boundary will certify all the individual cuts
+needed later in that block. We can afford to scan the long input at
+every step, provided the repeated prime trials use only the shorter
+operands. Write $k,H_n,v$ and $O_n$ as in Section~\ref{sec:width}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:width}]
+Set
+\[
+ r=2^{\floor{\bit(k)/3}+1},\qquad k\le r^3\le 32 k.
+\]
+The inequalities follow from $k\le 2^{\bit(k)}\le4k$.
+Our target allowance at parameter $v$ is $O_n(krH_n)$.
+First suppose $n>16$ and $\beta<2^{\floor{n/3}}$. In this case
+\begin{equation}\label{eq:linear-shelf}
+ k^2\le 2^n k\le H_n ,
+\end{equation}
+since $2^4\le\gamma^3$ and $2\le\gamma$.
+
+\paragraph{Individual certificates.}
+Consider tables with absolute values at most $2^a$,
+where $a=O_n(l)$ for a positive integer $l=O_n(k)$.
+The search in Section~\ref{sec:width} costs $O_n(lH_n)$
+in allowance. Indeed, $\bit(a)=O_n(1)$, and the candidate pool
+and the number of trials are $O_n(l)$. Generating the pool by
+trial division costs $O_n(l^2)$, covered by \eqref{eq:linear-shelf}.
+The candidate moduli have $O_n(1)$ bits. Reduction and construction
+of the three tries for each trial cost $O_n(2^n l)$ by the
+product-of-lengths charge for remainders and the linear charge for
+signed accumulation. This fits $O_n(H_n)$ per trial, along with the
+two reduced calls and all output processing.
+
+The selected modulus $M$ has a pointwise guarantee. For \emph{each}
+$U\dis V=S$, divisibility of $X(U)+Y(V)-Z(S)$ by $M$ implies equality
+to zero. Indeed, the rank cover places this particular cut in some
+cell in at least one orientation, and the search removes every
+nonzero divisible difference. The absence of false hits will allow us
+to take a product of moduli without needing relatively prime factors.
+
+\paragraph{What we save.}
+Write $X_i,Y_i$ for the first $i$ bits of the shifted inputs and
+$H_i$ for the table of their minima. Suppress the arguments $U,V,S$
+in statements about a fixed cut. Put
+\[
+ z_i=X_i+Y_i-H_i,\qquad D=\{-1,0,1\}.
+\]
+At a boundary $i$ store three offset tables $A,B,C$ and a short list
+$T$ of integers called tags. Require the equivalences
+\begin{equation}\label{eq:guard}
+ z_i=c\quad\Longleftrightarrow\quad
+ \exists\, t\in T,\quad z_i=A+B-C+t+c
+ \qquad(c\in D)
+\end{equation}
+for every cut. We also keep an integer $w=O_n(1)$ bounding
+$|X_i-A|,|Y_i-B|,|H_i-C|$ and every $|t|$ by $2^w$.
+At $i=0$ all tables vanish, $T=[0]$ and $w=0$.
+
+At position $j\ge i$ use the same offsets and tags multiplied by
+$2^{j-i}$. To prove \eqref{eq:guard} still holds, let $o$ range over
+the current scaled values of $A+B-C+t$. For any integer $y$ with
+$|y-2z_j|\le 2$ and $c\in D$, we have
+\begin{equation}\label{eq:extend}
+ y=c\quad\Longleftrightarrow\quad
+       \exists\,o,\quad y=2o+c.
+\end{equation}
+On the left, $|2z_j|\le3$, so $z_j\in D$.
+Using the old equivalence at $c'=z_j$ supplies $o=0$.
+On the right, $|2(z_j-o)|\le3$, so $c'=z_j-o\in D$.
+The old equivalence at $c'$ now forces $z_j=c'$, hence $o=0$.
+Both $X_j$ and $Y_j$ gain a bit and $H_j$ gains an increment
+in $\{0,1,2\}$ after doubling, by Lemma~\ref{lem:refine}.
+Thus $y=z_{j+1}$ proves the induction. We can also take
+$y=X_{j+1}+Y_{j+1}-2H_j$ for the next two tests.
+The negative guard is useful even though $z_j$ is nonnegative.
+For example, gap $2$ with an offset $3$ passes the equivalences for
+$0,1$ alone. After a perturbation $+2$ the new gap $6$ equals the
+doubled offset, a spurious zero test. Guard $-1$ excludes this example.
+
+\paragraph{Loading and refreshing.}
+At $j$ let $d=j-i$ and form
+\[
+ P=X_j-2^d A,\quad Q=Y_j-2^d B,\quad R=H_j-2^d C,
+ \quad T'=2^d T.
+\]
+Each of the three residuals has absolute value plus two at most
+$2^{w+2+d}$, by induction using the same increments.
+The tags satisfy the same absolute bound. For each $t\in T'$ and
+$c\in D$ use an individual certificate for
+\[
+                  P+Q=R+t+c .
+\]
+Three additional bits in the query suffice. Multiply all the
+selected moduli to obtain $L$, of polynomial bit length whenever
+the tag list has polynomial length. Replace the offsets by
+\[
+ A'=X_j-(P\bmod L),\quad B'=Y_j-(Q\bmod L),\quad
+ C'=H_j-(R\bmod L).
+\]
+The new tags are $(t\bmod L)+eL$ for $t\in T'$ and $e\in D$,
+and the new width is $\bit(L)+2$.
+
+Indeed, a tested equality holds if and only if it holds modulo $L$,
+by the corresponding factor of $L$. The integer
+\[
+ (P\bmod L)+(Q\bmod L)-(R\bmod L)-(t\bmod L)-c
+\]
+is strictly between $-2L$ and $2L$. It is divisible by $L$ exactly
+when it equals $eL$ for some $e\in D$. Substituting the new offsets
+and tags proves \eqref{eq:guard} at $j$. The width bound follows
+from Euclidean division. Repeated tags cause no problem.
+
+For a bit step at $j<k$, use $X_{j+1},Y_{j+1},2H_j$ instead
+of $X_j,Y_j,H_j$ and scale the old offsets and tags by $2^{d+1}$.
+The bound on residuals increases by one bit. For each $c=0,1$ add
+the exact nonnegative answer tables over the tags. By
+\eqref{eq:extend} the sum is positive exactly when some cut attains
+$2H_j+c$. This gives $H_{j+1}$ as before. The actual loop state is
+the whole table $H_j$, initially zero. Computing the needed prefixes
+by shifts, looking up all the offsets, saving a boundary or updating
+the state each costs $O_n(2^n k)$ apart from the searches. In
+particular even the offsets of a saved boundary may have $O_n(k)$
+bits. We pay this cost using \eqref{eq:linear-shelf}.
+
+\paragraph{Three levels.}
+Pad the interval to length $r^3$ by capping every position at $k$.
+In each of $r$ successive blocks of length $r^2$, refresh once
+from the initial boundary. Within each such block, refresh from
+its start at the beginning of each subblock of length $r$.
+Use the latter boundary for each of the $r$ bit steps.
+A sibling always uses its parent, so the tag list has size at
+most $3^2=9$, irrespective of the total number of refreshes.
+Costs include the padded iterations, which leave $H_k$ unchanged.
+
+The respective numbers of operations are $r,r^2,r^3$. Their
+individual allowances are $O_n(r^3 H_n)$, $O_n(r^2 H_n)$ and $O_n(r H_n)$,
+by the distance from the relevant boundary. These include all
+tests, adding the answer tables, forming the products and scanning
+the long arrays. The sum is $O_n(r^4 H_n)=O_n(krH_n)$.
+All loop indices and the headers specifying widths and lengths
+have polynomial bit length in $n$. The construction in
+\lean{Chunks.levels} gives a finite schedule for each fixed depth.
+
+\paragraph{Adaptive enumeration.}
+In the other regime set $B=2^{\floor{n/10}}H_n$. Then
+\[
+ 2^n\le B\le3^n,\qquad
+ 3^n\le 3^{10}(v+1)B,\qquad B\le4rH_n .
+\]
+For the upper bounds use $2\gamma^{10}\le3^{10}$ and
+$3^{10}\le2\sigma^{10}$, writing $n=10j+s$, $0\le s<10$.
+In particular $3^{10j}\le2^j\sigma^n$ and
+$\sigma^n\le\floor{\sigma^n}+1\le(v+1)H_n$.
+If $n>16$, $2^{\floor{n/3}}\le\beta$ implies
+$2^{\floor{n/10}}\le r$ by the definition of $r$.
+The constant four suffices also for $n\le16$.
+
+Group outputs by variable-length prefixes $u$.
+Write $\ell$ for the prefix length and $|u|$ for its number of ones.
+The number of cuts in the group is
+$W(u)=2^{|u|}3^{n-\ell}$. Starting with the empty prefix, replace
+each prefix of weight greater than $B$ by its two children in
+lexicographic order, retaining the others. The two weights are
+$W(u)/3$ and $2W(u)/3$. After $n$ passes every weight is at most
+$B$, since a complete mask has weight at most $2^n$.
+All weights remain at least $B/3$, and the total stays $3^n$.
+Thus every list has length at most $3^{11}(v+1)$.
+For example, at $n=10$ we have $B=26134$ and the final list is
+$0,10,110,111$, in that order.
+
+The list is built explicitly by scans and comparisons of $O(n+1)$-bit
+numbers. Each final group runs the direct algorithm on its suffixes
+with local parameter zero and cost $O_n(k B)=O_n(krH_n)$.
+The group count pays for the work at parameter $v$.
+If the list length is $a$, then
+\[
+        a\,2^n H_n\le 3\cdot6^n\le12H_n^2,
+\]
+using $6\le\gamma^2$ and $\gamma^n\le 2H_n$.
+This also pays for building all the lists and for copying
+$O_n(2^n k)$ bits of output per group. Concatenation preserves the
+original mask order.
+
+\paragraph{Conversions.}
+Reading, writing, packing and unpacking now cost $O_n(2^n k)$.
+In particular the multiplier or divisor in Section~\ref{sec:indices}
+has $O(n+1)$ bits. Under packing, $k$ increases to $k+n\le(n+2)k$
+and $r$ increases by a factor at most $(n+2)^2$, by the cube bounds.
+The theorem \lean{MSSC.blockwise_convolution} gives the two arrays
+and an allowance $a$ satisfying, for one absolute exponent $e$ and
+$I=2\cdot2^n(n+\beta+2)$,
+\[
+ (v+1)a+I\le(n+2)^e kr(\floor{\sigma^n}+1),
+ \qquad
+ 32a+I\le(n+2)^e kr(H_n+1).
+\]
+This includes the choices of both regimes for the packed instance
+and the full cost of extracting both arrays.
+\end{proof}
+
+\section{Refining long inputs by digits}\label{sec:digits}
+
+The block method has two limitations. Its exponent in the bit bound
+comes from the number of levels. Also, the direct branch needs to
+pay for $3^n$ sums of full length. We increase the number of levels
+in the short branch and replace the long branch. In the latter we
+can afford to list every cut. We will keep a list of candidates
+for each output, paying for expensive comparisons only in proportion
+to the number of candidates we discard permanently.
+
+\begin{proof}[Proof of Theorem~\ref{thm:digits}]
+Pack the witness first and write $K=n+\beta+1$. Bias both packed
+inputs by $2^{K-1}$, so each lies in $[0,2^K)$. Fix $J\ge1$ and
+write $O_J'$ to suppress a polynomial in $n+\bit(K)+2$ depending
+only on $J$. We bound the allowance at parameter $v$ from
+Section~\ref{sec:width}. The goal is $O_J'(K r H_n)$, where
+\[
+ r=\begin{cases}
+      2^{\floor{\bit(K)/J}+1},& K\le 2^{\floor{n/3}},\\
+      1,& K>2^{\floor{n/3}}.
+    \end{cases}
+\]
+For $n\le16$, direct enumeration on the signed packed inputs costs
+$O_J'(K3^n)$, within the goal. Take $n>16$ from now on.
+
+\paragraph{Short inputs.}
+In the first branch $K\le r^J\le4\cdot2^J K$.
+Use $J$ levels of the block procedure in Section~\ref{sec:blocks},
+capping positions at $K$. Level $i$, for $1\le i\le J$, has $r^i$
+operations with distance at most $r^{J-i+1}$ from the saved
+boundary. These are refreshes, except for the last level which
+performs the bit steps. There are at most $3^{J-1}$ tags.
+Since $J$ is fixed, the bit lengths of the moduli are polynomial
+in $n+2$ throughout. Inequality~\eqref{eq:linear-shelf} holds for
+$K$ in place of $k$. Each level thus costs $O_J'(r^{J+1}H_n)$,
+including the full scans, as required. This is a finite program
+for each $J$. No depth choice depends on the input.
+
+\paragraph{Long inputs.}
+In the second branch put
+\[
+  L=2^{\floor{n/9}},\qquad w=L^2,\qquad B=2^w,\qquad
+  t=\bit(\floor{K/w}+1),\qquad m=2^t,\qquad W=mw .
+\]
+Then $K\ge L^3$, $K\le W\le8K$ and $m\ge L$. We will use
+\begin{equation}\label{eq:digits}
+  L\le v,\qquad 3^n\le3^9 w H_n,\qquad 2^nL^3\le H_n .
+\end{equation}
+The strict rational tests are
+$2\gamma^9<\sigma^9$, $3^9<4\gamma^9$ and $16<\gamma^3$.
+For the first, $L H_n\le\sigma^n$ and the left side is integral.
+For the second write $n=9q+s$, $0\le s<9$, and use
+$3^n\le 3^8 4^q\gamma^n\le2\cdot3^8 wH_n$.
+The last follows by grouping triples, using
+$L^3\le2^{\floor{n/3}}$. In particular, $w^2\le H_n$ and
+$2^n w\le H_n$.
+
+\paragraph{The state of a row.}
+Pad to $W$ bits and read $m$ digits, most significant first. A row
+for $S$ starts with all cuts $U\dis V=S$ in order, each bearing a
+flag $G=0$. In a step on digits $X,Y$ of radix $B$, the value of an
+occurrence is
+\[
+         D=GB+X(U)+Y(V),\qquad 0\le D<3B .
+\]
+Let $P=P(S)$ be the least value in the row. Retain every occurrence
+with $D=P$ or $D=P+1$, in order, replacing its flag by $D-P$.
+The output of this step is $P$ and the new row. The old minimum
+of the leading parts becomes $B$ times that minimum plus $P$.
+The stored step output need not fit in a single digit.
+
+To verify composition, take a high step with minimum $P_1$ followed
+by a low step of radix $A$ with minimum $P_2$. A cut dropped in the
+high step has joint value at least $A(P_1+2)$. A high minimizer
+has joint value at most $AP_1+2A-2$. Thus a dropped cut can
+neither minimize nor finish at distance one. For every retained
+cut the joint value is $AP_1$ plus its value in the low step.
+This proves that the joint minimum is $AP_1+P_2$ and the two
+procedures yield identical lists with identical flags, even with
+ties. For example, take radix four and three cuts with high
+sums $2,3,4$ and low sums $6,1,0$. The high step keeps flags
+$0,1$ and discards the last cut. The low step sees $6,5$ and
+returns $5$. The combined minimum $4\cdot 2+5=13$ is attained
+by the second cut. The first cut stays within one.
+
+\paragraph{Allowance for one digit.}
+Write $N_S$ for the current row length and $F_S$ for the number
+discarded by this step. Define $N=\sum_S N_S$ and $F=\sum_S F_S$.
+We shall prove an allowance of
+\begin{equation}\label{eq:digitprice}
+                 O_J'(wH_n+N+LF).
+\end{equation}
+The $F_S$ are accounting quantities. The program is given only the
+digit tables and the rows. We need an inexpensive way to handle
+rows where many occurrences realize the same one or two values.
+
+\paragraph{A deterministic vote.}
+Generate the list of primes of Section~\ref{sec:width} with
+parameter $64(w+5)$ in place of its $r$. Its size $M$ is at
+least $128(w+5)$ and at most $O_J'(w)$. The primes have
+$O(n+1)$ bits. Generation costs $O_J'(w^2)$ by trial division.
+For every such prime $p$ precompute the residues of $X,Y,B$
+in tries. This costs $O_J'(2^n w^2)$, including the long
+divisions, and fits $O_J'(wH_n)$ by \eqref{eq:digits}.
+Assign prime number $j\bmod M$ in this list to occurrence $j$
+of a row, numbering from zero. Repeating the list costs at most
+$N_S+M$ positions. Form counts of the pairs $(p,D\bmod p)$ by
+trie accumulation, using just the assigned prime for each entry.
+
+For a candidate value $a$ in the row, give one vote for each
+pair $(j,d)$ with $d\in\{-1,0,1\}$ and $D_j\equiv a+d\bmod p_j$.
+Count all three displacements, including coincidences modulo two.
+The counts give this score with three lookups per prime, using
+the cached residues of the candidate. Pass at score at least
+$N_S/2$.
+
+Every survivor scores at least $N_S-F_S$. Suppose $N_S\ge M$
+and $16 F_S<N_S$. An $a$ outside $[P-1,P+2]$ gives six
+nonzero differences between $P,P+1$ and $a-1,a,a+1$.
+Each has absolute value below $2^{w+5}$, hence at most $w+5$
+distinct prime divisors. Each prime occurs at most $2N_S/M$
+times. Thus the score is bounded above by
+\[
+      6(w+5)\frac{2N_S}{M}+3F_S < \frac{N_S}{2}.
+\]
+Under these assumptions a passing entry exists, and every passing
+entry is within two of both possible survivor values.
+
+Test prefixes of lengths $\min(N_S,2^j-1)$ for
+$j=1,\ldots,\bit(N_S)+1$. As soon as a prefix contains a success,
+use the first such entry and skip subsequent tests. If none passes,
+use the first entry of the row. In a prefix without success, either
+all entries are losses or $N_S\le 2F_S$, by the score of a survivor.
+Such a prefix has length at most $2F_S$. Each tested prefix
+therefore has length at most $4F_S+1$.
+
+Each candidate test takes $O_J'(w)$ work in its own workspace.
+Use the serial rule of Section~\ref{sec:peak}, copying only a short
+result per test. An allowance of $O_J'(w+LF_S)$ per prefix suffices.
+It covers one workspace and all the copies. Multiplying by $v+1$
+covers the total work since $w=L^2$ and $v\ge L$. There are
+$O(n+1)$ prefixes, counted even after success. Finally evaluate the
+chosen value $a$ in full. With the histogram and list construction
+this costs $O_J'(N_S+w+LF_S)$ per row, in addition to the shared
+precomputation.
+
+\paragraph{Exact reduction of the scan.}
+For a table $Z$ of chosen values, protect the following twelve
+equations on every cut by the individual certificates of
+Section~\ref{sec:blocks}.
+\[
+ X(U)+Y(V)=Z(S)+u+c,\qquad
+ u\in\{-1,1,-1-B,1-B\},\quad c\in\{-1,0,1\}.
+\]
+The query width $w+5$ suffices. The two bounds $2^n w\le H_n$
+and $w^2\le H_n$ give allowance $O_J'(wH_n)$ for these searches.
+Multiply the selected moduli and reduce the operand tables modulo
+this product. Its bit length is polynomial in $n+2$. All ten tests
+$D=Z(S)+d$ for the two flags and $-2\le d\le2$ are now exact
+using short residues. This works for every occurrence, regardless
+of how the chosen values were obtained.
+
+First use $Z(S)=a$. Keep every entry failing all five tests for
+its flag and one representative of each nonempty offset class.
+This takes a constant number of short scans. The resulting list
+contains every value present in the row and has length
+\[
+                  N'_S\le 16F_S+M+5.
+\]
+Indeed, when $N_S\ge M$ and $16F_S<N_S$, all the survivors are
+in the five classes. In the other cases the bound follows from
+the original length. An inaccurate vote can affect only the scan
+length.
+
+Group the resulting list by the quotient of the position by $L$.
+Use $\floor{N'_S/L}+1$ groups and add the first entry of the
+list to each, including a possible empty last group. Each has
+at most $L+1$ entries. A serial call returns its minimum using
+$O_J'(Lw)$ work. Copy all the minima and find their minimum by a
+linear scan. The allowance per row is $O_J'(Lw+N'_S L)$.
+This covers the grouping, one workspace, and the copies and final
+scan because $w/L=L$. Again $v+1$ pays for all the work.
+Summing gives $O_J'(wH_n+LF)$ by \eqref{eq:digits}.
+The minima are exact. Use a second set of twelve searches with
+$Z(S)=P(S)$ to mark the survivors and their flags on the
+\emph{original} rows. These short scans cost $O_J'(N)$.
+This proves \eqref{eq:digitprice}.
+
+\paragraph{The whole tree.}
+Build the initial rows by enumerating cuts in $O_J'(3^n)$ work.
+The row length never increases. Over all $m$ digits,
+$\sum N\le m3^n$ and $\sum F\le3^n$. Thus
+\[
+    \sum_{\text{digits}}(wH_n+N+LF)
+         \le WH_n+(m+L)3^n
+         \le (1+2\cdot3^9)WH_n .
+\]
+This is a worst-case sum on each input. It pays even for a row
+consisting entirely of ties at every digit.
+
+To avoid repeated long shifts, build a balanced tree top down.
+Split each operand into equal halves by shifting right, shifting
+the high half back and subtracting. At depth $i$ use a table of
+$2^i$ pairs of arrays, indexed from zero. A child reads the
+parent at half its index rounded down. The leaf loop carries
+the active rows and prepends each table of step minima to a list.
+Reverse the list and index it by position. Now merge upwards by
+reading children $2j,2j+1$ for parent $j$, shifting the high minimum
+and adding the low one. The composition proof gives the correct
+minimum at every node, including the root. At any depth the sum
+of the digit widths is $W$, and each minimum needs at most two
+additional bits. Splitting or merging a level costs $O_J'(2^n W)$
+including construction of the tries. The height, counter widths
+and address lengths are polynomial in $n+\bit(K)+2$. Thus the
+loop charges, reversal, all conversions, subtraction of the two
+biases and extraction of both arrays fit the total allowance.
+
+\paragraph{Final bounds.}
+In \lean{MSSC.digit_convolution} the depth parameter is $J-1$.
+For one exponent $e$ depending only on $J$, define
+$D_0=(n+\bit(K)+2)^e K r$ and $I=2\cdot2^n(n+\beta+2)$.
+The allowance $a$ satisfies
+\[
+    (v+1)a+I\le D_0(\floor{\sigma^n}+1),\qquad
+        32a+I\le D_0(H_n+1).
+\]
+For fixed $\epsilon>0$ take $1/J<\epsilon$ and use
+$K\le(n+1)(\beta+1)$ and $r\le 2(4K)^{1/J}$. A fixed power
+of $\log(\beta+2)$ is $O_\epsilon((\beta+1)^{\epsilon-1/J})$
+for this choice of $J$. This proves the claim at the smaller bases,
+also allowing for polynomial overhead in the address length.
+
+\paragraph{A fixed choice for quasilinear precision.}
+Take $J=33554432$ and $q=\floor{n/(3J)}$. Then $r\le8\cdot2^q$.
+Indeed in the short branch $\bit(K)\le\floor{n/3}+2$, and in
+the long branch $r=1$. For $x=280873497,257998897$ check
+\[
+    1000034\, x^{4096}<10^6(x+3)^{4096},\qquad
+    2\cdot(10^6)^{24576}<1000034^{24576}.
+\]
+Since $3J=4096\cdot24576$, this gives $2^q x^n\le(x+3)^n$.
+Taking floors after division by $10^{8n}$ preserves the required
+inequality with the integer multiplier $2^q$ on the left.
+In particular,
+\[
+ r\big(\floor{(x/10^8)^n}+1\big)
+        \le 16\big(\floor{((x+3)/10^8)^n}+1\big).
+\]
+Write $u=n+\bit(\beta+1)+2$. We have $K\le(n+1)(\beta+1)$
+and $n+\bit(K)+2\le u^2$, since $K\le2^{n+\bit(\beta+1)}$.
+Hence the same work and peak inequalities hold with
+$D_0$ replaced by $u^{2e+5}(\beta+1)$ and bases $2.808735,2.579989$.
+This is \lean{MSSC.quasilinear_convolution}. The bit implementation
+in Section~\ref{sec:machine} adds a polynomial in $u$ and so has
+the stated bounds as well.
+\end{proof}
+
+\section{Linear dependence on the bit bound}\label{sec:linear}
+
+A direct pass over all cuts costs too much when a single comparison
+can read an entire digit. In this section we first use only residues
+modulo three. The predictions need no probability of success.
+An incorrect one pays for a direct pass by eliminating a candidate.
+The key is to check the predictions in time proportional to the
+length of the operand tables up to a polynomial in $n$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:linear}]
+In this proof $O'$ suppresses only a polynomial in $n+2$ in the
+record model. Test $\beta\ge 2^{n^2+3n}$ on the original header.
+The threshold has $O((n+2)^2)$ bits, and even charging for the full
+header takes $O'(\beta+1)$ work. If the test fails, use the fixed
+schedule of Theorem~\ref{thm:digits}. Then
+\[
+       n+\bit(\beta+1)+2\le n+(n^2+3n+2)+2=(n+2)^2,
+\]
+so its work and peak bounds suffice. We now suppose the test succeeds.
+
+Use the same witness packing, bias, digit steps and balanced tree
+as in Section~\ref{sec:digits}. Set
+\[
+ K=n+\beta+1,\qquad m=2^{3n},\qquad
+ w=\floor{K/m}+1,\qquad W=mw,\qquad B=2^w .
+\]
+Thus $w\ge2^{n^2}$ and $K\le W\le2K$. The width $w$ pays for
+\emph{any fixed polynomial} in $4^n$. Indeed for each fixed $d$,
+$2dn\le n^2+d^2$, so $(4^n)^d\le 2^{d^2}w$. The procedure
+below uses this observation only for computations on short data.
+
+\paragraph{Predictions.}
+Recall the current value $D_a=X(U)+Y(V)+G_a B$ of an entry
+$a=(U,V,G_a)$. Write $b$ for the first entry of its row. Predict
+\[
+             c_a=((D_a-D_b+1)\bmod 3)-1 .
+\]
+This is exact for every difference in $\{-1,0,1\}$. Precompute
+residues of the two tables and the radix in $O'(2^n w)$ work.
+Form one equation per entry,
+\begin{equation}\label{eq:prediction}
+                 D_a-D_b-c_a=0 .
+\end{equation}
+These are homogeneous linear equations on
+$M=2\cdot2^n+2$ columns representing the two tables, $B$ and
+the constant one. Number the table columns by a binary encoding
+of their masks. Even with coincidences the coefficients have absolute
+value at most eight. Only a constant number in each row are nonzero.
+The predictions and all coefficient vectors use just the residues,
+the flags and the masks. There are at most $3^n$ equations.
+
+\paragraph{Selecting original equations.}
+We show how to choose at most $M$ of these equations whose
+vanishing on any integer assignment implies all of them vanish.
+Keeping the original equations allows each check to use just
+two digit sums, subtraction and comparison with a small integer.
+For completeness, the following elementary elimination procedure
+bounds all intermediate bit lengths and needs no rational arithmetic.
+
+Process equations in reverse list order. Maintain pivot rows
+$b_1,\ldots,b_k$ with distinct positions $p_1,\ldots,p_k$.
+The row $b_i$ is odd at $p_i$ and even at every $p_j$ with $j<i$.
+To clear $z$, visit these rows in order, subtracting $b_i$ exactly
+when the current coordinate $p_i$ is odd. The result is even
+at all pivot positions.
+
+Start a new equation with coefficient vector $v$ at $z=v$.
+Clear it. If there is an odd coordinate, take the first such
+position and the cleared vector as a new pivot. Select the
+original equation and finish processing it. Otherwise divide
+the cleared vector by two and repeat. After
+\[
+                       T=(2M+5)(M+1)
+\]
+halvings do a final clear, selecting a pivot if possible and
+discarding the equation otherwise. The formal program uses
+a fixed loop. If an odd coordinate appears it freezes the
+pre-clear state, so the final clear gives exactly that pivot.
+Whenever consecutive coefficient lists agree, the remaining
+iterations just carry the list by reference. Indeed, clearing reads
+only the listed coordinates and uses the same pivots each time.
+The next list is therefore determined by the current one.
+All iterations are charged, including those after stabilization.
+For instance, after storing $(1,1)$ with first pivot, clearing
+$(1,-1)$ yields $(0,-2)$. Halving reveals the second pivot.
+A single parity test would miss the need for that equation.
+
+For $L_k=8\cdot4^k$, at every coordinate $j$ we have
+\[
+                 8+\sum_{i=1}^k |b_i(j)|\le L_k .
+\]
+This holds initially. Within an equation the pre-clear bound
+is $L_k$ by induction, since clearing adds at most $L_k$ in
+absolute value and halving restores the bound. A new pivot
+adds at most $2L_k$ to the sum, which proves the next bound.
+The pivot positions are fresh, hence $k\le M$. Loop counts,
+list operations and all integer bit lengths are polynomial
+in $4^n$. In particular each coefficient has $O(M+1)$ bits.
+The full short computation, including generating masks,
+materializing vectors and selecting the equations, costs $O'(w)$.
+
+Suppose the selected originals vanish on an assignment $x$.
+By induction each pivot vanishes on $x$, since we cleared
+using earlier pivots and divided only even rows. For a discarded
+vector $v$, the $T$ halvings give integers $d_i$ and a vector $z$
+such that, for $D=2^T$,
+\[
+                       v=Dz+\sum_i d_i b_i .
+\]
+For $0\le a<D$ consider
+\[
+ z_a=az+\sum_i\floor{a d_i/D}\, b_i,\qquad
+ Dz_a=av-\sum_i((a d_i)\bmod D)\,b_i .
+\]
+Each coordinate of $z_a$ is bounded in absolute value by $L_M$.
+If $z\cdot x\ne0$, the $D$ vectors have distinct values on $x$,
+which is impossible because
+\[
+           (2L_M+1)^M\le 2^{(2M+5)M}<D .
+\]
+Thus $v\cdot x=0$. The vectors $z_a$ are used only in this proof.
+
+\paragraph{The two outcomes.}
+Test the selected originals with full-width arithmetic for
+$O'(2^n w)$ work. If they pass, all predictions are exact by
+the preceding argument. In each row set $c=\min_a c_a$.
+The step minimum is $D_b+c$ and the survivors are precisely
+the entries with $c_a-c\in\{0,1\}$, which is their new flag.
+Finding the offsets and updating the ordered lists costs
+$O'(w)$ on short data. Computing the full answers, including
+the first value per row, costs $O'(2^n w)$.
+
+If a test fails, a difference from the anchor has magnitude
+at least two. That row loses at least one entry. For this
+digit, scan all active entries directly, first for the exact
+minimum in each row and then to produce the new flags and lists.
+Indexing and grouping by mask preserve row order. These scans
+cost $O'(3^n w)$, including allocation. A successful prediction
+step may also eliminate entries, for instance when the anchor
+lies strictly between two values at distance two.
+
+\paragraph{Overall charge.}
+Write $F_i$ for the number of losses at digit $i$. A failed
+step has $F_i\ge1$ and the ordered lists never regain an
+entry. Thus $\sum_i F_i\le 3^n$. Before polynomial factors,
+the digit charge is bounded by
+\[
+ \sum_i (2^n w + F_i 3^n w)
+       \le 2^n W+9^n w \le 2\cdot2^n W .
+\]
+This also pays for the initial enumeration since $m=8^n$.
+The height of the balanced tree is $3n$, and all indices
+among its nodes have $O(n+1)$ bits. A width header can have
+more bits. Computing $w$ uses division by the short $m$, and
+$W$ uses multiplication by $m$. Each costs $O'(K)$.
+Splitting a node computes its half width by division by two.
+Merging uses $w$ times a power of two of at most $3n+1$ bits.
+Each such computation and both directions of the shifts cost
+$O'$ of the node width. These charges, all array operations
+and reversal of the list of leaf answers therefore fit in
+$O'(2^n W)$. For $n=0$ the tree has one leaf and no internal
+nodes. Packing, subtracting the biases, unpacking, and reading
+and writing all arrays fit as well. Since $K\le(n+1)(\beta+1)$,
+the work and cumulative allocation on this branch are
+$O'(2^n(\beta+1))$.
+
+In \lean{MSSC.linear_precision_convolution} the new branch
+uses allowance parameter zero and the other branch retains $v$.
+Both include the initial header test, including its charge
+after multiplication by the allowance parameter plus one.
+Indeed $v+1\le\floor{2.808735^n}+1$. As in
+Section~\ref{sec:machine}, physically charging for address bits
+adds a polynomial in $n+\log(\beta+2)+2$. The strictly linear
+precision factor here is for the formal meters.
+\end{proof}
+
+\subsection{A bound with an additive exponential term}
+
+\begin{proof}[Proof of Theorem~\ref{thm:additive}]
+Use the second branch just described on \emph{every} input. Only
+the charging argument changes.
+Let $b$ denote the precision of the signed input to the digit program,
+so $b=n+\beta$ after packing. As before $m=8^n$ and
+$w=\floor{(b+1)/m}+1$. The padded length now satisfies
+\[
+                    b+1\le W\le b+1+m .
+\]
+The proofs of the predictions, selection, fallback and recovery need
+only $w\ge1$. We can pay separately for the short operations and
+the possible padding. Each leaf takes a polynomial in $4^n$ for
+all its short operations. There are just $8^n$ leaves. Their total
+short charge and the cost of the additional $m$ bits per table
+entry are both $2^{O(n)}$ up to polynomial factors. The estimates
+on long operands, including the bound on failures, still apply with
+$W$ as above. This gives the claimed sum.
+
+We detail the uniform estimate used in Lean. The three programs for
+selecting original checks, finding the predicted minimum offsets, and
+updating lists when the predictions hold have a common bound
+\[
+              B=2(4^n+2)^e,\qquad e\ge2,
+\]
+on their short data, uniformly in the digit width. In particular
+the selection program includes construction of the equations.
+All use this bound on actual encoded lists and dictionaries.
+The exponent can be increased to cover all three because there are
+only three fixed programs.
+
+Use an accounting parameter $z\ge n$ satisfying
+\begin{equation}\label{eq:credit}
+                       B\le (z+2)(w+1).
+\end{equation}
+Then a polynomial in $z+2$ times the digit width covers each of
+these short computations. This also pays for padding, since
+$m\le B$ and $w\le b+2$. Thus the proof with the same digit tree
+and the same loss estimate gives, for some fixed $\ell$, the bound
+\[
+                  (z+2)^\ell(2^n(b+1)+1)
+\]
+on the signed program with precision $b$. The parameter and the
+proof of \eqref{eq:credit} are used only for accounting. The program
+receives neither. In particular, under the old hypothesis
+$w\ge2^{n^2}$, the inequality
+$B\le 2^{4e^2+2e+1}2^{n^2}$ suffices to use $z=n+O(1)$.
+
+Put $s=2^{2e+1}$ and $t=2^{(2e+3)n}$. We have $Bm\le st$.
+If $b+1\ge t$, take $z=n+s$ because $m w\ge b+1$.
+Otherwise take $z=n+st$. Now $z+2\le(n+s+2)t$ and
+\[
+          t^\ell(2^n(b+1)+1)
+            \le 2\bigl(2^n(b+1+t^{\ell+1})+1\bigr).
+\]
+Both cases give the sum in the theorem with
+$c=1+(2e+3)(\ell+1)$, after increasing the polynomial in $n$
+for packing, recovery and I/O. This is \lean{MSSC.additive_convolution}.
+The constants need not be known to run the program.
+\end{proof}
+
+\subsection{Trading work for space at linear precision}
+
+\begin{proof}[Proof of Theorem~\ref{thm:trade}]
+Pack each original left index into the low $n$ bits as in
+Section~\ref{sec:indices}. In particular, pack \emph{before}
+any splitting. The low bits must be comparable across different
+leaves even when two cuts have the same sum and the same
+least significant $m$ bits on the left. Apply the recursion of
+Section~\ref{sec:sequential} down to dimension $m$ on these arrays
+with bit bound $B=n+\beta$. At a leaf use Theorem~\ref{thm:linear}
+and keep its array of minima. The local least indices it also
+computes are charged and discarded. The induction in that recursion
+applies to the packed sums, so decoding after the final merge returns
+the desired arrays.
+
+Write $d=n-m$, $R=2.808735$ and $H=2.579989$.
+There are $3^d$ leaf calls, each taking
+$(m+2)^{O(1)}(B+1)R^m$ work. Even for $m=0$, the total number of
+array entries scanned at depth $i\le d$ satisfies
+\[
+              3^i2^{n-i}\le 3^d2^m\le 3^d R^m .
+\]
+Only one leaf workspace, bounded by
+$(m+2)^{O(1)}(B+1)H^m$, is active. The copies at its ancestors
+occupy at most $(n+2)^{O(1)}(B+1)2^n$ units.
+The two conversions have work and cumulative allocation
+$(n+2)^{O(1)}(\beta+1)2^n$ by the linear scans used for
+Theorem~\ref{thm:linear}. The relation \lean{Tuned} also includes
+the outer scans and control at cost $128\cdot2^n(n+2)^2(B+1)$ on
+each meter. Since $B+1\le(n+2)(\beta+1)$ this proves the two bounds
+with one polynomial, uniformly in the split parameter.
+
+For the stated choice of $m$, the kernel checks, after scaling the
+bases by $10^8$,
+\[
+  257998900^{2243}<2^{3067}(10^8)^{2243},\qquad
+  (3\cdot10^8)^{824}280873500^{2243}<285889000^{3067}.
+\]
+The first gives $H^m\le2^n$. Put $r=2243n-3067m$, so
+$0\le r<3067$ and $3067d=824n+r$. The second gives
+\[
+    (3^d R^m)^{3067}
+      =(3^{824}R^{2243})^n(3/R)^r
+      \le (2.858890^n)^{3067}\,2^{3067}.
+\]
+In \lean{MSSC.tradeoff_convolution}, replacing real powers of the
+decimal bases by their floors plus one costs at most another factor
+of two, absorbed into the common polynomial.
+\end{proof}
+
+\section{Limitations and checks}
+
+The $J_*$ prime extensions and factors such as $m^{J_*}$ make
+this an asymptotic result. We expect enumeration to win at accessible
+sizes. We leave open whether the bounds of Theorem~\ref{thm:main}
+can be achieved with $\cost(2^n)$ peak space, or whether another
+way of sharing products can reduce the cost of forming the two
+lists and reporting matches. We give no lower bound or practical
+crossover precision for Theorem~\ref{thm:additive}.
+
+\paragraph{Small instances.}
+These empirical checks are separate from the proofs.
+The Lean evaluators compare all outputs with submask enumeration on
+30 signed instances through dimension five, including zero dimensions,
+ties, opposite signs and magnitudes up to $2^{1025}-1$. Five cases
+use loose bit bounds. For the programs taking just the input lists,
+a separate test tries widths from zero upward to check the inferred
+sizes. These instances use direct branches. Nine additional tests
+exercise the actual sharing and correction programs on six coordinates,
+including zero and repeated columns. Explicit sums check all eighteen
+cells.
+
+The interpreter uses four levels for the digit procedure. The proof
+handles the full depth symbolically. The program of
+Theorem~\ref{thm:additive} runs with the full digit count on both
+sides of the threshold in Theorem~\ref{thm:linear}. Another 21 checks
+of the adjustable recursion cover all depths through dimension three.
+
+The Python tests implement sharing with shorter searches, check the
+arithmetic certificates by exact fractions, and compare digit refinement
+with enumeration. An independent recursion with direct leaf products
+agrees on 12,291 outputs and their least indices. On 204 integer
+matrices the pivot rule agrees with fraction-free elimination.
+The rows $(1,1)$ and $(1,-1)$ illustrate why a single pass modulo
+two could fail. They agree modulo two, yet both are needed over
+the integers.
+
+\small
+\begin{thebibliography}{99}
+
+\bibitem{av}
+J.~Alman and V.~Vassilevska Williams.
+\newblock Truly subquadratic 3SUM and truly subcubic APSP via triangles
+in sparse lopsided graphs.
+\newblock \href{https://arxiv.org/abs/2610.06783v1}{arXiv:2610.06783v1},
+October 2026.
+\newblock See also the
+\href{https://github.com/anthropics/formal-math/blob/6bb031d7ecd6f25331359cd20e5d4333f389da9b/3sum-apsp/ThreeSumApsp/Statements/EndStatement.lean}{Lean end statements},
+Theorem~22 for min-plus product.
+
+\bibitem{bhkk}
+A.~Bj\"orklund, T.~Husfeldt, P.~Kaski, and M.~Koivisto.
+\newblock Fourier meets M\"obius: fast subset convolution.
+\newblock In \emph{STOC}, 2007, pp.~67--74.
+\newblock \href{https://arxiv.org/abs/cs/0611101}{arXiv:cs/0611101}.
+
+\bibitem{carmel}
+A.~Carmel.
+\newblock 3SUM in $O(n^{1.921})$ time via selected-entries subset
+convolution.
+\newblock \href{https://arxiv.org/abs/2612.10907v1}{arXiv:2612.10907v1},
+December 2026.
+
+\bibitem{cimy}
+T.~M. Chan, R.~Itakura, Z.~Ma, and Y.~Yu.
+\newblock 3SUM made simpler (without matrix multiplication), $k$-SUM
+hypothesis refuted for odd $k$, and real 3SUM/APSP derandomized.
+\newblock \href{https://arxiv.org/abs/2610.42012v2}{arXiv:2610.42012v2},
+November 2026.
+
+\bibitem{liuNov}
+Y.~Liu.
+\newblock Faster deterministic min-plus matrix multiplication.
+\newblock \href{https://hexagonmath.org/2611.01425v1}{Hexagon 2611.01425v1},
+November 2026.
+
+\bibitem{liuDec}
+Y.~Liu.
+\newblock Min-plus products via sparse modular listing.
+\newblock \href{https://hexagonmath.org/2612.01673v1}{Hexagon 2612.01673v1},
+December 2026.
+
+\bibitem{liuInterval}
+Y.~Liu.
+\newblock Deterministic algorithms for 3SUM and min-plus convolution
+over the reals.
+\newblock \href{https://hexagonmath.org/2612.02029v1}{Hexagon~2612.02029v1},
+December 2026.
+
+\bibitem{nussbaumer}
+H.~J. Nussbaumer.
+\newblock Fast polynomial transform algorithms for digital convolution.
+\newblock \emph{IEEE Transactions on Acoustics, Speech, and Signal
+Processing}, 28(2):205--215, April 1980.
+\newblock \href{https://ieeexplore.ieee.org/document/1163372}{IEEE Xplore 1163372}.
+
+\bibitem{sy}
+B.~Saha and C.~Ye.
+\newblock Simple, faster $(\min,+)$ matrix multiplication and APSP.
+\newblock \href{https://arxiv.org/abs/2610.20297v1}{arXiv:2610.20297v1},
+October 2026.
+
+\bibitem{stoian}
+M.~Stoian.
+\newblock Truly sub-$3^n$ min-sum subset convolution and join ordering.
+\newblock \href{https://arxiv.org/abs/2610.10282v2}{arXiv:2610.10282v2},
+October 2026.
+
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,104 @@
+version: v0.4
+
+project:
+  name: Exact planar diameter below the three-halves exponent
+  description: >-
+    A fixed deterministic program computes exact diameter and all outgoing
+    eccentricities on a nonempty connected simple planar support given
+    by its rotation system, faces and two costs per edge. For unit costs
+    its worst-case time is O(n^(3/2 - 1/2176)). Nonnegative integer
+    costs up to W have the same bound for W^6336 ≤ n and savings of
+    1/3328 and 1/6784 for W^1024 ≤ n and W^512 ≤ n respectively.
+    Four other programs allow signed integer costs and missing arcs
+    under explicit promises on round trips, changes of scale, anchored
+    triangle slacks or a supplied core. They report infinity for any
+    unreachable ordered pair. The bounds count exact integer machine
+    operations with persistent sequences and include preprocessing.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS, math.CO]
+  msc2020: ["05C85", "05C12"]
+
+sources:
+  - title: Exact planar diameter below the three-halves exponent
+    type: paper
+    relationship: formalizes
+    location: >-
+      The accompanying paper/main.pdf, Theorems 1.1 and 1.2 and the machine
+      interpretation in Section 11.
+    note: >-
+      Developed together with this formalization. Fan diagrams, implicit
+      comparisons by one-sided prefix sums and shared normalization windows
+      give a fixed saving in the exponent for the stated input classes.
+  - title: Breaking the two-thirds barrier for online dynamic planar distances
+    type: other
+    relationship: adapts
+    location: Project 10 in Algorithm proofs, Lean rotation library
+    note: >-
+      The combinatorial map files in Diameter/Rotation adapt material
+      released under Apache-2.0. See NOTICE. No external project is imported.
+  - title: Faster planar diameter using pseudoline envelopes
+    type: paper
+    authors: [Da Wei Zheng, Daniel Prigan]
+    id: https://arxiv.org/abs/2611.05019
+    relationship: adapts
+    note: Successive divisions and the single-crossing approach to farthest vertices.
+  - title: A simple algorithm for multiple-source shortest paths in planar digraphs
+    type: paper
+    id: https://arxiv.org/abs/2111.07360
+    relationship: adapts
+    note: Tree contraction for groups of cofacial sources.
+  - title: A tight bound for facial distance patterns in planar graphs
+    type: paper
+    id: https://arxiv.org/abs/2608.07187
+    relationship: background
+  - title: VC set systems in minor-free (di)graphs and applications
+    type: paper
+    id: https://arxiv.org/abs/2304.01790
+    relationship: background
+  - title: Faster construction of a planar distance oracle with Õ(1) query time
+    type: paper
+    id: https://arxiv.org/abs/2503.18425
+    relationship: adapts
+    note: Divide-and-conquer merging of diagrams.
+
+status:
+  scope: >-
+    The five Diameter declarations listed in comparator.json give uniform
+    machine programs with walk-based output specifications and all three
+    integer-power inequalities in Within. The four signed cases exclude
+    negative closed walks. Their extra metric promises apply in the finite
+    case. The hub case also constrains the supplied core.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4, Lake, Comparator, independent kernel replays, Python and pdfLaTeX
+      prompting_notes: >-
+        The user posed the problem, suggested separator sharing and batched
+        envelopes, requested formal cost bounds and selected the five results
+        for packaging. Codex developed the algorithm, arguments,
+        Lean code, manuscript, checks and documentation and ran local audits.
+
+fidelity:
+  divergences: >-
+    Exact machine operations are formalized. The word RAM simulation,
+    space bound, comparisons with previous results and small graph tests
+    are outside the formal claims. The input includes the embedding.
+    No claim covers unrestricted real lengths.
+
+review:
+  status: self-assessed
+  notes: >-
+    Local builds, comparison of the five theorem types, axiom inspection,
+    replays and differential tests were performed during development.
+    Five intentional statement stubs in the separate Challenge are excluded
+    from the solution counts. No independent human review is claimed.

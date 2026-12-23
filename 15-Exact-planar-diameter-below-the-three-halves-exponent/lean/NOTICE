@@ -1,0 +1,4 @@
+The files under Diameter/Rotation adapt parts of the combinatorial planar
+map library in Breaking the Two-Thirds Barrier for Online Dynamic Planar
+Distances, project 10 in Algorithm Proofs, under the Apache License 2.0.
+They use Lean 4.37 modules and adjusted imports and proofs.

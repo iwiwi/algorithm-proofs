@@ -1,0 +1,159 @@
+version: v0.4
+
+project:
+  name: Counting inversions by packed Walsh transforms
+  description: >-
+    A fixed deterministic word RAM program counts strict inversions of
+    permutations, including the empty input. A second program handles
+    unsigned word keys with ties. Another returns all counts of strictly
+    larger earlier keys as well as the total in one run. A fourth program
+    gives all closed rectangle counts for a list of planar points and
+    queries. With K the binary length of n (at least one) and H the
+    binary length of K, the worst-case time including preprocessing is
+    (n+1) sqrt(K) H^(-1/4) 2^O((log log H)^2) and peak space is linear in
+    n+1. On wider words the same bound holds using addition, truncated
+    subtraction, comparison, shifts and memory access. This time is
+    little-o of each fixed-loss bound n sqrt(K) H^(-1/4+eta) for eta > 0. The construction
+    routes packed records with Walsh circuits over prime fields. It
+    searches for a circuit and builds every lookup table from the length.
+  authors: ["Takuya Akiba"]
+  responsible_maintainers: ["Takuya Akiba"]
+  license: Apache-2.0
+
+classification:
+  arxiv: [cs.DS, cs.CC]
+  msc2020: [68P10, 68W40, 68Q25]
+
+sources:
+  - title: Counting inversions by packed Walsh transforms
+    type: paper
+    relationship: formalizes
+    location: >-
+      Theorems 1.1 and 1.2, Corollary 11.1 and the little-o comparison in
+      ../paper/main.pdf relative to this metadata file, in the same revision.
+    note: >-
+      The manuscript and proof were developed together. The explicit
+      subpower factor sharpens the fixed-loss envelopes in Yin's
+      Theorem 1. The two scalar results have the same limiting exponents.
+      The vector result also improves the individual counting bound of
+      Chan and Pătraşcu.
+  - title: Counting Inversions on the Word RAM via Block Transposition
+    authors: [Mingxuan Yin]
+    type: paper
+    id: https://hexagonmath.org/2612.03386v2
+    relationship: adapts
+    note: >-
+      Uses the rank strips, full digit batches, bottom groups, counting
+      products and balance of costs. We replace the matching-based
+      partition and tape simulation by splitting records and running
+      packed circuits found by uniform finite search.
+  - title: The logarithmic exponent of finite Fourier transforms
+    authors: [OpenAI]
+    type: paper
+    id: https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-logarithmic-exponent-of-finite-Fourier-transforms-November-24-2026
+    relationship: adapts
+    note: >-
+      Sections 4 and 5 motivate the prediction, correction and sharing of
+      transforms. A Walsh-specific signed swap, growing interpolation
+      fields, overlapping support covers and two commutators to select
+      an axis in each block give a quantitative recurrence.
+  - title: "Sub-N log N Oblivious Sorting and Permutation: Breaking the Balls-and-Bins Lower Bound"
+    authors: [Mingxun Zhou]
+    type: paper
+    id: https://hexagonmath.org/2612.04206v2
+    relationship: adapts
+    note: >-
+      Uses piecewise routing through two transposes and Walsh evaluation
+      of simultaneous exclusive-or shifts. The inversion program has
+      data-dependent addresses and charges all computation.
+  - title: Counting Inversions, Offline Orthogonal Range Counting, and Related Problems
+    authors: [Timothy M. Chan, Mihai Pătraşcu]
+    type: paper
+    relationship: adapts
+    id: https://people.csail.mit.edu/mip/papers/invs/paper.pdf
+    note: >-
+      Section 2.1 supplies the strip approach and binary splitting idea
+      used for the initial range of lengths. Theorem 2.2 and Corollary
+      2.3 provide the comparison for individual answers.
+  - title: Integer multiplication is at least as hard as matrix transposition
+    authors: [David Harvey, Joris van der Hoeven]
+    type: paper
+    id: https://arxiv.org/abs/2503.22848v1
+    relationship: background
+    note: Corollary 6.2 is used in the comparison preprint by Yin.
+  - title: The logarithmic exponent of integer multiplication on tapes
+    authors: [OpenAI]
+    type: paper
+    id: https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6/preprints/The-logarithmic-exponent-of-integer-multiplication-on-tapes-November-24-2026
+    relationship: background
+    note: Theorem 1.1 supplies the other tape result in Yin's argument.
+  - title: Depth-Size Tradeoffs for the Walsh-Hadamard Transform
+    authors: [Lixi Ye]
+    type: paper
+    id: https://arxiv.org/abs/2612.27217v1
+    relationship: background
+    note: Appendix A gives related circuit depth and size bounds.
+
+related_formalizations:
+  - id: https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/130.md
+    relationship: independent
+    note: >-
+      The earlier Lean results include the fixed-loss gate bounds for
+      finite abelian Fourier transforms. This project proves its own
+      quantitative Walsh construction in a separate circuit model and
+      connects it to a word RAM program.
+  - id: https://github.com/jacobalansussman/wht-power-saving-lean/tree/0788bc656827ff2e7e44f5a77299eea19f0002fe
+    relationship: independent
+    note: >-
+      Related exact arithmetic RAM results for the discrete Fourier
+      transform and convolution use a different operation model.
+  - id: https://github.com/rtyu-1/coded-sorting-lean/tree/b6028c386af83ed545ddbb65a8814db846f87112
+    relationship: independent
+    note: >-
+      This earlier development concerns sorting with charged external
+      block transfers. It is independent of the present RAM-time proof.
+
+status:
+  scope: >-
+    The eight compared theorems prove worst-case inequalities for fixed
+    programs. They cover correctness, operation counts, address bounds,
+    stable ranking, all counts by ending position, individual counts for
+    closed rectangles, uniform preprocessing, elimination of multiplication,
+    quotient and remainder, and a quantified asymptotic comparison. The machine
+    semantics reject overflow and invalid accesses. The last theorem gives
+    an integer form of little-o for a single program without multiplication or
+    division.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+
+automation:
+  methods:
+    - method: agent
+      framework: OpenAI Codex
+      models: [GPT-6]
+      tool_setup: Lean 4, Lake, Mathlib, Comparator, kernel replays, Python and C++ tests
+      prompting_notes: >-
+        A human requested a new inversion-counting upper bound and an
+        end-to-end proof, pointed to earlier bounds, and suggested packed
+        comparisons, stable partitioning and cross-block counts. The agent
+        researched the sources, developed the construction, wrote the
+        paper, programs and Lean proofs, and performed local checks.
+
+fidelity:
+  divergences: >-
+    Input indices and ranks start at zero. The basic machines use
+    16(K+1) bits per word. The restricted machines use 128(K+1) bits
+    per word on the same 16(K+1)-bit inputs. Lean proves explicit
+    natural-number inequalities. It does not formalize literature priority,
+    a speed separation from earlier programs or a lower bound. The
+    remaining factor is subpolynomial in H and the main exponent is
+    still one half.
+
+review:
+  status: self-assessed
+  notes: >-
+    The same agent checked the statements, proof dependencies, resources
+    and executable tests. No independent human review is asserted. Eight
+    intentional statement holes in Challenge.lean are excluded from the
+    solution counts. The solution does not import Challenge.
