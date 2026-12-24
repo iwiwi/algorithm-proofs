@@ -114,7 +114,7 @@ Under planarity-preserving arc insertions and deletions, we maintain exact direc
 
 ### 12　[Polylogarithmic updates for two-machine interval scheduling](12-Polylogarithmic-updates-for-two-machine-interval-scheduling/)
 
-[PDF](12-Polylogarithmic-updates-for-two-machine-interval-scheduling/paper/main.pdf) · [Lean proof](12-Polylogarithmic-updates-for-two-machine-interval-scheduling/lean/Solution.lean)
+**[Hexagon](https://hexagonmath.org/2612.06588v1)** · [PDF](12-Polylogarithmic-updates-for-two-machine-interval-scheduling/paper/main.pdf) · [Lean proof](12-Polylogarithmic-updates-for-two-machine-interval-scheduling/lean/Solution.lean)
 
 With at most $n$ live intervals, we maintain the maximum number of intervals schedulable on two machines in **$O(\log^8 n)$ deterministic amortized time per insertion or deletion** at logarithmic arithmetic width. With quadratic bit charges, the bound is $O(\log^9 n)$.
 

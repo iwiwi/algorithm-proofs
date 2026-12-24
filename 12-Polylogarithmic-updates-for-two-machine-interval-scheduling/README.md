@@ -1,5 +1,7 @@
 # Polylogarithmic updates for two-machine interval scheduling
 
+[![Hexagon: 2612.06588v1](https://img.shields.io/badge/Hexagon-2612.06588v1-4F46A5)](https://hexagonmath.org/2612.06588v1)
+
 **We maintain the exact two-machine optimum in deterministic $O(\log^8 n)$ amortized time per insertion or deletion at logarithmic arithmetic width.** With quadratic bit charges, the bound is $O(\log^9 n)$. A projection returns the count. With $s$ live jobs, a separate traversal lists an optimal subset of size $a$ in $O(1+a\log(2+s/(a+1)))$ worst-case time.
 
 [Paper](paper/main.pdf) · [TeX](paper/main.tex) · [Lean theorem](lean/Solution.lean) · [Challenge](lean/Challenge.lean) · [Verification guide](lean/README.md) · [Example](example/schedule.py)
