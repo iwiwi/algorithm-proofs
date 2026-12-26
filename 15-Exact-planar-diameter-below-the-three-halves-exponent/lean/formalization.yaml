@@ -65,6 +65,16 @@ sources:
     relationship: adapts
     note: Divide-and-conquer merging of diagrams.
 
+related_formalizations:
+  - id: https://github.com/iwiwi/algorithm-proofs/tree/5fa38547e45a965f9a4abf4555362f4561beef97/10-Breaking-the-two-thirds-barrier-for-online-dynamic-planar-distances/lean/Planar
+    relationship: adapts
+    note: >-
+      Diameter/Rotation adapts the combinatorial planar map and rotation
+      library from Project 10, Breaking the two-thirds barrier for online
+      dynamic planar distances. The local copies use Lean 4.37 modules
+      with adjusted imports and proofs. See NOTICE for the Apache-2.0
+      attribution.
+
 status:
   scope: >-
     The five Diameter declarations listed in comparator.json give uniform

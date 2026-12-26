@@ -9,8 +9,8 @@ project:
     2.80873497^n work and 2.57998897^n peak space up to polynomial factors
     in n and the bit bound b, with no restriction on magnitudes. A second
     program uses 2.851786^n work and 2^n peak space up to the same kinds of
-    factors. The proof includes conversions, cumulative allocation bounds
-    for local programs and storage reuse.
+    factors. Space here refers to the record machine's result-construction
+    meter. The proof covers conversions, local budgets and storage reuse.
     The algorithm prescribes the ranks of three colors on part of the
     ground set. On the remaining coordinates, flipping left and outside
     positions lets many rows share an ordinary subset convolution. Matching
@@ -19,9 +19,9 @@ project:
     Digit algorithms sharpen the precision dependence. At work and storage
     bases 2.808735 and 2.579989 the record machine needs only a linear factor
     b+1 and a polynomial in n. A variable split retains this dependence at
-    bases 2.858890 and 2. Another bound separates the work and cumulative
-    allocation into 2^n*(b+1) plus 2^(c*n) for a constant c, up to a
-    polynomial in n.
+    bases 2.858890 and 2. Another bound separates work and cumulative
+    result-construction and control charges into 2^n*(b+1) plus 2^(c*n) for a
+    constant c, up to a polynomial in n.
   authors: ["Takuya Akiba"]
   responsible_maintainers: ["Takuya Akiba"]
   license: Apache-2.0
@@ -117,8 +117,11 @@ status:
     precision themselves. Other versions take the sizes as parameters.
     Convolution requires attainment
     and a lower bound against every submask for each output. Time uses
-    bit charges and shared records. Space bounds cumulative allocation
-    at 32 times the work budget. Stages sums time and reuses storage
+    bit charges and shared records. Space is a result-construction meter.
+    It sums control, counters and budgets for constructing instruction
+    results. A nonliteral instruction may reuse equal values reachable
+    from its input. For a local program with work budget t, Run.space gives a Space
+    budget of 32t. Stages sums time and reuses storage
     between recursive calls. Tuned includes the input and output
     conversions around an arbitrary split depth. Passes uses a fixed loop over collections
     of cuts. Its schedule streams lists into a trie, charging work
@@ -152,6 +155,11 @@ fidelity:
   divergences: >-
     The claims concern the defined record machine, the sequential
     recursion and schedules with streaming and storage reuse.
+    Space can omit temporary records discarded inside a primitive.
+    For MSSC.additive_convolution, bounding cumulative allocation during
+    execution requires a separate argument counting those records.
+    Local workspace bounds derived from Space also require a separate
+    bound on peak live temporary storage alongside retained data.
     The paper explains the polynomial overhead for physical pointer
     bits and temporary arithmetic storage. This further machine
     simulation is informal. Independent small tests use reduced search

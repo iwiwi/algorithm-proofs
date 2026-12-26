@@ -31,6 +31,8 @@ The [digit algorithm](lean/Convolution/Ultra/Joint.lean) uses a factor of $b+1$ 
 
 ## Verification
 
+Lean measures space using budgets for constructing instruction results, including control costs. Temporary records created and discarded inside a primitive may escape this accounting. The cumulative execution allocation for `MSSC.additive_convolution` and the peak live workspace of local programs require separate arguments. The bounds below use the formal meter.
+
 [`MSSC.streamed_convolution`](lean/Solution.lean) proves the simultaneous time and space bounds in Theorem 1.1, including witnesses. [`MSSC.batched_with_witnesses`](lean/Solution.lean) gives Theorem 1.2 with witnesses. The [verification guide](lean/README.md) explains all thirteen statements and the cost model. The [main program](lean/Convolution/Header/Complete.lean) takes only the two lists. It derives their dimension and bit bound and enumerates cuts directly through dimension 16. Its fast branch has very large constants and is intended for asymptotic analysis.
 
 From this directory, with Lean 4.37.0, Python 3.11 or later and pdfLaTeX, run
